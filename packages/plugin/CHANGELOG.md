@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.8.0...v0.8.1) (2026-12-02)
+
+
+### Bug fixes
+
+* **deps:** pin [@opentui](https://github.com/opentui) to 0.9.4 to match @opencode/theme 2.4.1 ([96b6a1a](https://github.com/syn7xx/opencode-dynamic-workflows/commit/96b6a1a0feca1275deed368b1e5fbaf1157c566d))
+
 ## [0.8.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.7.0...v0.8.0) (2026-11-20)
 
 
