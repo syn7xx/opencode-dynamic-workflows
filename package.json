@@ -8,7 +8,7 @@
   ],
   "type": "module",
   "scripts": {
-    "check": "bun run format:check && bun run lint && bun run typecheck && bun test",
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun run sync:opentui:check && bun test",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint --deny-warnings",
@@ -21,6 +21,8 @@
     "build:web": "bun run --cwd packages/web build",
     "schemas": "bun run packages/plugin/script/protocol-schemas.ts",
     "schemas:check": "bun run packages/plugin/script/protocol-schemas.ts --check",
+    "sync:opentui": "bun run packages/plugin/script/sync-opentui.ts",
+    "sync:opentui:check": "bun run packages/plugin/script/sync-opentui.ts --check",
     "verify:live": "bun test ./packages/plugin/test/live/core.live.ts ./packages/plugin/test/live/interactions.live.ts ./packages/plugin/test/live/features.live.ts ./packages/plugin/test/live/acceptance.live.ts --timeout 600000",
     "pack": "bun run build && cd packages/plugin && bun pm pack"
   },

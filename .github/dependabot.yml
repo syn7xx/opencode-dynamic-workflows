@@ -9,6 +9,12 @@ updates:
       # Must match the zod version @opencode/plugin depends on: RPC schemas cross into OpenCode.
       - dependency-name: zod
       # The host provides these to the TUI bundle; keep them on the versions OpenCode ships.
+      #
+      # The @opentui/* versions are NOT ours to pick: @opencode/theme pins @opentui/core to an EXACT version, and
+      # our devDependencies must match it or two copies resolve and `tsc` fails in src/tui/ui.tsx (SyntaxStyle is
+      # nominally distinct). So Dependabot must not bump @opentui on its own; instead, after it bumps
+      # @opencode/theme, run `bun run sync:opentui` to re-pin from the theme. `bun run check` (and a test) fail
+      # with that instruction when the pin drifts, so CI catches a forgotten sync.
       - dependency-name: "@opentui/*"
       - dependency-name: solid-js
       # TypeScript 7 replaces the compiler (the native port) and needs its own migration;
