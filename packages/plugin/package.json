@@ -53,13 +53,13 @@
     "access": "public"
   },
   "dependencies": {
-    "@opencode/plugin": "^2.5.0",
+    "@opencode/plugin": "^2.5.1",
     "zod": "4.1.8"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "21.0.4",
-    "@opencode/client": "2.5.0",
-    "@opencode/theme": "2.5.0",
+    "@opencode/client": "2.5.1",
+    "@opencode/theme": "2.5.1",
     "@opentui/core": "0.9.13",
     "@opentui/solid": "0.9.13",
     "happy-dom": "21.0.4",
