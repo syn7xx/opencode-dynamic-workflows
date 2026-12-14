@@ -28,6 +28,6 @@
     "@types/bun": "latest",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   }
 }
