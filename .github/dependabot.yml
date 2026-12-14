@@ -6,8 +6,6 @@ updates:
     directory: /
     schedule: { interval: weekly }
     ignore:
-      # Must match the zod version @opencode/plugin depends on: RPC schemas cross into OpenCode.
-      - dependency-name: zod
       # The host provides these to the TUI bundle; keep them on the versions OpenCode ships.
       - dependency-name: "@opentui/*"
       - dependency-name: solid-js

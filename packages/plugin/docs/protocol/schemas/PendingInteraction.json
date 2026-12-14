@@ -11,13 +11,9 @@
       "type": "string"
     },
     "unitId": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
+      "type": [
+        "string",
+        "null"
       ]
     },
     "kind": {
@@ -41,13 +37,9 @@
       "type": "string"
     },
     "phase": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
+      "type": [
+        "string",
+        "null"
       ]
     },
     "questions": {
@@ -138,13 +130,9 @@
           ]
         },
         "target": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
+          "type": [
+            "string",
+            "null"
           ]
         },
         "sha256": {
@@ -186,13 +174,9 @@
       "type": "number"
     },
     "graceEndsAt": {
-      "anyOf": [
-        {
-          "type": "number"
-        },
-        {
-          "type": "null"
-        }
+      "type": [
+        "number",
+        "null"
       ]
     }
   },
