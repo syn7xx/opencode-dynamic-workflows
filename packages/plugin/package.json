@@ -64,7 +64,7 @@
     "@opentui/solid": "0.9.13",
     "happy-dom": "21.0.4",
     "solid-js": "1.9.12",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vite-plugin-solid": "^2.11.17"
   },
   "peerDependencies": {
