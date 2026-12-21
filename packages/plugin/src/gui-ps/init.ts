@@ -9,6 +9,7 @@
  * every render whose memo key includes the version rebuilds.
  */
 import plugin from "@opencode/plugin"
+import ui from "@opencode/ui"
 
 import type { PendingInteraction, Run } from "../protocol"
 import { workflowName } from "../ui/format"
@@ -109,6 +110,14 @@ export default plugin.defineWindow((ctx) => {
     // the same reason. The narrow-window `mobile` row stays: it is the More drawer, not the "+" menu.
     launcher: false,
     mobile: { title: t(ctx, "panel.title"), order: 40, kind: "menu", icon: "task" },
+    // Ported from the legacy renderer's `panelTab`: the tab strip draws the same icon and title the panel declares,
+    // side by side. `PanelSpec.title` alone would leave the host's default composition, which reads differently next
+    // to the built-in tabs. No memo version of our own: the host redraws a label as the interface language changes.
+    label: () =>
+      ui.row({ align: "center", gap: 6 }, [
+        ui.icon("task", { size: 12 }),
+        ui.text(t(ctx, "panel.title"), { size: 12, truncate: true }),
+      ]),
     render: (view, props) =>
       renderPanel(
         view,
@@ -137,6 +146,10 @@ export default plugin.defineWindow((ctx) => {
       icon: "task",
       order: 10,
       keybind: `${ctx.id}.open`,
+      // Ported from the legacy renderer: the host marks the row when the panel already shows in this session, so the
+      // person can tell "open it" from "it is already open". Re-read on every refresh (the contribution is one of
+      // `refreshers`), because the open state changes without an event of ours.
+      opened: (sessionId) => ctx.GetService("Layout").PanelState(PANEL, sessionId) !== "closed",
       run: (sessionId) => (sessionId ? openPanelFor(sessionId) : openPanel()),
     }),
   )

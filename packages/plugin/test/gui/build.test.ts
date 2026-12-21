@@ -45,7 +45,13 @@ test.skipIf(!existsSync(initPath))("the built GUI plugin folder is a valid plugi
   //    (`mod+shift+w` = Close Window, `mod+alt+shift+w` = Close All Windows).
   expect(code).toMatch(/bind:\s*"ctrl\+alt\+w"/)
 
-  // 5. Every locale catalog is a flat string map, with English present as the fallback.
+  // 5. The two contributions the Psychoscript port dropped are back: the "+" menu item reports whether the panel is
+  //    already open (`opened`), and the tab strip draws its own label instead of the host's default composition.
+  //    Both existed in the legacy Electron renderer (`src/gui/renderer.tsx` before 6edb78b).
+  expect(code).toMatch(/opened:\s*\(sessionId\)[\s\S]{0,160}?PanelState\(/)
+  expect(code).toMatch(/AddPanel\(\{[\s\S]{0,900}?label:\s*\(\)\s*=>/)
+
+  // 6. Every locale catalog is a flat string map, with English present as the fallback.
   const locales = path.join(guiDir, "locales")
   const en = JSON.parse(readFileSync(path.join(locales, "en.json"), "utf8")) as Record<string, string>
   expect(typeof en["panel.title"]).toBe("string")
