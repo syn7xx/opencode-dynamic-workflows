@@ -54,11 +54,14 @@ test.skipIf(!existsSync(initPath))("the built GUI plugin folder is a valid plugi
   // 6. The answer field must not sync its text from panel state on render: the host editor owns the text, and a
   //    second copy rewrote the field on every redraw, erasing what the person typed (the port dropped the old
   //    renderer's `onInput`, so the state copy was never updated). `SetText` may appear ONLY in `answerField.clear`.
+  //    The field also carries a stable `key`: the panel redraws on the elapsed-time tick and on every run event, and
+  //    without one the host cannot match the field across frames, taking focus and caret with it.
   expect(code).not.toMatch(/typingText/)
   {
     const calls = [...code.matchAll(/editor\.SetText\(([^)]*)\)/g)]
     for (const call of calls) expect(call[1]).toBe('""')
   }
+  expect(code).toMatch(/key:\s*"answer",\s*\n\s*editor:/)
 
   // 7. Every locale catalog is a flat string map, with English present as the fallback.
   const locales = path.join(guiDir, "locales")

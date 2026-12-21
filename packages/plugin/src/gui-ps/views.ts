@@ -838,10 +838,23 @@ function answerView(loop: Loop, controller: WorkflowController, ps: PanelState):
   })
 
   if (state.typing) {
-    // The editor owns the text: no `SetText` here. Syncing it from panel state on every render is what erased typing
-    // (the state copy was never updated on input). See `answerField` in `./panel-state`.
+    // Two lessons from the Configurator's Psychoscript panel (`openconfigurer`, `ps/sections/common.ts`), both
+    // load-bearing for a text field in this host:
+    //
+    // 1. `key` holds the field's identity across the panel's redraws. The panel rebuilds on the elapsed-time tick and
+    //    on every run event, and without a key the host cannot tell the old field from the new one — focus and caret
+    //    go with it.
+    // 2. The editor owns the text: no `SetText` here. Syncing it from panel state on every render is what erased
+    //    typing (the state copy was never updated on input). See `answerField` in `./panel-state`.
+    //
+    // No `Changed` subscription: the panel does not need the text while it is being typed (unlike the Configurator's
+    // search box, which applies the query). `onSubmit` reads it straight from the editor, so redraws cost nothing.
+    //
+    // If a live window still loses the caret here, the next step is the Configurator's other trick: lift the field out
+    // of this `view.Memo` so it is rebuilt as a bare node on every frame. `key` alone is the first thing to try.
     out.push(
       ui.field({
+        key: "answer",
         editor: loop.answerEditor,
         placeholder: t(ctx, "ask.placeholder"),
         onSubmit: () => {
