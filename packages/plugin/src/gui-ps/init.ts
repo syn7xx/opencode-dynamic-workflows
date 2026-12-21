@@ -103,6 +103,11 @@ export default plugin.defineWindow((ctx) => {
     description: t(ctx, "command.openPanel"),
     icon: "task",
     wide: true,
+    // `launcher: true` (the default) already lists the panel in the "+" menu and the New tab view; the `session.panel`
+    // menu item below reopens it too, so a launcher would show the same "Workflows" row twice. Every built-in panel
+    // that contributes a `session.panel` item (Review, Open file, Terminal, Session details) turns its launcher off for
+    // the same reason. The narrow-window `mobile` row stays: it is the More drawer, not the "+" menu.
+    launcher: false,
     mobile: { title: t(ctx, "panel.title"), order: 40, kind: "menu", icon: "task" },
     render: (view, props) =>
       renderPanel(
@@ -170,6 +175,10 @@ export default plugin.defineWindow((ctx) => {
     title: t(ctx, "command.open"),
     group: group(),
     keywords: "workflow run panel library",
+    // The default keybind, editable in Settings › Shortcuts. Deliberately NOT `mod+shift+w`: Desktop's own window menu
+    // already binds that to Close Window (alongside `mod+alt+shift+w` for Close All Windows). `ctrl+alt+w` is free on
+    // every platform and reads the same on macOS (Ctrl+Option+W) and Windows/Linux (Ctrl+Alt+W).
+    bind: "ctrl+alt+w",
     slash: { name: "workflows" },
     run: openPanel,
   })

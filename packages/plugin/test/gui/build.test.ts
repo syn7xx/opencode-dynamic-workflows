@@ -35,7 +35,17 @@ test.skipIf(!existsSync(initPath))("the built GUI plugin folder is a valid plugi
   // A bundler emits `module.exports = { default: <half>, … }`; the build re-points it to the half itself.
   expect(code).toMatch(/module\.exports\s*=\s*half/)
 
-  // 3. Every locale catalog is a flat string map, with English present as the fallback.
+  // 3. The panel keeps `launcher: false`: a launcher already lists the panel in the side region's "+" menu and the
+  //    New tab view, and the plugin ALSO contributes a `session.panel` menu item to reopen it there — so a launcher
+  //    shows the same "Workflows" row twice. Every built-in panel with a `session.panel` item (Review, Open file,
+  //    Terminal, Session details) turns its launcher off for the same reason.
+  expect(code).toMatch(/AddPanel\(\{[\s\S]{0,600}?launcher:\s*false/)
+
+  // 4. The open command keeps its default keybind, and it is not one Desktop's own menus already own
+  //    (`mod+shift+w` = Close Window, `mod+alt+shift+w` = Close All Windows).
+  expect(code).toMatch(/bind:\s*"ctrl\+alt\+w"/)
+
+  // 5. Every locale catalog is a flat string map, with English present as the fallback.
   const locales = path.join(guiDir, "locales")
   const en = JSON.parse(readFileSync(path.join(locales, "en.json"), "utf8")) as Record<string, string>
   expect(typeof en["panel.title"]).toBe("string")
