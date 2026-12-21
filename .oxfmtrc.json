@@ -8,6 +8,8 @@
     "**/dist",
     "**/dist-types",
     "**/dist-types-gui",
+    "**/dist-types-gui-ps",
+    "packages/plugin/gui",
     "bun.lock",
     "**/CHANGELOG.md",
     ".release-please-manifest.json",

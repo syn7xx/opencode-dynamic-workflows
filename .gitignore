@@ -6,9 +6,11 @@ bun.lockb
 *.tsbuildinfo
 packages/*/dist-types/
 packages/plugin/dist-types-gui/
+packages/plugin/dist-types-gui-ps/
 
 # Local OpenCode setup for running the plugin from this checkout
 .opencode/
 
 # Built TUI + GUI plugins and web app (`bun run build`; shipped in the package, not committed)
 packages/plugin/dist/
+packages/plugin/gui/

@@ -1,11 +1,11 @@
 # opencode-dynamic-workflows — plugin package (OpenCode V2)
 
-One package: the server plugin, the TUI plugin (`dist/tui.js`, precompiled), the GUI plugin
-(`dist/gui-experimental.cjs`, precompiled; the desktop / web app half), the authoring API, the protocol,
-the RPC contract, the Gateway and the built web app (`dist/web`). Target: OpenCode **2.1.0+** for the server and
-TUI halves; the GUI plugin needs **2.2.0+** (the `@opencode/plugin/gui` SDK) and a desktop build that hosts
-`./gui-experimental` bundles. Use V2 sources only (https://opencode.ai/v2/docs/, the installed `@opencode/*`
-types) — never V1 docs.
+One package: the server plugin, the TUI plugin (`dist/tui.js`, precompiled), the desktop GUI plugin
+(`gui/plugin.toml` + bundled `init.js`, the Psychoscript half), the authoring API, the protocol, the RPC contract,
+the Gateway and the built web app (`dist/web`). Target: OpenCode **2.1.0+** for the server and TUI halves; the desktop
+GUI is a Psychoscript plugin loaded by OpenCode Desktop **2.6.0+** through `package.json`'s `./gui-experimental`
+export (pointed at `gui/plugin.toml`). Use V2 sources only (https://opencode.ai/v2/docs/, the installed
+`@opencode/*` types) — never V1 docs.
 
 ## Layout
 
@@ -23,14 +23,17 @@ types) — never V1 docs.
   `format.ts`.
 - `src/gateway/` — HTTP + SSE Gateway (process singleton) and token auth.
 - `src/ui/` — the surfaces' shared, host-agnostic core: `state.ts`, `sync.ts`, `api.ts`, `nav.ts`, `format.ts`,
-  `answer.ts`, `cleanup.ts`. Nothing here imports `@opentui/*` or the DOM; the TUI (`src/tui/`) and the GUI
-  (`src/gui/`) both build on it.
+  `answer.ts`, `cleanup.ts`. Nothing here imports `@opentui/*` or the DOM; the TUI (`src/tui/`) and the desktop GUI
+  (`src/gui-ps/`) both build on it.
 - `src/tui/` — the TUI plugin (built by `script/build-tui.ts`).
-- `src/gui/` — the GUI plugin: `index.ts` (declarations), `renderer.tsx` (setup), `bundle.tsx` (the
-  `./gui-experimental` entry), `model.ts` (controller), `screen.tsx` + `library.tsx`/`run.tsx`/`unit.tsx`/
-  `answer.tsx` (views), `views.tsx` (panel/strip surfaces), `styles.css`, `i18n/` (built by `script/build-gui.ts`).
-- Root `server.ts`, `rpc.ts`, `tui.*`, `gui-experimental.cjs` — directory-plugin entry shims (OpenCode resolves
-  `<dir>/server`, `<dir>/tui`, `<dir>/rpc`, `<dir>/gui-experimental.cjs` by path for directory plugins; packages via exports).
+- `src/gui-ps/` — the desktop GUI plugin (Psychoscript `plugin.toml` + declarative `ui.*` nodes, built by
+  `script/build-gui-ps.ts` into `gui/`): `init.ts` (window setup: panel, strip, composer pill, menu item, commands),
+  `views.ts` + `strip.ts` (rendering), `panel-state.ts` (nav/cursor/answer state), `model.ts` (controller), `sync.ts`
+  (task-free `WorkflowSync` port), `host.ts` (RPC/event adapters over `Server`), `flows.ts`, `format.ts`, `i18n.ts`,
+  `plugin.toml` (manifest). The GUI types come from `@opencode/plugin/gui-experimental` (a `@opencode/plugin` 2.6.6
+  dev dependency).
+- Root `server.ts`, `rpc.ts`, `tui.js` — directory-plugin entry shims (OpenCode resolves `<dir>/server`, `<dir>/tui`,
+  `<dir>/rpc` by path for directory plugins; packages via exports; the GUI folder via `./gui-experimental` → `gui/plugin.toml`).
 
 ## Commands (repo root)
 

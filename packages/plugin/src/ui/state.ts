@@ -20,7 +20,7 @@ import type {
   RunHeader,
   Unit,
 } from "../protocol"
-import { addUsage, emptyUsage } from "../protocol"
+import { addUsage, emptyUsage } from "../protocol/runtime"
 import { isTerminal, toLibraryEntry } from "../runs"
 
 export interface RunSlot {

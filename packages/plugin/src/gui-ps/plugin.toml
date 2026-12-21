@@ -1,0 +1,8 @@
+#:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
+id = "workflows"
+name = "Workflows"
+version = "__VERSION__"
+contract = "1.21"
+entry = "init.js"
+description = "Run, follow and answer deterministic multi-agent Workflows from OpenCode Desktop."
+capabilities = ["server-rpc"]

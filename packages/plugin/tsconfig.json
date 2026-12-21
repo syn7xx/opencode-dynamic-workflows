@@ -10,5 +10,5 @@
     "jsxImportSource": "@opentui/solid"
   },
   "include": ["src", "test", "server.ts", "rpc.ts", "docs/examples", "package.json"],
-  "exclude": ["src/gui"]
+  "exclude": ["src/gui", "src/gui-ps"]
 }
