@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.2](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.9.1...v0.9.2) (2026-12-21)
+
+
+### Bug fixes
+
+* **gui:** give the answer field a stable key, as the Configurator's panel does ([6eaf226](https://github.com/syn7xx/opencode-dynamic-workflows/commit/6eaf226924a273acab8cdefeacb1a6bed18a315e))
+* **gui:** let the editor own the answer text, so typing is not erased on redraw ([f7de644](https://github.com/syn7xx/opencode-dynamic-workflows/commit/f7de6446a1fa7f8cdb172698bd72ac4468a4660e))
+* **gui:** let the editor own the answer text, so typing is not erased on redraw ([639e0bc](https://github.com/syn7xx/opencode-dynamic-workflows/commit/639e0bc0e387123817b5c5667f42144e29b27c89))
+
 ## [0.9.1](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.9.0...v0.9.1) (2026-12-21)
 
 
