@@ -1,91 +1,82 @@
 /**
- * The GUI plugin's data layer: one controller per location, over the shared workflow RPC (protocol v1).
+ * The Psychoscript GUI plugin's data layer: one controller per location, over the workflow RPC (protocol v1).
  *
- * It reuses the same host-agnostic core the TUI does (`src/ui/`): `WorkflowSync` keeps a `SyncState` current, the
- * actions call the same RPC methods. Nothing here is DOM- or terminal-specific, so it stays testable and small.
- *
- * A controller is reactive (Solid signals) and long-lived: it holds the event subscription, the attach heartbeat
- * that says "a person is here", and a 1 s tick that keeps elapsed times moving while a Run is live. `dispose`
- * detaches, stops the timers and aborts the subscription.
+ * Reuses the host-agnostic core the TUI does (`src/ui/`): `GuiSync` (a task-free port of `WorkflowSync`) keeps a
+ * `SyncState` current and the actions call the same RPC methods. Two things differ from the old Electron bundle:
+ *  - I/O goes through the host services (`./host.ts`) rather than an OpenCode client.
+ *  - Timers come from the host's `task` library (the VM has no `setInterval`), and redraws go through a version
+ *    counter a render reads in its memo key — writes to plain fields are invisible to the host.
  */
-import type { OpenCodeClient } from "@opencode/client/promise"
-import { createSignal, type Accessor } from "solid-js"
-
 import type { PendingInteraction, Run, Unit, WorkflowListing } from "../protocol"
-import { WorkflowRpc } from "../service/rpc"
-import { bindApi, errorText, type WorkflowApi } from "../ui/api"
-import { cleanupPending, cleanupRun, type CleanupOutcome } from "../ui/cleanup"
-import { anyLive, emptyState, type SyncState } from "../ui/state"
-import { WorkflowSync } from "../ui/sync"
+import { errorText } from "../ui/api"
+import { cleanupPending as runCleanupPending, cleanupRun as runCleanupRun, type CleanupOutcome } from "../ui/cleanup"
+import { emptyState, type SyncState } from "../ui/state"
+import { createApi, subscribeEvents, type ServerLike } from "./host"
+import { GuiSync } from "./sync"
 
-const HEARTBEAT_MS = 20_000
+const HEARTBEAT_SECONDS = 20
 const ATTACH_TTL_MS = 45_000
 
 export interface ControllerDeps {
-  readonly client: OpenCodeClient
+  readonly server: ServerLike
   /** The canonical location directory; undefined binds the RPC to the server's default location. */
   readonly directory: string | undefined
   /** A stable per-window id prefix for the attach surface. */
   readonly pluginId: string
-  /** Aborts when the plugin is reloaded or the window closes. */
-  readonly signal: AbortSignal
   /** What a Run raised: a question awaiting a person (with the interaction), or a Run that ended. */
   readonly onNotice?: (notice: { run: Run; interaction?: PendingInteraction; ended: boolean }) => void
+  /** Called after any state change, so the surface can ask the host to redraw. */
+  readonly onChange: () => void
 }
 
-/** A one-use pairing code from `POST /v1/pair`. */
+/** A one-use pairing code from `workflow.pair`. */
 export type PairingCode = { code: string; expiresAt: number; url: string }
 
 export class WorkflowController {
-  readonly state: Accessor<SyncState>
-  readonly error: Accessor<string | null>
-  readonly saved: Accessor<readonly WorkflowListing[]>
-  readonly now: Accessor<number>
-  readonly webUrl: Accessor<string | null>
+  state: SyncState = emptyState()
+  error: string | null = null
+  saved: readonly WorkflowListing[] = []
+  now: number = Date.now()
+  webUrl: string | null = null
+  /** Bumped on every change; a render reads it in its memo key so the frame rebuilds. */
+  version = 0
+
+  /** The canonical location directory this controller reads (undefined = the server's default location). */
+  readonly directory: string | undefined
 
   private readonly deps: ControllerDeps
-  private readonly api: WorkflowApi
-  private readonly sync: WorkflowSync
+  private readonly api: ReturnType<typeof createApi>
   private readonly surface: string
-  private readonly setState: (value: SyncState) => SyncState
-  private readonly setError: (value: string | null) => string | null
-  private readonly setSaved: (value: readonly WorkflowListing[]) => readonly WorkflowListing[]
-  private readonly setNow: (value: number) => number
-  private readonly setWebUrl: (value: string | null) => string | null
+  private sync!: GuiSync
+  private started = false
+  private stopped = false
   private savedLoads = 0
-  private beat: ReturnType<typeof setInterval> | undefined
-  private tick: ReturnType<typeof setInterval> | undefined
 
   constructor(deps: ControllerDeps) {
     this.deps = deps
+    this.directory = deps.directory
     this.surface = `gui:${deps.pluginId}:${Math.random().toString(36).slice(2, 10)}`
-    const location = deps.directory ? { directory: deps.directory } : undefined
-    const { api, events } = bindApi(deps.client.rpc(WorkflowRpc as never), location)
-    this.api = api
-    const [state, setState] = createSignal<SyncState>(emptyState())
-    const [error, setError] = createSignal<string | null>(null)
-    const [saved, setSaved] = createSignal<readonly WorkflowListing[]>([])
-    const [now, setNow] = createSignal<number>(Date.now())
-    const [webUrl, setWebUrl] = createSignal<string | null>(null)
-    this.state = state
-    this.error = error
-    this.saved = saved
-    this.now = now
-    this.webUrl = webUrl
-    this.setState = setState
-    this.setError = setError
-    this.setSaved = setSaved
-    this.setNow = setNow
-    this.setWebUrl = setWebUrl
-    this.sync = new WorkflowSync({
-      api,
-      events,
+    this.api = createApi(deps.server, deps.directory)
+  }
+
+  private changed(): void {
+    this.version += 1
+    this.deps.onChange()
+  }
+
+  /** Start reading the location: subscribe, snapshot, heartbeat and the elapsed-time tick. */
+  start(): void {
+    if (this.started) return
+    this.started = true
+    this.sync = new GuiSync({
+      api: this.api,
       onState: (next) => {
-        this.setState(next)
-        this.setWebUrl(next.webUrl ?? null)
+        this.state = next
+        this.webUrl = next.webUrl ?? null
+        this.changed()
       },
       onNotice: (effect) => {
-        const run = this.sync.current.runs[effect.runId]?.run
+        const run = this.state.runs[effect.runId]?.run
         if (!run) return
         this.deps.onNotice?.({
           run,
@@ -93,29 +84,48 @@ export class WorkflowController {
           ended: effect.kind === "ended",
         })
       },
-      onError: (message) => this.setError(message),
+      onError: (message) => {
+        this.error = message
+        this.changed()
+      },
     })
-  }
 
-  /** Start reading the location: subscribe, snapshot, and open the heartbeat. */
-  start(): void {
-    void this.sync.start()
-    void this.heartbeat()
+    const unsubscribe = subscribeEvents(this.deps.server, (event) => this.sync.receive(event))
+    this.sync.start()
     void this.loadSaved()
-    this.beat = setInterval(() => void this.heartbeat(), HEARTBEAT_MS)
-    this.tick = setInterval(() => {
-      if (anyLive(this.sync.current)) this.setNow(Date.now())
-    }, 1_000)
-    this.deps.signal.addEventListener("abort", () => this.dispose(), { once: true })
+
+    const beat = () => {
+      if (this.stopped) return
+      void this.heartbeat()
+      task.delay(HEARTBEAT_SECONDS, beat)
+    }
+    task.delay(HEARTBEAT_SECONDS, beat)
+
+    const move = () => {
+      if (this.stopped) return
+      if (Object.values(this.state.runs).some((slot) => slot.entry.live)) {
+        this.now = Date.now()
+        this.changed()
+      }
+      task.delay(1, move)
+    }
+    task.delay(1, move)
+
+    task.signal.addEventListener(
+      "abort",
+      () => {
+        this.stopped = true
+        unsubscribe()
+        this.sync.stop()
+        void this.api.detach({ surface: this.surface }).catch(() => {})
+      },
+      { once: true },
+    )
   }
 
   dispose(): void {
-    if (this.beat) clearInterval(this.beat)
-    if (this.tick) clearInterval(this.tick)
-    this.beat = undefined
-    this.tick = undefined
-    void this.api.detach({ surface: this.surface }).catch(() => {})
-    this.sync.stop()
+    this.stopped = true
+    this.sync?.stop()
   }
 
   // --- reads -------------------------------------------------------------------------------------------------
@@ -142,31 +152,40 @@ export class WorkflowController {
     const load = ++this.savedLoads
     try {
       const { workflows } = await this.api.listWorkflows()
-      if (load === this.savedLoads) this.setSaved(workflows)
+      if (load !== this.savedLoads) return
+      this.saved = workflows
+      this.changed()
     } catch (error) {
-      if (load === this.savedLoads) this.setError(`saved Workflows: ${errorText(error)}`)
+      if (load === this.savedLoads) {
+        this.error = `saved Workflows: ${errorText(error)}`
+        this.changed()
+      }
     }
   }
 
   // --- actions -----------------------------------------------------------------------------------------------
+
+  private async heartbeat(): Promise<void> {
+    try {
+      await this.api.attach({ surface: this.surface, ttlMs: ATTACH_TTL_MS })
+    } catch (error) {
+      if (!this.stopped) {
+        this.error = `attach: ${errorText(error)}`
+        this.changed()
+      }
+    }
+    await this.sync.poll()
+  }
 
   /** Run `work`, reporting a failure on the shared error line; undefined on failure. */
   private async guard<T>(label: string, work: () => Promise<T>): Promise<T | undefined> {
     try {
       return await work()
     } catch (error) {
-      this.setError(`${label}: ${errorText(error)}`)
+      this.error = `${label}: ${errorText(error)}`
+      this.changed()
       return undefined
     }
-  }
-
-  private async heartbeat(): Promise<void> {
-    try {
-      await this.api.attach({ surface: this.surface, ttlMs: ATTACH_TTL_MS })
-    } catch (error) {
-      if (!this.deps.signal.aborted) this.setError(`attach: ${errorText(error)}`)
-    }
-    await this.sync.poll()
   }
 
   async startSaved(name: string, parentSessionID?: string): Promise<string | null> {
@@ -202,19 +221,19 @@ export class WorkflowController {
     await this.guard("Restart Unit", () => this.api.restartUnit({ runId, unitId }))
   }
 
-  /** Delete one terminal Run's Unit sessions; `remove` is the host's `session.remove`. Null on failure. */
+  /** Delete one terminal Run's Unit sessions; `remove` is the host's delete-session call. Null on failure. */
   async cleanupRun(run: Run, remove: (sessionID: string) => Promise<void>): Promise<CleanupOutcome | null> {
-    const outcome = await this.guard("Clean up", () => cleanupRun(run, { api: this.api, remove }))
+    const outcome = await this.guard("Clean up", () => runCleanupRun(run, { api: this.api, remove }))
     if (outcome) await this.sync.hydrate(run.runId)
     return outcome ?? null
   }
 
   /** Delete the Unit sessions of every finished Run marked for cleanup. Null on failure. */
   async cleanupPending(remove: (sessionID: string) => Promise<void>): Promise<CleanupOutcome[] | null> {
-    const finished = Object.values(this.sync.current.runs)
+    const finished = Object.values(this.state.runs)
       .map((slot) => slot.entry)
       .filter((entry) => !entry.live)
-    const outcomes = await this.guard("Clean up", () => cleanupPending(finished, { api: this.api, remove }))
+    const outcomes = await this.guard("Clean up", () => runCleanupPending(finished, { api: this.api, remove }))
     if (outcomes) await this.sync.resync("cleanup")
     return outcomes ?? null
   }
@@ -222,8 +241,6 @@ export class WorkflowController {
   async pair(): Promise<PairingCode | null> {
     return (await this.guard("Pair", () => this.api.pair())) ?? null
   }
-
-  // --- answers -----------------------------------------------------------------------------------------------
 
   /** Answer a pending interaction. Resolves to an error message, or null when the answer was accepted. */
   async reply(runId: string, interactionId: string, answers: string[][]): Promise<string | null> {

@@ -5,7 +5,7 @@
       "path": "./packages/plugin"
     },
     {
-      "path": "./packages/plugin/tsconfig.gui.json"
+      "path": "./packages/plugin/tsconfig.gui-ps.json"
     },
     {
       "path": "./packages/web"

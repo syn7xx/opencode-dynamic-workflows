@@ -7,7 +7,7 @@
   <a href="https://github.com/syn7xx/opencode-dynamic-workflows/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/syn7xx/opencode-dynamic-workflows/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-9d7cd8"></a>
   <img alt="OpenCode 2.1.0 or newer" src="https://img.shields.io/badge/OpenCode-%E2%89%A5%202.1.0-7fd88f">
-  <img alt="OpenCode Desktop 2.2.0 or newer" src="https://img.shields.io/badge/OpenCode%20Desktop-%E2%89%A5%202.2.0-7fd88f">
+  <img alt="OpenCode Desktop 2.6.0 or newer" src="https://img.shields.io/badge/OpenCode%20Desktop-%E2%89%A5%202.6.0-7fd88f">
   <img alt="macOS, Linux, Windows" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-808080">
   <a href="docs/integrating.md"><img alt="Protocol v1, OpenAPI 3.1" src="https://img.shields.io/badge/protocol-v1%20%C2%B7%20OpenAPI%203.1-56b6c2"></a>
 </p>
@@ -115,7 +115,8 @@ it writes a Workflow for the task at hand and runs it with `workflow_inline` onc
 ## Requirements
 
 - [OpenCode](https://opencode.ai) **2.1.0** or later. The plugin uses the V2 plugin API and does not work with
-  OpenCode V1. The desktop-app panel (the GUI half) needs **2.2.0** or later; the server, tools and TUI work on 2.1.0.
+  OpenCode V1. The desktop-app panel (the GUI half) is a Psychoscript GUI plugin and needs **OpenCode Desktop 2.6.0**
+  or later (the first desktop build that loads `plugin.toml` GUI plugins); the server, tools and TUI work on 2.1.0.
 - Any model OpenCode can use. Typed results work best with models that call tools reliably; for the others the engine
   falls back to JSON in the reply, repair turns and an extraction call.
 - macOS, Linux or Windows. Development and live testing happen on macOS; if something breaks on Linux or Windows,
@@ -238,7 +239,8 @@ one-use code.
 ### In the desktop app
 
 OpenCode's desktop app shows Workflows too. It is the same engine and the same protocol as the TUI, so there is
-nothing to configure: on OpenCode 2.2+ the GUI half loads beside the TUI half, and both keep working.
+nothing to configure: on OpenCode Desktop 2.6+ the GUI plugin (`gui/plugin.toml`) loads beside the TUI half, and both
+keep working.
 
 <table>
   <tr>
@@ -260,8 +262,9 @@ nothing to configure: on OpenCode 2.2+ the GUI half loads beside the TUI half, a
   finished Runs, pair a browser), and the panel's own actions (stop, resume, save, delete Unit sessions, open a
   Unit's or the Run's session).
 
-The GUI half is not shipped for very old desktop builds: it needs a desktop app that hosts `./gui-experimental`
-bundles (OpenCode 2.2.0+). The server and TUI halves still work on 2.1.0.
+The desktop half is a GUI plugin loaded through OpenCode's Psychoscript plugin model: `package.json`'s
+`./gui-experimental` export points at `gui/plugin.toml`, a manifest plus a bundled `init.js` that OpenCode Desktop
+loads (OpenCode 2.6.0+). The server and TUI halves still work on older V2 builds.
 
 ### Where Workflows live
 
@@ -640,7 +643,7 @@ protocol is missing.
 | Inline Workflows are refused in `opencode run`. | Nobody can approve them headless. Approve "always for this project" once from the TUI or web app, save the script as a durable Workflow, or set `inline: "allow"`. |
 | A Unit fails with "exceeded its step limit". | The Unit made more model requests than `limits.maxUnitSteps` (a loop guard, 250 by default). Raise the limit for Workflows whose Units do long work. |
 | The web app is not at port 4320. | Another process holds the port, so the Gateway took the next free one. Tool results and the TUI show the real URL. |
-| The desktop app shows no Workflows panel. | The GUI half needs OpenCode 2.2.0+ (a desktop build that hosts `./gui-experimental` bundles). Run `bun run build:gui` after a checkout build, and restart OpenCode: a bundle change is not picked up by a location reload. |
+| The desktop app shows no Workflows panel. | The desktop half is a Psychoscript GUI plugin (`gui/plugin.toml`) that OpenCode Desktop loads from OpenCode 2.6.0+. Run `bun run build:gui-ps` after a checkout build, and restart OpenCode: a folder change is not picked up by a location reload. |
 
 Still stuck? [Open an issue](https://github.com/syn7xx/opencode-dynamic-workflows/issues) with your OS, OpenCode
 version and, if you can, the Run's journal (`.opencode/workflows/runs/<runId>/`).
@@ -652,7 +655,7 @@ git clone https://github.com/syn7xx/opencode-dynamic-workflows
 cd opencode-dynamic-workflows
 bun install
 bun run check        # formatting, lint, types, tests (no OpenCode needed)
-bun run build        # dist/tui.js, dist/gui-experimental.cjs, dist/web, protocol schema check
+bun run build        # dist/tui.js, gui/ (plugin.toml + init.js), dist/web, protocol schema check
 bun run pack         # build, then the publishable tarball
 bun run verify:live  # real OpenCode on a private server
 ```

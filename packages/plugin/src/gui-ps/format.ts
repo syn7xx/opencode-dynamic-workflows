@@ -1,14 +1,27 @@
 /**
- * Small GUI-only helpers over the shared pure formatters (`src/ui/format.ts`): a status `Tone` → a CSS class the
- * panel style understands, and the phase line both the Run header and the TUI print.
+ * Small GUI-only helpers over the shared pure formatters (`src/ui/format.ts`): a status `Tone` → a semantic color
+ * token the host theme understands, the phase line, and small text utilities. Shared by every view.
  */
 import type { Run } from "../protocol"
 import { isTerminal } from "../runs"
 import type { Tone } from "../ui/format"
 
-/** The CSS class for a status tone; colour is only ever a bonus beside the glyph and the word. */
-export function toneClass(tone: Tone): string {
-  return `wf-tone-${tone}`
+/** The semantic token for a status tone; colour is only ever a bonus beside the glyph and the word. */
+export function toneColor(tone: Tone): SemanticToken {
+  switch (tone) {
+    case "success":
+      return "status-success"
+    case "error":
+      return "status-danger"
+    case "warning":
+      return "status-warning"
+    case "info":
+      return "status-info"
+    case "muted":
+      return "text-weak"
+    default:
+      return "text-base"
+  }
 }
 
 /** `✓ build ── ● test ── ○ ship` — one entry per declared (or observed) phase, coloured by position. */

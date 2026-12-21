@@ -28,7 +28,7 @@
     "server.ts",
     "rpc.ts",
     "tui.js",
-    "gui-experimental.cjs",
+    "gui",
     "skill",
     "src",
     "dist",
@@ -47,7 +47,7 @@
     "./protocol": "./src/protocol/index.ts",
     "./rpc": "./src/service/rpc.ts",
     "./tui": "./dist/tui.js",
-    "./gui-experimental": "./dist/gui-experimental.cjs"
+    "./gui-experimental": "./gui/plugin.toml"
   },
   "publishConfig": {
     "access": "public"
@@ -57,15 +57,11 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@happy-dom/global-registrator": "21.0.4",
     "@opencode/client": "2.5.1",
     "@opencode/theme": "2.5.1",
     "@opentui/core": "0.9.13",
     "@opentui/solid": "0.9.13",
-    "happy-dom": "21.0.4",
-    "solid-js": "1.9.12",
-    "vite": "^8.4.2",
-    "vite-plugin-solid": "^2.11.17"
+    "solid-js": "1.9.12"
   },
   "peerDependencies": {
     "@opentui/core": ">=0.8.0",
