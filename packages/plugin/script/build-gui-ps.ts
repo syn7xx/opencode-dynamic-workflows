@@ -7,9 +7,14 @@
  *   ├── locales/<lang>.json flat message catalogs generated from `src/gui/i18n/*.ts`
  *   └── icons/*.svg         (none yet — the app's icon catalog covers every icon this panel uses)
  *
- * The host reads a plugin folder directly: it strips types, lowers JSX and loads `.js`/`.ts` files, but it never
- * bundles `node_modules`. So the shared core (which pulls `zod` through `src/protocol`) is bundled here into one
- * CommonJS file with esbuild, keeping the host-provided `@opencode/*` modules external.
+ * The host reads a plugin folder directly (it strips types, lowers JSX and loads `.js`/`.ts` files) but never bundles
+ * `node_modules`. The shared core is bundled here into one CommonJS file with esbuild, keeping the host-provided
+ * `@opencode/*` modules external.
+ *
+ * The GUI runs in a sandboxed VM that rejects `Symbol()` (only a few well-known symbols exist), so nothing in the
+ * bundle may pull zod — zod calls `Symbol("…")` for its brands. The runtime helpers the GUI needs from the protocol
+ * (`PROTOCOL_VERSION`, `addUsage`, `emptyUsage`) live in the zod-free `src/protocol/runtime.ts` for exactly this
+ * reason; do not import from `src/protocol/index.ts` along the GUI's runtime path.
  *
  *     bun run packages/plugin/script/build-gui-ps.ts
  */
@@ -40,6 +45,35 @@ if (!build.success) {
 for (const output of build.outputs) {
   console.log(`built ${path.relative(root, output.path)} (${(output.size / 1024).toFixed(1)} KiB)`)
 }
+
+// The host loads the entry as CommonJS and expects `module.exports` to BE the half: `module.exports =
+// plugin.defineWindow(...)` (contract docs). A bundler emits `module.exports = { default: <half>, … }` for an ESM
+// default export, so re-point it to the half. `.default` is kept for any host that unwraps it.
+const initPath = path.join(outDir, "init.js")
+const initCode = await Bun.file(initPath).text()
+writeFileSync(
+  initPath,
+  `${initCode}
+;(function (m) {
+  var half = m && m.default ? m.default : m;
+  try {
+    if (half && typeof half === "object" && half.default !== half) half.default = half;
+  } catch (_) {}
+  module.exports = half;
+})(module.exports);
+`,
+)
+console.log("patched gui/init.js: module.exports is the window half")
+
+// The GUI runs in a sandboxed VM that rejects `Symbol()` (only Symbol.asyncIterator/iterator/toPrimitive/toStringTag
+// exist), and zod calls `Symbol("…")` for its brands. Fail the build if the bundle ever pulls zod or a bare Symbol()
+// back onto the runtime path — the GUI must import the zod-free `src/protocol/runtime.ts`, never `index.ts`.
+const initSource = await Bun.file(path.join(outDir, "init.js")).text()
+if (/\bSymbol\s*\(/.test(initSource)) {
+  console.error("gui/init.js calls Symbol(), which the GUI VM rejects — a bundled module (likely zod) was pulled in")
+  process.exit(1)
+}
+console.log("checked gui/init.js: no Symbol() call")
 
 // 2. The manifest.
 const toml = (await Bun.file(path.join(root, "src/gui-ps/plugin.toml")).text()).replaceAll("__VERSION__", pkgVersion)

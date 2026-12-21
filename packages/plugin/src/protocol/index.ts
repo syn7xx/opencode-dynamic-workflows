@@ -11,7 +11,10 @@
  */
 import { z } from "zod"
 
-export const PROTOCOL_VERSION = 1 as const
+// The version and the `Usage` helpers are runtime values a zod-free surface (the Psychoscript GUI) may bundle, so
+// they live in `./runtime.ts`; re-exported here for every existing `import … from "./protocol"`.
+import { PROTOCOL_VERSION } from "./runtime"
+export { addUsage, emptyUsage, PROTOCOL_VERSION } from "./runtime"
 
 // ---------------------------------------------------------------------------------------------------------------
 // Shared pieces
@@ -29,23 +32,6 @@ export const Usage = z.object({
   cost: z.number(),
 })
 export type Usage = z.infer<typeof Usage>
-
-export function emptyUsage(): Usage {
-  return { tokens: { input: 0, output: 0, reasoning: 0, cacheRead: 0, cacheWrite: 0 }, cost: 0 }
-}
-
-export function addUsage(into: Usage, add: Usage): Usage {
-  return {
-    tokens: {
-      input: into.tokens.input + add.tokens.input,
-      output: into.tokens.output + add.tokens.output,
-      reasoning: into.tokens.reasoning + add.tokens.reasoning,
-      cacheRead: into.tokens.cacheRead + add.tokens.cacheRead,
-      cacheWrite: into.tokens.cacheWrite + add.tokens.cacheWrite,
-    },
-    cost: into.cost + add.cost,
-  }
-}
 
 export const WorkflowErrorRecord = z.object({
   unit: z.string(),

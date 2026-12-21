@@ -11,9 +11,6 @@
  * large fields on the way out (see {@link elideEvent}).
  */
 import {
-  PROTOCOL_VERSION,
-  addUsage,
-  emptyUsage,
   type ActivityEntry,
   type LibraryEntry,
   type PendingInteraction,
@@ -24,6 +21,7 @@ import {
   type Unit,
   type Usage,
 } from "./protocol"
+import { PROTOCOL_VERSION, addUsage, emptyUsage } from "./protocol/runtime"
 
 /** How many events a store keeps for catch-up. */
 export const EVENT_WINDOW = 5_000

@@ -25,12 +25,15 @@ test.skipIf(!existsSync(initPath))("the built GUI plugin folder is a valid plugi
   expect(entry).toBe("init.js")
   expect(existsSync(path.join(guiDir, entry!))).toBe(true)
 
-  // 2. The bundle is CommonJS the host evaluates: it assigns `module.exports` and keeps the host module external.
+  // 2. The bundle is CommonJS the host evaluates: `module.exports` IS the window half (the contract's
+  //    `module.exports = plugin.defineWindow(...)`), and the host module stays external (a bundled copy would not
+  //    share the app's instance).
   const code = readFileSync(initPath, "utf8")
   expect(code).toMatch(/module\.exports\s*=/)
   expect(code).not.toMatch(/^\s*export\s/m)
-  // The host provides `@opencode/plugin`; a bundled copy would not share the app's instance.
   expect(code).toMatch(/require\(["']@opencode\/plugin["']\)/)
+  // A bundler emits `module.exports = { default: <half>, … }`; the build re-points it to the half itself.
+  expect(code).toMatch(/module\.exports\s*=\s*half/)
 
   // 3. Every locale catalog is a flat string map, with English present as the fallback.
   const locales = path.join(guiDir, "locales")

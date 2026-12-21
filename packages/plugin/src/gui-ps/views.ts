@@ -364,7 +364,7 @@ function libraryRow(
     [
       ui.row({ align: "center", gap: 6 }, [
         toneText(`${look.glyph} ${look.word}`, look.tone, { size: 12 }),
-        ui.text(workflowName(entry), { ...TITLE, truncate: true, grow: 1 }),
+        ui.text(workflowName(entry), { ...TITLE, truncate: true, shrink: true, grow: 1 }),
         entry.workflow.provenance === "inline"
           ? ui.badge({ text: t(ctx, "label.inline"), variant: "subtle", standard: true })
           : null,
@@ -392,11 +392,11 @@ function savedRow(loop: Loop, listing: WorkflowListing, selected: boolean, onPre
     [
       ui.row({ align: "center", gap: 6 }, [
         toneText(`◇ ${t(ctx, "label.saved")}`, "info", { size: 12 }),
-        ui.text(listing.key, { ...TITLE, truncate: true, grow: 1 }),
+        ui.text(listing.key, { ...TITLE, truncate: true, shrink: true, grow: 1 }),
       ]),
       ui.row({ align: "center", gap: 6 }, [
         toneText(savedArgsText(listing), startable ? "muted" : "warning", { size: 12 }),
-        listing.description ? ui.text(listing.description, { ...MUTED, truncate: true, grow: 1 }) : null,
+        listing.description ? ui.text(listing.description, { ...MUTED, truncate: true, shrink: true, grow: 1 }) : null,
       ]),
     ],
   )
@@ -441,12 +441,12 @@ function runPane(
 
   out.push(
     ui.frame({ direction: "col", gap: 4, px: 12, py: 8, radius: 8, fill: "surface-1" }, [
-      ui.row({ align: "center", gap: 6, wrap: true }, [
+      ui.row({ align: "center", gap: 6 }, [
         toneText(`${look.glyph} ${look.word}`, look.tone, { size: 12 }),
-        ui.text(workflowName(run), { ...TITLE, grow: 1 }),
+        ui.text(workflowName(run), { ...TITLE, grow: 1, shrink: true, truncate: true }),
         ui.text(figures, MUTED),
       ]),
-      run.workflow.description ? ui.text(run.workflow.description, MUTED) : null,
+      run.workflow.description ? ui.text(run.workflow.description, { ...MUTED, shrink: true, maxLines: 2 }) : null,
       phaseChips(loop, ps, run, handlers.onPhase),
       run.budget.total !== null
         ? ui.text(
