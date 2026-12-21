@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.9.1](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.9.0...v0.9.1) (2026-12-21)
+
+
+### Bug fixes
+
+* **gui:** duplicate panel entry, panel keybind, and the lost menu/label/parent-session affordances ([c4af9c5](https://github.com/syn7xx/opencode-dynamic-workflows/commit/c4af9c56e4b91b4a364ea4d8d6f75482b9a12287))
+* **gui:** make the Run's parent-session button say where it goes, and hide it when it goes nowhere ([09c324f](https://github.com/syn7xx/opencode-dynamic-workflows/commit/09c324ff91e5289940af451233bda437a3929d06))
+* **gui:** restore the menu item's open state and the tab strip's label ([b7ec8c4](https://github.com/syn7xx/opencode-dynamic-workflows/commit/b7ec8c43ba43a65687f4fdd8d0664af907877e55))
+* **gui:** stop the side panel listing Workflows twice and give it a keybind ([cebc75e](https://github.com/syn7xx/opencode-dynamic-workflows/commit/cebc75e794ddbaf252e24d781e18615cd4a58935))
+
 ## [0.9.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.8.2...v0.9.0) (2026-12-21)
 
 
