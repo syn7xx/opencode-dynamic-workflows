@@ -34,7 +34,7 @@ import { formatBytes, isUnitTerminal, phaseLine, prettyJson, toneColor } from ".
 import type { ServerLike } from "./host"
 import { t } from "./i18n"
 import type { WorkflowController } from "./model"
-import { PanelState, type StartTarget } from "./panel-state"
+import { answerField, PanelState, type StartTarget } from "./panel-state"
 import type { PluginContext } from "./types"
 
 /** The shared drawing loop: one controller per location directory, one panel state per session. */
@@ -838,16 +838,27 @@ function answerView(loop: Loop, controller: WorkflowController, ps: PanelState):
   })
 
   if (state.typing) {
-    // A hot-reload-safe editor created once at setup; `SetText` seeds it from the panel's typing buffer each render.
-    const editor = loop.answerEditor
-    if (editor.Text() !== ps.typingText) editor.SetText(ps.typingText)
+    // Two lessons from the Configurator's Psychoscript panel (`openconfigurer`, `ps/sections/common.ts`), both
+    // load-bearing for a text field in this host:
+    //
+    // 1. `key` holds the field's identity across the panel's redraws. The panel rebuilds on the elapsed-time tick and
+    //    on every run event, and without a key the host cannot tell the old field from the new one — focus and caret
+    //    go with it.
+    // 2. The editor owns the text: no `SetText` here. Syncing it from panel state on every render is what erased
+    //    typing (the state copy was never updated on input). See `answerField` in `./panel-state`.
+    //
+    // No `Changed` subscription: the panel does not need the text while it is being typed (unlike the Configurator's
+    // search box, which applies the query). `onSubmit` reads it straight from the editor, so redraws cost nothing.
+    //
+    // If a live window still loses the caret here, the next step is the Configurator's other trick: lift the field out
+    // of this `view.Memo` so it is rebuilt as a bare node on every frame. `key` alone is the first thing to try.
     out.push(
       ui.field({
-        editor,
+        key: "answer",
+        editor: loop.answerEditor,
         placeholder: t(ctx, "ask.placeholder"),
         onSubmit: () => {
-          const text = editor.Text()
-          void answerText(loop, controller, ps, text)
+          void answerText(loop, controller, ps, loop.answerEditor.Text())
         },
       }),
     )
@@ -901,7 +912,10 @@ async function answerConfirm(loop: Loop, controller: WorkflowController, ps: Pan
 
 async function answerText(loop: Loop, controller: WorkflowController, ps: PanelState, text: string): Promise<void> {
   if (!ps.answer) return
-  ps.typingText = ""
+  // Clear before stepping: the field is the only copy, so whichever way the step goes (sent, failed, no longer
+  // pending) the next entry starts empty. A failed send keeps the *question* (the caller re-enters typing), not the
+  // text — matching what the old renderer did by resetting its buffer here.
+  answerField.clear(loop.answerEditor)
   await answerStep(loop, controller, ps, submitText(ps.answer, text))
 }
 
@@ -911,6 +925,10 @@ async function answerStep(
   ps: PanelState,
   result: { state: AnswerState; submit?: string[][] },
 ): Promise<void> {
+  // Entering the field (space/enter on the "type your own" row, on this question or the next one) starts from an
+  // empty editor: the host keeps one editor per plugin, so a previous question's leftover text would otherwise show
+  // up in the next one. The editor is the only copy of the text, so this is the one transition that has to touch it.
+  if (result.state.typing && !ps.answer?.typing) answerField.clear(loop.answerEditor)
   ps.answer = result.state
   loop.changed()
   if (!result.submit) return
@@ -937,6 +955,7 @@ async function answerStep(
 async function answerDismiss(loop: Loop, controller: WorkflowController, ps: PanelState): Promise<void> {
   const interaction = pendingInteraction(controller, ps.answer)
   if (!interaction) return
+  answerField.clear(loop.answerEditor) // Leaving answer mode for good: the field's text goes with it.
   ps.sending = true
   loop.changed()
   const error = await replyInteraction(loop.ctx, controller, interaction, null)
