@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.8.2...v0.9.0) (2026-12-21)
+
+
+### Features
+
+* **gui:** migrate the desktop panel to a Psychoscript plugin.toml ([3d82a58](https://github.com/syn7xx/opencode-dynamic-workflows/commit/3d82a5828ac9b5167faa76e09ac162c1a1ad97e7))
+* **gui:** migrate the desktop panel to a Psychoscript plugin.toml ([6edb78b](https://github.com/syn7xx/opencode-dynamic-workflows/commit/6edb78b4f7d83b41a801a5c05f3d53d2ae19c040))
+
+
+### Bug fixes
+
+* **gui:** make the Psychoscript panel actually load and clip long text ([c658afa](https://github.com/syn7xx/opencode-dynamic-workflows/commit/c658afa2a715ff49708f897426fa63f1c27a32de))
+
 ## [0.8.2](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.8.1...v0.8.2) (2026-12-14)
 
 
