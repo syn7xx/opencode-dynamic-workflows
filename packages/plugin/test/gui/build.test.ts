@@ -56,10 +56,16 @@ test.skipIf(!existsSync(initPath))("the built GUI plugin folder is a valid plugi
   const en = JSON.parse(readFileSync(path.join(locales, "en.json"), "utf8")) as Record<string, string>
   expect(typeof en["panel.title"]).toBe("string")
   for (const file of ["command.open", "action.answer", "toast.started"]) expect(typeof en[file]).toBe("string")
+  // The "session this Run was started from" button ships its label and its tooltip in every catalog.
+  expect(typeof en["action.parentSession"]).toBe("string")
+  expect(typeof en["action.parentSessionHelp"]).toBe("string")
   for (const name of readdirSync(locales)) {
     if (!name.endsWith(".json")) continue
     const messages = JSON.parse(readFileSync(path.join(locales, name), "utf8")) as Record<string, unknown>
     expect(typeof messages).toBe("object")
     for (const value of Object.values(messages)) expect(typeof value).toBe("string")
+    // Key parity: a catalog missing a key falls back to English, which is a translation defect, not a crash.
+    expect(typeof messages["action.parentSession"]).toBe("string")
+    expect(typeof messages["action.parentSessionHelp"]).toBe("string")
   }
 })

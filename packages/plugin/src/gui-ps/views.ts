@@ -139,7 +139,7 @@ export function renderPanel(
       v.kind === "library"
         ? libraryPane(loop, controller, ps, entries, savedList, libraryRows(), chooseSaved, openRun)
         : v.kind === "run"
-          ? runPane(loop, controller, ps, run(), units(), {
+          ? runPane(loop, controller, ps, sessionId, run(), units(), {
               onBack: goBack,
               onOpenSession: (id) => openSession(loop, serverID, id),
               onOpenUnit: (index) => {
@@ -406,10 +406,27 @@ function savedRow(loop: Loop, listing: WorkflowListing, selected: boolean, onPre
 // Run
 // ---------------------------------------------------------------------------------------------------------------
 
+/**
+ * Where "the session this Run was started from" points, and whether offering that trip is worth a button.
+ *
+ * `parentSessionID` is the session whose agent called the `workflow` tool (or, for a Run started with no session, a
+ * synthetic "starter" session the service creates). The panel only lists Runs of the session it is open in, so in the
+ * common case — the panel opened in the very session that started the Run — the button would just re-open the tab the
+ * person is already looking at. It earns its place only from the composer badge or a notification, which open the
+ * panel on another session. Hiding it there keeps the toolbar honest; the unit pane's "Transcript" button (a Unit's
+ * own session) is unaffected.
+ */
+function parentSession(loop: Loop, run: Run, sessionId: string): { title: string } | null {
+  if (!run.parentSessionID || run.parentSessionID === sessionId) return null
+  const ref = loop.ctx.GetService("Sessions").Get(run.parentSessionID)
+  return { title: ref?.title ?? "" }
+}
+
 function runPane(
   loop: Loop,
   controller: WorkflowController,
   ps: PanelState,
+  sessionId: string,
   run: Run | null,
   units: Unit[],
   handlers: {
@@ -438,6 +455,9 @@ function runPane(
   )
 
   const out: UiNode[] = []
+
+  // Computed once: the toolbar reads it twice (whether to draw the button, and its tooltip).
+  const parent = parentSession(loop, run, sessionId)
 
   out.push(
     ui.frame({ direction: "col", gap: 4, px: 12, py: 8, radius: 8, fill: "surface-1" }, [
@@ -505,13 +525,19 @@ function runPane(
             onPress: () => void deleteUnits(ctx, controller, run),
           })
         : null,
-      ui.button({
-        text: t(ctx, "action.parentSession"),
-        icon: "prompt",
-        variant: "ghost-muted",
-        size: "small",
-        onPress: () => handlers.onOpenSession(run.parentSessionID),
-      }),
+      parent
+        ? ui.button({
+            text: t(ctx, "action.parentSession"),
+            icon: "prompt",
+            variant: "ghost-muted",
+            size: "small",
+            // Where the button leads, spelled out: the session's title when it can be read, else what the action does.
+            help: parent.title
+              ? `${t(ctx, "action.parentSessionHelp")}: ${parent.title}`
+              : t(ctx, "action.parentSessionHelp"),
+            onPress: () => handlers.onOpenSession(run.parentSessionID),
+          })
+        : null,
     ]),
   )
 
