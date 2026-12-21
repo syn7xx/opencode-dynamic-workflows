@@ -10,7 +10,6 @@
     "**/dist-types-gui",
     "**/dist-types-gui-ps",
     "packages/plugin/gui",
-    "packages/plugin/src/gui-ps/contract",
     "bun.lock",
     "**/CHANGELOG.md",
     ".release-please-manifest.json",

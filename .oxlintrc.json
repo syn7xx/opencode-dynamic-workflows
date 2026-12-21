@@ -39,7 +39,6 @@
     "**/dist-types-gui/**",
     "**/dist-types-gui-ps/**",
     "packages/plugin/gui/**",
-    "packages/plugin/src/gui-ps/contract/**",
     "packages/plugin/docs/protocol/schemas/**",
     ".opencode/**"
   ],

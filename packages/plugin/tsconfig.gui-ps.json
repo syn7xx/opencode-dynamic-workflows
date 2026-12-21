@@ -8,11 +8,10 @@
     "lib": ["ES2023"],
     "types": ["bun"],
     "paths": {
-      "@opencode/plugin": ["./src/gui-ps/contract/types/plugin.d.ts"],
-      "@opencode/ui": ["./src/gui-ps/contract/types/ui.d.ts"]
+      "@opencode/plugin": ["./node_modules/@opencode/plugin/gui-experimental/types/plugin.d.ts"],
+      "@opencode/ui": ["./node_modules/@opencode/plugin/gui-experimental/types/ui.d.ts"]
     }
   },
-  "files": ["src/gui-ps/contract/opencode.d.ts"],
-  "include": ["src/gui-ps", "src/protocol", "src/ui", "src/progress.ts", "src/runs.ts"],
-  "exclude": ["src/gui-ps/contract/types"]
+  "files": ["./node_modules/@opencode/plugin/gui-experimental/opencode.d.ts"],
+  "include": ["src/gui-ps", "src/protocol", "src/ui", "src/progress.ts", "src/runs.ts"]
 }

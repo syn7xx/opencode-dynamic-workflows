@@ -30,7 +30,8 @@ export (pointed at `gui/plugin.toml`). Use V2 sources only (https://opencode.ai/
   `script/build-gui-ps.ts` into `gui/`): `init.ts` (window setup: panel, strip, composer pill, menu item, commands),
   `views.ts` + `strip.ts` (rendering), `panel-state.ts` (nav/cursor/answer state), `model.ts` (controller), `sync.ts`
   (task-free `WorkflowSync` port), `host.ts` (RPC/event adapters over `Server`), `flows.ts`, `format.ts`, `i18n.ts`,
-  `plugin.toml` (manifest), `contract/` (vendored OpenCode 2.6.6 GUI type declarations, for typechecking only).
+  `plugin.toml` (manifest). The GUI types come from `@opencode/plugin/gui-experimental` (a `@opencode/plugin` 2.6.6
+  dev dependency).
 - Root `server.ts`, `rpc.ts`, `tui.js` — directory-plugin entry shims (OpenCode resolves `<dir>/server`, `<dir>/tui`,
   `<dir>/rpc` by path for directory plugins; packages via exports; the GUI folder via `./gui-experimental` → `gui/plugin.toml`).
 
