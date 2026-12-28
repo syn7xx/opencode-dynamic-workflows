@@ -11,6 +11,40 @@ const PERMISSION_ACTION_KEYS: Record<string, string> = {
   external_directory: "ix.actionExternalDirectory",
 }
 
+/** Canned answer labels the server sends, keyed by their exact English text. Unknown answers show verbatim. */
+export const ANSWER_KEYS: Record<string, string> = {
+  "Allow once": "ix.answerAllowOnce",
+  "Always allow": "ix.answerAlwaysAllow",
+  Reject: "ix.answerReject",
+  "Run once": "ix.answerRunOnce",
+  "Always for this project": "ix.answerAlwaysProject",
+  Save: "ix.answerSave",
+}
+
+/** Canned option descriptions the server sends, keyed by their exact English text. Unknown ones show verbatim. */
+export const OPTION_DESCRIPTION_KEYS: Record<string, string> = {
+  "Allow this request only.": "ix.optDescAllowOnce",
+  "Allow matching requests from now on (saved by OpenCode).": "ix.optDescAlwaysAllow",
+  "Refuse; the Unit is told why.": "ix.optDescRejectPermission",
+  "Run this inline Workflow now.": "ix.optDescRunOnce",
+  "Run inline Workflows in this project without asking.": "ix.optDescAlwaysProject",
+  "Do not run it.": "ix.optDescRejectRun",
+  "Save it as a durable Workflow. It then runs by name without approval.": "ix.optDescSave",
+  "Do not save it.": "ix.optDescRejectSave",
+}
+
+/** The localized label of a known canned answer; free-text and unknown server values are shown verbatim. */
+export function answerLabel(answer: string): string {
+  const key = ANSWER_KEYS[answer]
+  return key ? t(key) : answer
+}
+
+/** The localized description of a known canned option; unknown server values are shown verbatim. */
+export function optionDescription(description: string): string {
+  const key = OPTION_DESCRIPTION_KEYS[description]
+  return key ? t(key) : description
+}
+
 /** The localized permission action; unknown server values show as-is, like opencode's own untranslated tool names. */
 function permissionAction(action: string): string {
   const key = PERMISSION_ACTION_KEYS[action]

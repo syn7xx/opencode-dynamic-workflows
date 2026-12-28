@@ -8,10 +8,10 @@ import { createMemo, createSignal, For, Index, Show } from "solid-js"
 
 import { ActionButton, CodeBlock, Link, Tag } from "./components"
 import { useApp } from "./context"
-import { clockTime, formatDuration, relativeTime } from "./format"
+import { clockTime, formatDuration, fullTime, relativeTime } from "./format"
 import { plural, t } from "./i18n/i18n"
 import { unitPath } from "./router"
-import { ixHeader, ixPrompt } from "./server-text"
+import { answerLabel, ixHeader, ixPrompt, optionDescription } from "./server-text"
 
 const KIND_KEYS: Record<string, string> = {
   question: "ix.kindQuestion",
@@ -34,38 +34,6 @@ function kindLabel(kind: string): string {
 function originLabel(origin: string): string {
   const key = ORIGIN_KEYS[origin]
   return key ? t(key) : origin
-}
-
-const ANSWER_KEYS: Record<string, string> = {
-  "Allow once": "ix.answerAllowOnce",
-  "Always allow": "ix.answerAlwaysAllow",
-  Reject: "ix.answerReject",
-  "Run once": "ix.answerRunOnce",
-  "Always for this project": "ix.answerAlwaysProject",
-  Save: "ix.answerSave",
-}
-
-/** The localized label of a known canned answer; free-text and unknown server values are shown verbatim. */
-function answerLabel(answer: string): string {
-  const key = ANSWER_KEYS[answer]
-  return key ? t(key) : answer
-}
-
-const OPTION_DESCRIPTION_KEYS: Record<string, string> = {
-  "Allow this request only.": "ix.optDescAllowOnce",
-  "Allow matching requests from now on (saved by OpenCode).": "ix.optDescAlwaysAllow",
-  "Refuse; the Unit is told why.": "ix.optDescRejectPermission",
-  "Run this inline Workflow now.": "ix.optDescRunOnce",
-  "Run inline Workflows in this project without asking.": "ix.optDescAlwaysProject",
-  "Do not run it.": "ix.optDescRejectRun",
-  "Save it as a durable Workflow. It then runs by name without approval.": "ix.optDescSave",
-  "Do not save it.": "ix.optDescRejectSave",
-}
-
-/** The localized description of a known canned option; unknown server values are shown verbatim. */
-function optionDescription(description: string): string {
-  const key = OPTION_DESCRIPTION_KEYS[description]
-  return key ? t(key) : description
 }
 
 const OUTCOME_KEYS: Record<string, string> = {
@@ -151,7 +119,7 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
             {t("ix.automationIn", { time: formatDuration(Math.max(0, (i().graceEndsAt ?? 0) - app.now())) })}
           </Tag>
         </Show>
-        <span class="muted small" title={new Date(i().raisedAt).toLocaleString()}>
+        <span class="muted small" title={fullTime(i().raisedAt)}>
           {relativeTime(i().raisedAt, app.now())}
         </span>
       </header>
@@ -404,7 +372,10 @@ function ResolvedRow(props: { run: Run; record: ResolvedInteraction }) {
         {label()}
       </span>
       <span>
-        <Show when={answer()} fallback={<span class="muted">{r().outcome ?? t("ix.noAnswer")}</span>}>
+        <Show
+          when={answer()}
+          fallback={<span class="muted">{r().outcome ? outcomeLabel(r().outcome!) : t("ix.noAnswer")}</span>}
+        >
           <strong>{answer()}</strong>
         </Show>
       </span>

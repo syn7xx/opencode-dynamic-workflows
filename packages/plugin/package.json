@@ -45,6 +45,7 @@
     "./server": "./src/index.ts",
     "./workflow": "./src/workflow/index.ts",
     "./protocol": "./src/protocol/index.ts",
+    "./interaction-text": "./src/interaction-text.ts",
     "./rpc": "./src/service/rpc.ts",
     "./tui": "./dist/tui.js",
     "./gui-experimental": "./gui/plugin.toml"

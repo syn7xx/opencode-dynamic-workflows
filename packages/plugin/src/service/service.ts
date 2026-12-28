@@ -17,6 +17,7 @@ import type { Broker } from "../broker"
 import type { ReplayPlan, ReplayUnit } from "../context"
 import { runSlot, runSlotsFull, unitSlot } from "../engine-global"
 import { formatModel, toHostModel, type EngineHost, type HostMessage, type HostModelRef } from "../host"
+import { sessionGoneMessage } from "../interaction-text"
 import { intersectIsolation } from "../isolation"
 import { ownerAlive, type Journal } from "../journal"
 import { hasRelativeImports, loadWorkflow, loadWorkflowConfig, sha256 } from "../loader"
@@ -416,10 +417,7 @@ export class WorkflowService {
     try {
       messages = await this.deps.host.session.context({ sessionID: unit.sessionID })
     } catch (error) {
-      throw new WorkflowProtocolError(
-        "not_found",
-        `The Unit's session is gone (${error instanceof Error ? error.message : String(error)}).`,
-      )
+      throw new WorkflowProtocolError("not_found", sessionGoneMessage(error))
     }
     const whole = toTranscript(unit.sessionID, messages)
     // A session can carry several Units (`agent(prompt, { session })`): one conversation, several turns. The

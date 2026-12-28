@@ -7,6 +7,7 @@ import {
   elapsed,
   formatCost,
   formatCount,
+  fullTime,
   relativeTime,
   shortId,
   shortLocation,
@@ -275,7 +276,7 @@ export function LibraryPage() {
                           ? "—"
                           : elapsed(entry.startedAt, entry.endedAt, app.now())}
                       </td>
-                      <td class="r muted nowrap" title={new Date(entry.startedAt).toLocaleString()}>
+                      <td class="r muted nowrap" title={fullTime(entry.startedAt)}>
                         {relativeTime(entry.startedAt, app.now())}
                       </td>
                       <Show when={multiLocation()}>

@@ -68,12 +68,12 @@ export default {
   "usage.breakdown":
     "вход {{input}} · выход {{output}} · рассуждения {{reasoning}} · чтение кэша {{cacheRead}} · запись кэша {{cacheWrite}}",
 
-  // Единицы длительности (formatDuration)
-  "dur.ms": "мс",
-  "dur.s": "с",
-  "dur.m": "мин",
-  "dur.h": "ч",
-  "dur.d": "дн",
+  // Единицы длительности (formatDuration) — цельные шаблоны, чтобы единица не приклеивалась к числу
+  "dur.ms": "{{value}} мс",
+  "dur.sec": "{{value}} с",
+  "dur.minSec": "{{m}} мин {{s}} с",
+  "dur.hourMin": "{{h}} ч {{m}} мин",
+  "dur.dayHour": "{{d}} дн {{h}} ч",
 
   // Счётные строки (plural(); в русском склоняются — категории one/few/many/other)
   "count.units.one": "{{count}} юнит",
@@ -98,7 +98,6 @@ export default {
   "count.phases.few": "{{count}} фазы",
   "count.phases.many": "{{count}} фаз",
   "count.phases.other": "{{count}} фаз",
-  "count.waiting": "{{count}} ждут",
   "count.waiting.one": "{{count}} ждёт",
   "count.waiting.few": "{{count}} ждут",
   "count.waiting.many": "{{count}} ждут",

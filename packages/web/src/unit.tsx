@@ -120,7 +120,11 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
                   </span>
                 }
               />
-              <Stat label={t("col.resultPath")} value={<span class="mono">{u().resultPath ?? "—"}</span>} />
+              <Stat
+                label={t("col.resultPath")}
+                value={<span class="mono">{u().resultPath ? resultPathLabel(u().resultPath!) : "—"}</span>}
+                title={u().resultPath ? resultPathTitle(u().resultPath!) : undefined}
+              />
               <Stat
                 label={t("col.elapsed")}
                 value={<span class="num">{elapsed(u().startedAt, u().endedAt, app.now())}</span>}

@@ -202,6 +202,7 @@ export function App() {
         <select
           class="btn btn-ghost btn-xs"
           title={t("app.langTitle")}
+          aria-label={t("app.langTitle")}
           value={locale()}
           onChange={(event) => setLocale(event.currentTarget.value as "en" | "ru")}
         >

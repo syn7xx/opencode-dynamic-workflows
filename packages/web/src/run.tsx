@@ -24,6 +24,7 @@ import {
   elapsed,
   formatCost,
   formatCount,
+  fullTime,
   shortId,
   shortLocation,
   tokenBreakdown,
@@ -191,7 +192,7 @@ function RunHeader(props: { run: Run; live: boolean }) {
         <Stat
           label={t("col.elapsed")}
           value={<span class="num">{elapsed(r().startedAt, r().endedAt, app.now())}</span>}
-          title={t("run.startedAt", { time: new Date(r().startedAt).toLocaleString() })}
+          title={t("run.startedAt", { time: fullTime(r().startedAt) })}
         />
         <Stat
           label={t("col.tokens")}

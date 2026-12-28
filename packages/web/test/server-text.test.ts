@@ -1,28 +1,37 @@
 import { afterEach, describe, expect, test } from "bun:test"
 
+import {
+  APPROVAL_OPTIONS,
+  PERMISSION_OPTIONS,
+  RUN_HEADER,
+  SAVE_HEADER,
+  SAVE_OPTIONS,
+  approvalRunPrompt,
+  approvalSavePrompt,
+  permissionHeader,
+  permissionPrompt,
+  sessionGoneMessage,
+} from "@syn7xx/opencode-dynamic-workflows/interaction-text"
+
 import { setLocale } from "../src/i18n/i18n"
-import { ixHeader, ixPrompt, serverMessage } from "../src/server-text"
+import { answerLabel, ixHeader, ixPrompt, optionDescription, serverMessage } from "../src/server-text"
 
 // The locale signal is module state shared across test files in one `bun test` run: leave it at `en`,
 // or later files (api.test.ts asserts English copy) see whatever language the last test picked.
 afterEach(() => setLocale("en"))
 
-// Copied verbatim from the server (packages/plugin/src/broker.ts: the `Permission:` and inline-Workflow prompts;
-// packages/plugin/src/service/service.ts: `session is gone`). The UI parses that wording: a change there must be
-// mirrored in server-text.ts and the catalogs.
+// The strings below come from the SERVER's own builders, not copies, so rewording `broker.ts` / `service.ts`
+// fails here instead of silently dropping the Russian at runtime (the web app parses these shapes in server-text.ts).
+const SHA = "abc123def456"
 const SERVER = {
-  permissionHeader: "Permission: read",
-  permissionPrompt: "A Unit wants to read: notes.txt, ../shared/plan.md",
-  permissionNoResource: "A Unit wants to bash: (no resource)",
-  saveHeader: "Save inline Workflow?",
-  savePrompt:
-    "A model wants to save an inline Workflow as my-flow (120 bytes, sha256 abc123def456). " +
-    "A saved Workflow runs by name, without approval, with your permissions.",
-  runHeader: "Run inline Workflow?",
-  runPrompt:
-    "A model wants to run an inline Workflow (120 bytes, sha256 abc123def456). " +
-    "Inline Workflows run with your permissions inside the OpenCode service.",
-  sessionGone: "The Unit's session is gone (Session not found).",
+  permissionHeader: permissionHeader("read"),
+  permissionPrompt: permissionPrompt("read", ["notes.txt", "../shared/plan.md"]),
+  permissionNoResource: permissionPrompt("bash", []),
+  saveHeader: SAVE_HEADER,
+  savePrompt: approvalSavePrompt("my-flow", 120, SHA),
+  runHeader: RUN_HEADER,
+  runPrompt: approvalRunPrompt(120, SHA),
+  sessionGone: sessionGoneMessage(new Error("Session not found")),
 }
 
 describe("server wording", () => {
@@ -54,6 +63,16 @@ describe("server wording", () => {
         "Встроенные воркфлоу выполняются с вашими правами внутри сервиса OpenCode.",
     )
     expect(serverMessage(SERVER.sessionGone)).toBe("Сессия юнита недоступна (Session not found).")
+  })
+
+  test("every canned answer and option description the server sends is localized", () => {
+    setLocale("ru")
+    // The server's own option tables: a reworded label or description in broker.ts must fail here, not in a browser.
+    const options = [...PERMISSION_OPTIONS, ...APPROVAL_OPTIONS, ...SAVE_OPTIONS]
+    for (const option of options) {
+      expect(answerLabel(option.label)).not.toBe(option.label)
+      expect(optionDescription(option.description)).not.toBe(option.description)
+    }
   })
 
   test("wording the UI does not know shows verbatim", () => {

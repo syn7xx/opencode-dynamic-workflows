@@ -160,7 +160,25 @@ describe("locale signal", () => {
 })
 
 describe("key parity", () => {
-  test("ru covers every en key (extra ru plural categories are allowed)", () => {
-    expect(Object.keys(en).filter((key) => !(key in ru))).toEqual([])
+  // English keeps a bare key where its counter does not inflect (`"count.waiting": "{{count}} waiting"`); Russian
+  // covers that same key with plural categories (`count.waiting.one|few|many|other`). So an en key counts as covered
+  // when ru has it, or has one of its plural forms.
+  const CATEGORIES = ["one", "few", "many", "other"]
+  const covered = (key: string): boolean => key in ru || CATEGORIES.some((category) => `${key}.${category}` in ru)
+
+  test("every en key resolves in ru (directly or through its plural forms)", () => {
+    expect(Object.keys(en).filter((key) => !covered(key))).toEqual([])
+  })
+
+  test("ru carries no key that en lacks, apart from plural categories", () => {
+    // A misspelled key type-checks (both catalogs are flat Record<string, string>) and only misbehaves at runtime as
+    // a silent English fallback. The legitimate extras are `key.one|few|many|other` for a key en also has — as a
+    // bare key or as one of its own plural forms.
+    const extras = Object.keys(ru).filter((key) => {
+      if (key in en) return false
+      const base = /^(.*)\.(one|few|many|other)$/.exec(key)?.[1]
+      return !(base && (base in en || `${base}.other` in en || `${base}.one` in en))
+    })
+    expect(extras).toEqual([])
   })
 })

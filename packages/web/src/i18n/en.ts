@@ -63,12 +63,12 @@ export default {
   "usage.breakdown":
     "in {{input}} · out {{output}} · reasoning {{reasoning}} · cache read {{cacheRead}} · cache write {{cacheWrite}}",
 
-  // Duration units (formatDuration)
-  "dur.ms": "ms",
-  "dur.s": "s",
-  "dur.m": "m",
-  "dur.h": "h",
-  "dur.d": "d",
+  // Duration (formatDuration) — whole templates so no locale glues a unit to its number.
+  "dur.ms": "{{value}}ms",
+  "dur.sec": "{{value}}s",
+  "dur.minSec": "{{m}}m {{s}}s",
+  "dur.hourMin": "{{h}}h {{m}}m",
+  "dur.dayHour": "{{d}}d {{h}}h",
 
   // Counted phrases (plural(); English non-inflecting counters keep only the bare key)
   "count.units.one": "{{count}} Unit",
