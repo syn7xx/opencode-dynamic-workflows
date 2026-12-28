@@ -1,17 +1,19 @@
 /** Formatting for dense tables: short, fixed-shape figures that right-align well. */
 import type { Usage } from "@syn7xx/opencode-dynamic-workflows/protocol"
 
+import { t } from "./i18n/i18n"
+
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return "—"
-  if (ms < 1000) return `${Math.round(ms)}ms`
+  if (ms < 1000) return `${Math.round(ms)}${t("dur.ms")}`
   const seconds = ms / 1000
-  if (seconds < 10) return `${seconds.toFixed(1)}s`
-  if (seconds < 60) return `${Math.floor(seconds)}s`
+  if (seconds < 10) return `${seconds.toFixed(1)}${t("dur.s")}`
+  if (seconds < 60) return `${Math.floor(seconds)}${t("dur.s")}`
   const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m ${String(Math.floor(seconds % 60)).padStart(2, "0")}s`
+  if (minutes < 60) return `${minutes}${t("dur.m")} ${String(Math.floor(seconds % 60)).padStart(2, "0")}${t("dur.s")}`
   const hours = Math.floor(minutes / 60)
-  if (hours < 48) return `${hours}h ${String(minutes % 60).padStart(2, "0")}m`
-  return `${Math.floor(hours / 24)}d ${String(hours % 24).padStart(2, "0")}h`
+  if (hours < 48) return `${hours}${t("dur.h")} ${String(minutes % 60).padStart(2, "0")}${t("dur.m")}`
+  return `${Math.floor(hours / 24)}${t("dur.d")} ${String(hours % 24).padStart(2, "0")}${t("dur.h")}`
 }
 
 /** Elapsed for a thing that started at `start` and ended at `end` (or is still going at `now`). */
@@ -36,8 +38,14 @@ export function totalTokens(usage: Usage): number {
 }
 
 export function tokenBreakdown(usage: Usage): string {
-  const t = usage.tokens
-  return `in ${t.input} · out ${t.output} · reasoning ${t.reasoning} · cache read ${t.cacheRead} · cache write ${t.cacheWrite}`
+  const tok = usage.tokens
+  return t("usage.breakdown", {
+    input: tok.input,
+    output: tok.output,
+    reasoning: tok.reasoning,
+    cacheRead: tok.cacheRead,
+    cacheWrite: tok.cacheWrite,
+  })
 }
 
 export function formatCost(usd: number): string {
@@ -50,12 +58,11 @@ export function formatCost(usd: number): string {
 
 export function relativeTime(time: number, now: number): string {
   const delta = now - time
-  if (delta < 0) return "just now"
-  if (delta < 5_000) return "just now"
-  if (delta < 60_000) return `${Math.floor(delta / 1000)}s ago`
-  if (delta < 3_600_000) return `${Math.floor(delta / 60_000)}m ago`
-  if (delta < 86_400_000) return `${Math.floor(delta / 3_600_000)}h ago`
-  if (delta < 7 * 86_400_000) return `${Math.floor(delta / 86_400_000)}d ago`
+  if (delta < 5_000) return t("time.justNow")
+  if (delta < 60_000) return t("time.secondsAgo", { count: Math.floor(delta / 1000) })
+  if (delta < 3_600_000) return t("time.minutesAgo", { count: Math.floor(delta / 60_000) })
+  if (delta < 86_400_000) return t("time.hoursAgo", { count: Math.floor(delta / 3_600_000) })
+  if (delta < 7 * 86_400_000) return t("time.daysAgo", { count: Math.floor(delta / 86_400_000) })
   return new Date(time).toISOString().slice(0, 10)
 }
 

@@ -2,8 +2,10 @@
  * A small JSON Schema check for Workflow args, run before a Start request so obvious mistakes are caught in the
  * form. It covers the keywords zod's `toJSONSchema` emits for plain objects (type, properties, required,
  * additionalProperties, items, enum, const, bounds, anyOf/oneOf). Anything it does not understand passes; the
- * engine validates for real.
+ * engine validates for real. Messages go through the i18n catalog (`error.*` keys).
  */
+import { t } from "./i18n/i18n"
+
 export type JsonSchema = Record<string, unknown>
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -25,20 +27,21 @@ function typeMatches(expected: string, value: unknown): boolean {
 export function validateJson(schema: unknown, value: unknown, at = "args"): string[] {
   if (!isObject(schema)) return []
   const errors: string[] = []
+  const say = (key: string, args?: Record<string, string | number>) => `${at}: ${t(key, args)}`
   const types =
     typeof schema.type === "string"
       ? [schema.type]
       : Array.isArray(schema.type)
-        ? schema.type.filter((t): t is string => typeof t === "string")
+        ? schema.type.filter((type): type is string => typeof type === "string")
         : []
   if (types.length > 0 && !types.some((type) => typeMatches(type, value))) {
-    return [`${at}: expected ${types.join(" or ")}, got ${typeOf(value)}`]
+    return [say("error.expectedType", { expected: types.join(t("error.or")), actual: typeOf(value) })]
   }
   if (Array.isArray(schema.enum) && !schema.enum.some((option) => JSON.stringify(option) === JSON.stringify(value))) {
-    errors.push(`${at}: must be one of ${schema.enum.map((option) => JSON.stringify(option)).join(", ")}`)
+    errors.push(say("error.oneOf", { values: schema.enum.map((option) => JSON.stringify(option)).join(", ") }))
   }
   if ("const" in schema && JSON.stringify(schema.const) !== JSON.stringify(value))
-    errors.push(`${at}: must be ${JSON.stringify(schema.const)}`)
+    errors.push(say("error.mustBe", { value: JSON.stringify(schema.const) }))
   for (const key of ["anyOf", "oneOf"] as const) {
     const options = schema[key]
     if (
@@ -46,28 +49,30 @@ export function validateJson(schema: unknown, value: unknown, at = "args"): stri
       options.length > 0 &&
       !options.some((option) => validateJson(option, value, at).length === 0)
     ) {
-      errors.push(`${at}: does not match any allowed shape`)
+      errors.push(say("error.noShape"))
     }
   }
   if (typeof value === "string") {
     if (typeof schema.minLength === "number" && value.length < schema.minLength)
-      errors.push(`${at}: at least ${schema.minLength} characters`)
+      errors.push(say("error.minLength", { count: schema.minLength }))
     if (typeof schema.maxLength === "number" && value.length > schema.maxLength)
-      errors.push(`${at}: at most ${schema.maxLength} characters`)
+      errors.push(say("error.maxLength", { count: schema.maxLength }))
   }
   if (typeof value === "number") {
-    if (typeof schema.minimum === "number" && value < schema.minimum) errors.push(`${at}: must be ≥ ${schema.minimum}`)
-    if (typeof schema.maximum === "number" && value > schema.maximum) errors.push(`${at}: must be ≤ ${schema.maximum}`)
+    if (typeof schema.minimum === "number" && value < schema.minimum)
+      errors.push(say("error.minimum", { value: schema.minimum }))
+    if (typeof schema.maximum === "number" && value > schema.maximum)
+      errors.push(say("error.maximum", { value: schema.maximum }))
     if (typeof schema.exclusiveMinimum === "number" && value <= schema.exclusiveMinimum)
-      errors.push(`${at}: must be > ${schema.exclusiveMinimum}`)
+      errors.push(say("error.exclusiveMinimum", { value: schema.exclusiveMinimum }))
     if (typeof schema.exclusiveMaximum === "number" && value >= schema.exclusiveMaximum)
-      errors.push(`${at}: must be < ${schema.exclusiveMaximum}`)
+      errors.push(say("error.exclusiveMaximum", { value: schema.exclusiveMaximum }))
   }
   if (Array.isArray(value)) {
     if (typeof schema.minItems === "number" && value.length < schema.minItems)
-      errors.push(`${at}: at least ${schema.minItems} items`)
+      errors.push(say("error.minItems", { count: schema.minItems }))
     if (typeof schema.maxItems === "number" && value.length > schema.maxItems)
-      errors.push(`${at}: at most ${schema.maxItems} items`)
+      errors.push(say("error.maxItems", { count: schema.maxItems }))
     if (isObject(schema.items))
       value.forEach((item, index) => errors.push(...validateJson(schema.items, item, `${at}[${index}]`)))
   }
@@ -75,11 +80,11 @@ export function validateJson(schema: unknown, value: unknown, at = "args"): stri
     const properties = isObject(schema.properties) ? schema.properties : {}
     if (Array.isArray(schema.required)) {
       for (const key of schema.required)
-        if (typeof key === "string" && !(key in value)) errors.push(`${at}.${key}: required`)
+        if (typeof key === "string" && !(key in value)) errors.push(`${at}.${key}: ${t("error.required")}`)
     }
     for (const [key, child] of Object.entries(value)) {
       if (key in properties) errors.push(...validateJson(properties[key], child, `${at}.${key}`))
-      else if (schema.additionalProperties === false) errors.push(`${at}.${key}: not allowed`)
+      else if (schema.additionalProperties === false) errors.push(`${at}.${key}: ${t("error.notAllowed")}`)
       else if (isObject(schema.additionalProperties))
         errors.push(...validateJson(schema.additionalProperties, child, `${at}.${key}`))
     }
@@ -97,7 +102,7 @@ export function templateFor(schema: unknown, depth = 0): unknown {
     typeof schema.type === "string"
       ? schema.type
       : Array.isArray(schema.type)
-        ? schema.type.find((t) => t !== "null")
+        ? schema.type.find((candidate) => candidate !== "null")
         : undefined
   switch (type) {
     case "object": {
@@ -134,14 +139,17 @@ export function parseArgs(text: string, schema: unknown): ParsedArgs {
   const trimmed = text.trim()
   if (!trimmed) {
     if (isObject(schema) && Array.isArray(schema.required) && schema.required.length > 0)
-      return { ok: false, errors: ["args: required"] }
+      return { ok: false, errors: [`args: ${t("error.required")}`] }
     return { ok: true, value: undefined }
   }
   let value: unknown
   try {
     value = JSON.parse(trimmed)
   } catch (error) {
-    return { ok: false, errors: [`not valid JSON: ${error instanceof Error ? error.message : String(error)}`] }
+    return {
+      ok: false,
+      errors: [t("error.badJson", { reason: error instanceof Error ? error.message : String(error) })],
+    }
   }
   const errors = validateJson(schema, value)
   return errors.length > 0 ? { ok: false, errors } : { ok: true, value }
