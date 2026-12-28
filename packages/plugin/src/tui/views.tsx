@@ -70,7 +70,7 @@ import {
   type Nav,
   type View,
 } from "../ui/nav"
-import { sessionEntries, type SyncState } from "../ui/state"
+import { libraryEntries, sessionEntries, type SyncState } from "../ui/state"
 import { ApprovalPanel } from "./approval"
 import {
   ACCENT_BORDER,
@@ -417,11 +417,11 @@ export function WorkflowsScreen(props: ScreenProps) {
     if (runId) setNav(push(nav(), { kind: "run", runId }))
   })
 
-  // The bulk cleanup has nothing to offer until a finished Run is actually marked for cleanup.
+  // The bulk cleanup has nothing to offer until a finished Run is actually marked for cleanup. Deliberately reads the
+  // whole location, not props.entries(): in a session panel the action still cleans up every Run, so the hint must
+  // advertise the action's real scope, and the entry carries `cleanup` so finished Runs count without a hydrate.
   const cleanupPendingExists = () =>
-    props
-      .entries()
-      .some((entry) => isTerminal(entry.status) && wf.state().runs[entry.runId]?.run?.cleanup === "pending")
+    libraryEntries(wf.state()).some((entry) => isTerminal(entry.status) && entry.cleanup === "pending")
 
   const hints = (): Hint[] => {
     const v = view()
@@ -459,8 +459,9 @@ export function WorkflowsScreen(props: ScreenProps) {
           ? [
               { key: "e", label: "resume", run: resume },
               { key: "w", label: "save", run: withRun((t) => wf.actions.saveRun(t)) },
-              // Mirror the desktop panel: nothing left to delete once the Run's Units are cleaned up.
-              ...(target?.cleanup !== "done"
+              // Mirror the desktop panel: nothing left to delete once the Run's Units are cleaned up. The `target &&`
+              // guard keeps the hint hidden while the full Run is still loading, so it never flashes in.
+              ...(target && target.cleanup !== "done"
                 ? [{ key: "d", label: "delete unit sessions", run: withRun((t) => wf.actions.cleanupRun(t)) }]
                 : []),
             ]
@@ -541,6 +542,7 @@ export function WorkflowsScreen(props: ScreenProps) {
         run: () => void setNav(cycleFilter(nav())),
       },
       {
+        // Not a pure function of view(): the `d` gate also reads Run state through cleanupPendingExists().
         title: "Clean up finished Runs",
         group: "Workflows",
         bind: "d",
