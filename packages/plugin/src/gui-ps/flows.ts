@@ -46,6 +46,7 @@ export async function removeSession(ctx: PluginContext, sessionID: string, direc
     directory: directory ?? directoryOf(ctx),
   })
   if (res.status === 404) return
+  // `ok` is the host's 2xx verdict; the status check is belt-and-braces for a host that sets `ok` on an error.
   if (!res.ok || res.status >= 400) throw new Error(res.error || res.text || `HTTP ${res.status}`)
 }
 
