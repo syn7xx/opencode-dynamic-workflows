@@ -375,11 +375,22 @@ async function runUnitUnsafe(
     }
   } else {
     try {
+      // Link the Unit to its parent so desktop keeps it out of the top-level list. The parent may be gone
+      // (deleted since the Run started): any read failure creates the Unit unlinked, exactly as before.
+      // The read is raced against abort: a hung parent read must not outlive the Unit's deadline.
+      const reading = Promise.resolve(host.session.get({ sessionID: spec.parentSessionID })).then(
+        (parent) => ({ parent }),
+        () => ({ parent: null }),
+      )
+      const read = await Promise.race([reading, aborted.then((why) => ({ why }))])
+      if ("why" in read)
+        return fail(interruptedBeforeSession(read.why), read.why === "stopped" || read.why === "aborted")
       const creating = Promise.resolve(
         host.session.create({
           title: unitTitle(spec.workflow, spec.label, spec.subagent),
           agent: spec.subagent,
           ...(spec.model ? { model: spec.model } : {}),
+          ...(read.parent ? { parentID: spec.parentSessionID } : {}),
           metadata: {
             workflow: {
               protocol: 1,
