@@ -417,6 +417,12 @@ export function WorkflowsScreen(props: ScreenProps) {
     if (runId) setNav(push(nav(), { kind: "run", runId }))
   })
 
+  // The bulk cleanup has nothing to offer until a finished Run is actually marked for cleanup.
+  const cleanupPendingExists = () =>
+    props
+      .entries()
+      .some((entry) => isTerminal(entry.status) && wf.state().runs[entry.runId]?.run?.cleanup === "pending")
+
   const hints = (): Hint[] => {
     const v = view()
     const common: Hint[] = [
@@ -433,9 +439,7 @@ export function WorkflowsScreen(props: ScreenProps) {
         { key: "a", label: "answer", run: answerFirst },
         { key: "f", label: `filter: ${nav().filter}`, run: () => void setNav(cycleFilter(nav())) },
         // The bulk action has nothing to offer until a finished Run is actually marked for cleanup.
-        ...(props
-          .entries()
-          .some((entry) => isTerminal(entry.status) && wf.state().runs[entry.runId]?.run?.cleanup === "pending")
+        ...(cleanupPendingExists()
           ? [{ key: "d", label: "clean up finished", run: () => void wf.actions.cleanupPending() }]
           : []),
         ...(webLink() ? [{ key: "b", label: "open in browser", run: () => wf.actions.openInBrowser(webLink()!) }] : []),
@@ -540,7 +544,7 @@ export function WorkflowsScreen(props: ScreenProps) {
         title: "Clean up finished Runs",
         group: "Workflows",
         bind: "d",
-        enabled: inView("library"),
+        enabled: () => view().kind === "library" && cleanupPendingExists(),
         run: () => void wf.actions.cleanupPending(),
       },
       {
@@ -617,7 +621,8 @@ export function WorkflowsScreen(props: ScreenProps) {
         title: "Delete Unit sessions",
         group: "Workflows",
         bind: "d",
-        enabled: () => view().kind === "run" && !!run() && isTerminal(run()!.status),
+        // Mirror the desktop panel: nothing left to delete once the Run's Units are cleaned up.
+        enabled: () => view().kind === "run" && !!run() && isTerminal(run()!.status) && run()!.cleanup !== "done",
         run: withRun((t) => wf.actions.cleanupRun(t)),
       },
     ]
