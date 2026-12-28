@@ -70,7 +70,7 @@ import {
   type Nav,
   type View,
 } from "../ui/nav"
-import { sessionEntries, type SyncState } from "../ui/state"
+import { libraryEntries, sessionEntries, type SyncState } from "../ui/state"
 import { ApprovalPanel } from "./approval"
 import {
   ACCENT_BORDER,
@@ -417,6 +417,12 @@ export function WorkflowsScreen(props: ScreenProps) {
     if (runId) setNav(push(nav(), { kind: "run", runId }))
   })
 
+  // The bulk cleanup has nothing to offer until a finished Run is actually marked for cleanup. Deliberately reads the
+  // whole location, not props.entries(): in a session panel the action still cleans up every Run, so the hint must
+  // advertise the action's real scope, and the entry carries `cleanup` so finished Runs count without a hydrate.
+  const cleanupPendingExists = () =>
+    libraryEntries(wf.state()).some((entry) => isTerminal(entry.status) && entry.cleanup === "pending")
+
   const hints = (): Hint[] => {
     const v = view()
     const common: Hint[] = [
@@ -432,7 +438,10 @@ export function WorkflowsScreen(props: ScreenProps) {
           : [{ key: "enter", label: "open", run: openSelected }]),
         { key: "a", label: "answer", run: answerFirst },
         { key: "f", label: `filter: ${nav().filter}`, run: () => void setNav(cycleFilter(nav())) },
-        { key: "d", label: "clean up finished", run: () => void wf.actions.cleanupPending() },
+        // The bulk action has nothing to offer until a finished Run is actually marked for cleanup.
+        ...(cleanupPendingExists()
+          ? [{ key: "d", label: "clean up finished", run: () => void wf.actions.cleanupPending() }]
+          : []),
         ...(webLink() ? [{ key: "b", label: "open in browser", run: () => wf.actions.openInBrowser(webLink()!) }] : []),
         { key: "p", label: "pair a device", run: () => void wf.actions.pair() },
         { key: "r", label: "refresh", run: () => void wf.actions.refresh() },
@@ -450,7 +459,11 @@ export function WorkflowsScreen(props: ScreenProps) {
           ? [
               { key: "e", label: "resume", run: resume },
               { key: "w", label: "save", run: withRun((t) => wf.actions.saveRun(t)) },
-              { key: "d", label: "delete unit sessions", run: withRun((t) => wf.actions.cleanupRun(t)) },
+              // Mirror the desktop panel: nothing left to delete once the Run's Units are cleaned up. The `target &&`
+              // guard keeps the hint hidden while the full Run is still loading, so it never flashes in.
+              ...(target && target.cleanup !== "done"
+                ? [{ key: "d", label: "delete unit sessions", run: withRun((t) => wf.actions.cleanupRun(t)) }]
+                : []),
             ]
           : [
               { key: "s", label: "stop run", run: withRun((t) => wf.actions.stopRun(t)) },
@@ -529,10 +542,11 @@ export function WorkflowsScreen(props: ScreenProps) {
         run: () => void setNav(cycleFilter(nav())),
       },
       {
+        // Not a pure function of view(): the `d` gate also reads Run state through cleanupPendingExists().
         title: "Clean up finished Runs",
         group: "Workflows",
         bind: "d",
-        enabled: inView("library"),
+        enabled: () => view().kind === "library" && cleanupPendingExists(),
         run: () => void wf.actions.cleanupPending(),
       },
       {
@@ -609,7 +623,8 @@ export function WorkflowsScreen(props: ScreenProps) {
         title: "Delete Unit sessions",
         group: "Workflows",
         bind: "d",
-        enabled: () => view().kind === "run" && !!run() && isTerminal(run()!.status),
+        // Mirror the desktop panel: nothing left to delete once the Run's Units are cleaned up.
+        enabled: () => view().kind === "run" && !!run() && isTerminal(run()!.status) && run()!.cleanup !== "done",
         run: withRun((t) => wf.actions.cleanupRun(t)),
       },
     ]

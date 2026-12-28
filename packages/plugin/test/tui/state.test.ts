@@ -231,6 +231,27 @@ describe("snapshots and selectors", () => {
     expect(next.runs["r1"]!.snapshotRevision).toBe(3)
   })
 
+  test("a resync carries a cleanup done elsewhere into a Run held in full", () => {
+    // The Run is open (full depth) and still marked pending; another surface cleans it up while our stream is down,
+    // so no `run.updated` reaches us and only the re-read reports `cleanup: "done"`.
+    const open = applyRunSnapshot(
+      ready(10, [run({ runId: "r1", status: "succeeded", cleanup: "pending" })]),
+      run({ runId: "r1", revision: 3, status: "succeeded", cleanup: "pending" }),
+    )
+    expect(open.runs["r1"]!.run!.cleanup).toBe("pending")
+    const cleaned = run({ runId: "r1", revision: 3, status: "succeeded", endedAt: 5_000, cleanup: "done" })
+    const next = fromSnapshot({
+      location: LOCATION,
+      seq: 20,
+      entries: [entry(cleaned, false)],
+      runs: [],
+      previous: open,
+    })
+    // Both depths must agree, or the Run view's `cleanup !== "done"` gate keeps offering the action.
+    expect(next.runs["r1"]!.run!.cleanup).toBe("done")
+    expect(next.runs["r1"]!.entry.cleanup).toBe("done")
+  })
+
   test("sessionEntries filters by the parent session, newest first", () => {
     const state = ready(10, [
       run({ runId: "a", startedAt: 1 }),

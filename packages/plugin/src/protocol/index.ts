@@ -272,6 +272,8 @@ export const LibraryEntry = z.object({
   location: z.string(),
   parentSessionID: z.string(),
   status: RunStatus,
+  /** Retention bookkeeping, mirrored from the Run so entry-depth surfaces can gate cleanup affordances. */
+  cleanup: z.enum(["none", "pending", "done"]),
   waiting: z.boolean(),
   units: z.number(),
   settledUnits: z.number(),

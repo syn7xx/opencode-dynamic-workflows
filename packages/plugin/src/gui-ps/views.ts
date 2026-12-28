@@ -516,7 +516,7 @@ function runPane(
             onPress: () => void saveRun(ctx, controller, run.runId, run.workflow.name),
           })
         : null,
-      terminal
+      terminal && run.cleanup !== "done"
         ? ui.button({
             text: t(ctx, "action.deleteUnits"),
             icon: "trash",
