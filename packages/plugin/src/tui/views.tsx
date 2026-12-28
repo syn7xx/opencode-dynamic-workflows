@@ -432,7 +432,12 @@ export function WorkflowsScreen(props: ScreenProps) {
           : [{ key: "enter", label: "open", run: openSelected }]),
         { key: "a", label: "answer", run: answerFirst },
         { key: "f", label: `filter: ${nav().filter}`, run: () => void setNav(cycleFilter(nav())) },
-        { key: "d", label: "clean up finished", run: () => void wf.actions.cleanupPending() },
+        // The bulk action has nothing to offer until a finished Run is actually marked for cleanup.
+        ...(props
+          .entries()
+          .some((entry) => isTerminal(entry.status) && wf.state().runs[entry.runId]?.run?.cleanup === "pending")
+          ? [{ key: "d", label: "clean up finished", run: () => void wf.actions.cleanupPending() }]
+          : []),
         ...(webLink() ? [{ key: "b", label: "open in browser", run: () => wf.actions.openInBrowser(webLink()!) }] : []),
         { key: "p", label: "pair a device", run: () => void wf.actions.pair() },
         { key: "r", label: "refresh", run: () => void wf.actions.refresh() },
@@ -450,7 +455,10 @@ export function WorkflowsScreen(props: ScreenProps) {
           ? [
               { key: "e", label: "resume", run: resume },
               { key: "w", label: "save", run: withRun((t) => wf.actions.saveRun(t)) },
-              { key: "d", label: "delete unit sessions", run: withRun((t) => wf.actions.cleanupRun(t)) },
+              // Mirror the desktop panel: nothing left to delete once the Run's Units are cleaned up.
+              ...(target?.cleanup !== "done"
+                ? [{ key: "d", label: "delete unit sessions", run: withRun((t) => wf.actions.cleanupRun(t)) }]
+                : []),
             ]
           : [
               { key: "s", label: "stop run", run: withRun((t) => wf.actions.stopRun(t)) },
