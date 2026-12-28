@@ -55,6 +55,14 @@
         "interrupted"
       ]
     },
+    "cleanup": {
+      "type": "string",
+      "enum": [
+        "none",
+        "pending",
+        "done"
+      ]
+    },
     "waiting": {
       "type": "boolean"
     },
@@ -145,6 +153,7 @@
     "location",
     "parentSessionID",
     "status",
+    "cleanup",
     "waiting",
     "units",
     "settledUnits",

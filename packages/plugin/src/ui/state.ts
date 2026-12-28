@@ -139,6 +139,7 @@ function mergeHeaderIntoEntry(entry: LibraryEntry, header: RunHeader): LibraryEn
     ...entry,
     workflow: header.workflow,
     status: header.status,
+    cleanup: header.cleanup,
     waiting: header.waiting,
     phases: header.phases,
     phasesDeclared: header.phasesDeclared,
