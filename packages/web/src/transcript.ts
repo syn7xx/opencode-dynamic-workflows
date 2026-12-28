@@ -1,6 +1,8 @@
 /** Display logic for a Unit's session transcript (the view lives in unit.tsx). */
 import type { TranscriptMessage, TranscriptPart } from "@syn7xx/opencode-dynamic-workflows/protocol"
 
+import { plural, t } from "./i18n/i18n"
+
 export type TranscriptTool = NonNullable<TranscriptPart["tool"]>
 
 /** One renderable part, with consecutive empty text parts dropped. */
@@ -18,15 +20,16 @@ export interface TranscriptView {
   items: TranscriptItem[]
 }
 
-const ROLE_LABEL: Record<TranscriptMessage["role"], string> = {
-  user: "User",
-  assistant: "Assistant",
-  system: "System",
-  other: "Other",
+const ROLE_KEYS: Record<TranscriptMessage["role"], string> = {
+  user: "role.user",
+  assistant: "role.assistant",
+  system: "role.system",
+  other: "role.other",
 }
 
 export function roleLabel(role: TranscriptMessage["role"]): string {
-  return ROLE_LABEL[role] ?? role
+  const key = ROLE_KEYS[role]
+  return key ? t(key) : role
 }
 
 export function toolFailed(tool: TranscriptTool): boolean {
@@ -35,7 +38,7 @@ export function toolFailed(tool: TranscriptTool): boolean {
 
 /** The compact row title for a tool call: "name · status". */
 export function toolTitle(tool: TranscriptTool): string {
-  const name = tool.name.trim() || "tool"
+  const name = tool.name.trim() || t("transcript.tool")
   const status = tool.status.trim()
   return status ? `${name} · ${status}` : name
 }
@@ -47,8 +50,8 @@ export function reasoningSummary(text: string, max = 80): string {
       .split("\n")
       .find((candidate) => candidate.trim() !== "")
       ?.trim() ?? ""
-  if (!line) return "Reasoning"
-  return `Reasoning — ${line.length > max ? `${line.slice(0, max - 1)}…` : line}`
+  if (!line) return t("transcript.reasoning")
+  return t("transcript.reasoningWith", { line: line.length > max ? `${line.slice(0, max - 1)}…` : line })
 }
 
 export function partItem(part: TranscriptPart): TranscriptItem | null {
@@ -108,9 +111,8 @@ export function summarizeTranscript(messages: readonly TranscriptMessage[]): Tra
 }
 
 export function summaryLine(summary: TranscriptSummary): string {
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
-  const bits = [plural(summary.messages, "message"), plural(summary.toolCalls, "tool call")]
-  if (summary.failedTools > 0) bits.push(`${summary.failedTools} failed`)
-  if (summary.errors > 0) bits.push(plural(summary.errors, "error"))
+  const bits = [plural("count.messages", summary.messages), plural("count.toolCalls", summary.toolCalls)]
+  if (summary.failedTools > 0) bits.push(plural("count.failed", summary.failedTools))
+  if (summary.errors > 0) bits.push(plural("count.errors", summary.errors))
   return bits.join(" · ")
 }

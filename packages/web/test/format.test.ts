@@ -9,6 +9,7 @@ import {
   tokenizeJson,
   tokenizeTs,
 } from "../src/format"
+import { setLocale } from "../src/i18n/i18n"
 import { describeFields, parseArgs, templateFor, validateJson } from "../src/schema"
 
 describe("format", () => {
@@ -18,6 +19,20 @@ describe("format", () => {
     expect(formatDuration(42_000)).toBe("42s")
     expect(formatDuration(184_000)).toBe("3m 04s")
     expect(formatDuration(2 * 3_600_000 + 5 * 60_000)).toBe("2h 05m")
+  })
+
+  test("durations in Russian keep a space between number and unit", () => {
+    setLocale("ru")
+    try {
+      expect(formatDuration(450)).toBe("450 мс")
+      expect(formatDuration(3200)).toBe("3.2 с")
+      expect(formatDuration(42_000)).toBe("42 с")
+      expect(formatDuration(184_000)).toBe("3 мин 04 с")
+      expect(formatDuration(2 * 3_600_000 + 5 * 60_000)).toBe("2 ч 05 мин")
+      expect(formatDuration(50 * 3_600_000)).toBe("2 дн 02 ч")
+    } finally {
+      setLocale("en")
+    }
   })
 
   test("counts and cost", () => {

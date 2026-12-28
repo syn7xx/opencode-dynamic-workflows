@@ -19,6 +19,8 @@ import type {
   Unit,
 } from "@syn7xx/opencode-dynamic-workflows/protocol"
 
+import { plural, t } from "./i18n/i18n"
+
 // ---------------------------------------------------------------------------------------------------------------
 // Sequence tracking (one per location stream)
 // ---------------------------------------------------------------------------------------------------------------
@@ -245,10 +247,13 @@ export function unitCounts(units: Unit[]): UnitCounts {
 
 /** "phase i/n" only when the Workflow declared its phases; otherwise the denominator is unknown (honesty rule). */
 export function phasePosition(run: Pick<Run, "phases" | "phasesDeclared" | "currentPhase">): string | null {
-  if (!run.currentPhase) return run.phasesDeclared && run.phases.length > 0 ? `${run.phases.length} phases` : null
+  if (!run.currentPhase)
+    return run.phasesDeclared && run.phases.length > 0 ? plural("count.phases", run.phases.length) : null
   const index = run.phases.indexOf(run.currentPhase)
   if (index === -1) return run.currentPhase
-  return run.phasesDeclared ? `phase ${index + 1}/${run.phases.length}` : `phase ${index + 1}`
+  return run.phasesDeclared
+    ? t("phase.progress", { index: index + 1, count: run.phases.length })
+    : t("phase.single", { index: index + 1 })
 }
 
 export type PhaseState = "done" | "current" | "pending"

@@ -3,7 +3,9 @@ import { createMemo, createSignal, For, Show, splitProps, type JSX } from "solid
 import { ApiError } from "./api"
 import { useApp } from "./context"
 import { prettyValue, tokenizeJson, tokenizeTs, type CodeToken } from "./format"
+import { t } from "./i18n/i18n"
 import { navigate } from "./router"
+import { serverMessage } from "./server-text"
 
 /** An anchor that routes in-app on a plain click and behaves like a link otherwise (new tab, copy link…). */
 export function Link(props: JSX.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
@@ -32,22 +34,61 @@ export function Link(props: JSX.AnchorHTMLAttributes<HTMLAnchorElement> & { href
   )
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  queued: "queued",
-  running: "running",
-  repairing: "repairing",
-  succeeded: "succeeded",
-  failed: "failed",
-  stopped: "stopped",
-  replayed: "replayed",
-  interrupted: "interrupted",
+const STATUS_KEYS: Record<string, string> = {
+  queued: "status.queued",
+  running: "status.running",
+  repairing: "status.repairing",
+  succeeded: "status.succeeded",
+  failed: "status.failed",
+  stopped: "status.stopped",
+  replayed: "status.replayed",
+  interrupted: "status.interrupted",
+}
+
+/** The localized word for a Run/Unit status; values the catalog does not know show as-is (like `roleLabel`). */
+export function statusLabel(status: string): string {
+  const key = STATUS_KEYS[status]
+  return key ? t(key) : status
+}
+
+const RESULT_PATH_KEYS: Record<string, string> = {
+  text: "resultPath.text",
+  tool: "resultPath.tool",
+  "text-json": "resultPath.textJson",
+  extract: "resultPath.extract",
+  replay: "resultPath.replay",
+}
+
+/** The localized way a Unit returned its result; values the catalog does not know show as-is. */
+export function resultPathLabel(path: string): string {
+  const key = RESULT_PATH_KEYS[path]
+  return key ? t(key) : path
+}
+
+/** The one-line explanation of a result path, for the cell's `title`. */
+export function resultPathTitle(path: string): string {
+  const key = RESULT_PATH_KEYS[path]
+  return key ? t(`${key}Title`) : path
+}
+
+const ACTIVITY_KIND_KEYS: Record<string, string> = {
+  log: "activityKind.log",
+  phase: "activityKind.phase",
+  engine: "activityKind.engine",
+  capability: "activityKind.capability",
+}
+
+/** The localized kind of an activity entry; values the catalog does not know show as-is. */
+export function activityKindLabel(kind: string): string {
+  const key = ACTIVITY_KIND_KEYS[kind]
+  return key ? t(key) : kind
 }
 
 export function StatusBadge(props: { status: string; title?: string }) {
   return (
     <span class="badge" data-status={props.status} title={props.title}>
       <span class="dot" aria-hidden="true" />
-      {STATUS_LABEL[props.status] ?? props.status}
+      {statusLabel(props.status)}
     </span>
   )
 }
@@ -194,7 +235,7 @@ export function CopyButton(props: { text: string; label?: string }) {
         }
       }}
     >
-      {done() ? "Copied" : (props.label ?? "Copy")}
+      {done() ? t("action.copied") : (props.label ?? t("action.copy"))}
     </button>
   )
 }
@@ -286,13 +327,13 @@ export function Empty(props: { children: JSX.Element }) {
 }
 
 export function ErrorNote(props: { error: unknown; retry?: () => void }) {
-  const message = () => (props.error instanceof Error ? props.error.message : String(props.error))
+  const message = () => serverMessage(props.error instanceof Error ? props.error.message : String(props.error))
   return (
     <div class="note note-error" role="alert">
       <span>{message()}</span>
       <Show when={props.retry}>
         <button type="button" class="btn btn-xs" onClick={() => props.retry?.()}>
-          Retry
+          {t("action.retry")}
         </button>
       </Show>
     </div>

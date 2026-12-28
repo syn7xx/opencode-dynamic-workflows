@@ -8,19 +8,43 @@ import { createMemo, createSignal, For, Index, Show } from "solid-js"
 
 import { ActionButton, CodeBlock, Link, Tag } from "./components"
 import { useApp } from "./context"
-import { clockTime, formatDuration, relativeTime } from "./format"
+import { clockTime, formatDuration, fullTime, relativeTime } from "./format"
+import { plural, t } from "./i18n/i18n"
 import { unitPath } from "./router"
+import { answerLabel, ixHeader, ixPrompt, optionDescription } from "./server-text"
 
-const KIND_LABEL: Record<string, string> = {
-  question: "Question",
-  permission: "Permission",
-  approval: "Inline Workflow approval",
+const KIND_KEYS: Record<string, string> = {
+  question: "ix.kindQuestion",
+  permission: "ix.kindPermission",
+  approval: "ix.kindApproval",
 }
-const ORIGIN_LABEL: Record<string, string> = {
-  script: "from the Workflow",
-  agent: "from a Unit's model",
-  permission: "a Unit's tool call",
-  engine: "from the engine",
+const ORIGIN_KEYS: Record<string, string> = {
+  script: "ix.originScript",
+  agent: "ix.originAgent",
+  permission: "ix.originPermission",
+  engine: "ix.originEngine",
+}
+
+/** The localized label for an interaction kind/origin; unknown server values are shown verbatim. */
+function kindLabel(kind: string): string {
+  const key = KIND_KEYS[kind]
+  return key ? t(key) : kind
+}
+
+function originLabel(origin: string): string {
+  const key = ORIGIN_KEYS[origin]
+  return key ? t(key) : origin
+}
+
+const OUTCOME_KEYS: Record<string, string> = {
+  rejected: "ix.outcomeRejected",
+  cancelled: "ix.outcomeCancelled",
+}
+
+/** The localized resolution outcome; unknown server values are shown verbatim. */
+function outcomeLabel(outcome: string): string {
+  const key = OUTCOME_KEYS[outcome]
+  return key ? t(key) : outcome
 }
 
 function unitName(run: Run, unitId: string | null): string | null {
@@ -39,18 +63,18 @@ export function InteractionsPanel(props: { run: Run }) {
     >
       <header class="panel-head">
         <h2 id="interactions-title">
-          Interactions
+          {t("ix.title")}
           <Show when={pending().length > 0}>
-            <Tag tone="attention">{pending().length} waiting</Tag>
+            <Tag tone="attention">{plural("count.waiting", pending().length)}</Tag>
           </Show>
         </h2>
       </header>
-      <Show when={pending().length > 0} fallback={<p class="muted pad">Nothing is waiting on a person.</p>}>
+      <Show when={pending().length > 0} fallback={<p class="muted pad">{t("ix.nothing")}</p>}>
         <For each={pending()}>{(interaction) => <PendingCard run={props.run} interaction={interaction} />}</For>
       </Show>
       <Show when={props.run.resolved.length > 0}>
         <details class="resolved">
-          <summary>{props.run.resolved.length} resolved</summary>
+          <summary>{plural("count.resolved", props.run.resolved.length)}</summary>
           <ul class="resolved-list">
             <For each={props.run.resolved.toReversed()}>
               {(record) => <ResolvedRow run={props.run} record={record} />}
@@ -80,8 +104,8 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
   return (
     <article class="ix-card" data-kind={i().kind} aria-labelledby={titleId()}>
       <header class="ix-head">
-        <strong id={titleId()}>{KIND_LABEL[i().kind] ?? i().kind}</strong>
-        <span class="muted">{ORIGIN_LABEL[i().origin] ?? i().origin}</span>
+        <strong id={titleId()}>{kindLabel(i().kind)}</strong>
+        <span class="muted">{originLabel(i().origin)}</span>
         <Show when={unit()}>
           <span class="muted">·</span>
           <Link href={unitPath(props.run.runId, i().unitId!)}>{unit()}</Link>
@@ -91,11 +115,11 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
         </Show>
         <span class="spacer" />
         <Show when={i().graceEndsAt !== null}>
-          <Tag tone="attention" title="When automation takes this interaction back">
-            automation in {formatDuration(Math.max(0, (i().graceEndsAt ?? 0) - app.now()))}
+          <Tag tone="attention" title={t("ix.automationTitle")}>
+            {t("ix.automationIn", { time: formatDuration(Math.max(0, (i().graceEndsAt ?? 0) - app.now())) })}
           </Tag>
         </Show>
-        <span class="muted small" title={new Date(i().raisedAt).toLocaleString()}>
+        <span class="muted small" title={fullTime(i().raisedAt)}>
           {relativeTime(i().raisedAt, app.now())}
         </span>
       </header>
@@ -104,17 +128,17 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
         {(permission) => (
           <div class="ix-detail">
             <div>
-              <span class="muted">Action</span> <code>{permission().action}</code>
+              <span class="muted">{t("ix.action")}</span> <code>{permission().action}</code>
             </div>
             <Show when={permission().resources.length > 0}>
-              <div class="muted">Resources</div>
+              <div class="muted">{t("ix.resources")}</div>
               <ul class="plain mono">
                 <For each={permission().resources}>{(resource) => <li>{resource}</li>}</For>
               </ul>
             </Show>
             <Show when={permission().save.length > 0}>
               <div class="muted small">
-                "Always allow" saves: <span class="mono">{permission().save.join(", ")}</span>
+                {t("ix.alwaysAllowSaves")} <span class="mono">{permission().save.join(", ")}</span>
               </div>
             </Show>
           </div>
@@ -125,9 +149,9 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
         {(approval) => (
           <div class="ix-detail">
             <div class="muted small">
-              {approval().bytes} bytes · sha256 <span class="mono">{approval().sha256}</span>
+              {plural("ix.bytes", approval().bytes)} · sha256 <span class="mono">{approval().sha256}</span>
             </div>
-            <CodeBlock text={approval().source} label="Inline source" maxHeight="60vh" numbered language="ts" />
+            <CodeBlock text={approval().source} label={t("ix.inlineSource")} maxHeight="60vh" numbered language="ts" />
           </div>
         )}
       </Show>
@@ -137,7 +161,7 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
         fallback={
           <div class="ix-detail">
             <For each={i().questions}>{(question) => <QuestionText question={question} />}</For>
-            <p class="note">This is a native OpenCode form. Answer it in the TUI; the web app shows it read-only.</p>
+            <p class="note">{t("ix.nativeForm")}</p>
           </div>
         }
       >
@@ -157,11 +181,11 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
               {(option, index) => (
                 <ActionButton
                   tone={option.label === "Reject" ? "danger" : index() === 0 ? "primary" : "default"}
-                  title={option.description}
+                  title={option.description ? optionDescription(option.description) : undefined}
                   onAction={() => reply([[option.label]])}
-                  done={`Answered: ${option.label}`}
+                  done={t("ix.answered", { answer: answerLabel(option.label) })}
                 >
-                  {option.label}
+                  {answerLabel(option.label)}
                 </ActionButton>
               )}
             </For>
@@ -170,10 +194,10 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
               <ActionButton
                 tone="ghost"
                 onAction={() => app.api.cancel(props.run.runId, i().interactionId)}
-                title="Dismiss; the Workflow gets its fallback"
-                done="Dismissed"
+                title={t("ix.dismissTitle")}
+                done={t("ix.dismissed")}
               >
-                Dismiss
+                {t("action.dismiss")}
               </ActionButton>
             </Show>
           </div>
@@ -187,15 +211,16 @@ function QuestionText(props: { question: InteractionQuestion; hideOptions?: bool
   return (
     <div class="ix-question">
       <Show when={props.question.header && props.question.header !== props.question.prompt}>
-        <div class="ix-q-header">{props.question.header}</div>
+        <div class="ix-q-header">{ixHeader(props.question.header)}</div>
       </Show>
-      <p class="ix-prompt">{props.question.prompt}</p>
+      <p class="ix-prompt">{ixPrompt(props.question.prompt)}</p>
       <Show when={!props.hideOptions && props.question.options.length > 0}>
         <ul class="plain">
           <For each={props.question.options}>
             {(option) => (
               <li>
-                <strong>{option.label}</strong> <span class="muted">{option.description}</span>
+                <strong>{answerLabel(option.label)}</strong>{" "}
+                <span class="muted">{optionDescription(option.description ?? "")}</span>
               </li>
             )}
           </For>
@@ -246,10 +271,14 @@ function QuestionForm(props: {
         {(question, index) => (
           <fieldset class="ix-fieldset">
             <legend>
-              <span class="ix-q-header">{question().header}</span>
+              <span class="ix-q-header">{ixHeader(question().header)}</span>
             </legend>
-            <p class="ix-prompt">{question().prompt}</p>
-            <div class="ix-options" role={question().multiple ? "group" : "radiogroup"} aria-label={question().header}>
+            <p class="ix-prompt">{ixPrompt(question().prompt)}</p>
+            <div
+              class="ix-options"
+              role={question().multiple ? "group" : "radiogroup"}
+              aria-label={ixHeader(question().header)}
+            >
               <For each={question().options}>
                 {(option, optionIndex) => {
                   const id = `${base}-${index}-${optionIndex()}`
@@ -263,9 +292,9 @@ function QuestionForm(props: {
                         onChange={() => toggle(index, option.label, question().multiple)}
                       />
                       <span>
-                        <strong>{option.label}</strong>
+                        <strong>{answerLabel(option.label)}</strong>
                         <Show when={option.description}>
-                          <span class="muted"> — {option.description}</span>
+                          <span class="muted"> — {optionDescription(option.description ?? "")}</span>
                         </Show>
                       </span>
                     </label>
@@ -276,7 +305,7 @@ function QuestionForm(props: {
             <Show when={question().custom}>
               <label class="field">
                 <span class="field-label">
-                  {question().options.length > 0 ? "Or type your own answer" : "Your answer"}
+                  {question().options.length > 0 ? t("ix.ownAnswer") : t("ix.yourAnswer")}
                 </span>
                 <textarea
                   rows={2}
@@ -304,20 +333,15 @@ function QuestionForm(props: {
           tone="primary"
           disabled={!complete()}
           onAction={() => props.onSubmit(answers())}
-          done="Answer sent"
+          done={t("ix.answerSent")}
           class="submit"
           aria-keyshortcuts="Control+Enter"
         >
-          Send answer
+          {t("ix.send")}
         </ActionButton>
         <span class="spacer" />
-        <ActionButton
-          tone="ghost"
-          onAction={props.onCancel}
-          title="Dismiss; the Workflow gets its fallback"
-          done="Dismissed"
-        >
-          Dismiss
+        <ActionButton tone="ghost" onAction={props.onCancel} title={t("ix.dismissTitle")} done={t("ix.dismissed")}>
+          {t("action.dismiss")}
         </ActionButton>
       </div>
     </form>
@@ -328,28 +352,38 @@ function ResolvedRow(props: { run: Run; record: ResolvedInteraction }) {
   const r = () => props.record
   const answer = () =>
     r()
-      .answers.map((row) => row.join(", "))
+      .answers.map((row) => row.map(answerLabel).join(", "))
       .join(" · ")
+  const label = () => {
+    const question = r().questions[0]
+    if (!question) return ""
+    return question.header ? ixHeader(question.header) : ixPrompt(question.prompt)
+  }
   return (
     <li class="resolved-row">
       <span class="mono muted">{clockTime(r().resolvedAt)}</span>
-      <span>{KIND_LABEL[r().kind] ?? r().kind}</span>
+      <span>{kindLabel(r().kind)}</span>
       <span
         class="truncate"
         title={r()
-          .questions.map((q) => q.prompt)
+          .questions.map((q) => ixPrompt(q.prompt))
           .join("\n")}
       >
-        {r().questions[0]?.header || r().questions[0]?.prompt}
+        {label()}
       </span>
       <span>
-        <Show when={answer()} fallback={<span class="muted">{r().outcome ?? "no answer"}</span>}>
+        <Show
+          when={answer()}
+          fallback={<span class="muted">{r().outcome ? outcomeLabel(r().outcome!) : t("ix.noAnswer")}</span>}
+        >
           <strong>{answer()}</strong>
         </Show>
       </span>
-      <Tag tone={r().by === "human" ? "info" : "muted"}>{r().by}</Tag>
+      <Tag tone={r().by === "human" ? "info" : "muted"}>
+        {r().by === "human" ? t("ix.byHuman") : t("ix.byAutomation")}
+      </Tag>
       <Show when={r().outcome && r().outcome !== "answered"}>
-        <Tag tone="muted">{r().outcome}</Tag>
+        <Tag tone="muted">{outcomeLabel(r().outcome ?? "")}</Tag>
       </Show>
     </li>
   )
