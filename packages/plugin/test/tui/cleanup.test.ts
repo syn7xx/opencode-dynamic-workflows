@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test"
 import { WorkflowRpc } from "../../src/service/rpc"
 import { bindApi, errorText, type WorkflowApi } from "../../src/ui/api"
 import { cleanupPending, cleanupRun, cleanupTargets } from "../../src/ui/cleanup"
-import { entry, run, unit } from "./fixtures"
+import { entry, LOCATION, run, unit } from "./fixtures"
 
 function fakeApi(runs: ReturnType<typeof run>[]) {
   const recorded: Array<{ runId: string; deleted?: string[] }> = []
@@ -35,7 +35,7 @@ describe("retention", () => {
 
   test("deletes each session, counts already-gone ones, reports failures, and records the result", async () => {
     const { api, recorded } = fakeApi([finished])
-    const removed: string[] = []
+    const removed: Array<[string, string | undefined]> = []
     const outcome = await cleanupRun(
       {
         ...finished,
@@ -43,19 +43,25 @@ describe("retention", () => {
           ...finished.units,
           unit({ unitId: "u5", sessionID: "gone" }),
           unit({ unitId: "u6", sessionID: "locked" }),
+          unit({ unitId: "u7", sessionID: "wt", location: "/tmp/worktree" }),
         ],
       },
       {
         api,
-        remove: async (id) => {
+        remove: async (id, directory) => {
           if (id === "gone") throw { name: "SessionNotFoundError", message: "Session not found" }
           if (id === "locked") throw new Error("busy")
-          removed.push(id)
+          removed.push([id, directory])
         },
       },
     )
-    expect(removed).toEqual(["s1", "s2"])
-    expect(recorded).toEqual([{ runId: finished.runId, deleted: ["s1", "s2", "gone"] }])
+    // A worktree Unit's session is deleted in its own directory; the rest in the Run's.
+    expect(removed).toEqual([
+      ["s1", LOCATION],
+      ["s2", LOCATION],
+      ["wt", "/tmp/worktree"],
+    ])
+    expect(recorded).toEqual([{ runId: finished.runId, deleted: ["s1", "s2", "gone", "wt"] }])
     expect(outcome.failures).toEqual([{ sessionID: "locked", error: "busy" }])
   })
 

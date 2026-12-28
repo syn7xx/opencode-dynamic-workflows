@@ -89,6 +89,7 @@ export default {
   "toast.saved": "Сохранён как «{{key}}».",
   "toast.sent": "Команда /{{command}} отправлена в сессию.",
   "toast.cleaned": "Очищено запусков: {{runs}}; удалено сессий: {{deleted}}.",
+  "toast.cleanupFailed": "Удалено сессий: {{deleted}}; не удалено: {{failed}} — {{error}}.",
   "toast.waiting": "{{name}} ждёт вас — откройте панель «Воркфлоу».",
   "toast.finished": "{{name}}: {{status}}.",
   "toast.noSaved": "Нет завершённых запусков, отмеченных для очистки.",

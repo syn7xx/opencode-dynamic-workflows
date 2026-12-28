@@ -89,6 +89,7 @@ export default {
   "toast.saved": "Zapisano jako „{{key}}”.",
   "toast.sent": "Wysłano /{{command}} do sesji.",
   "toast.cleaned": "Posprzątano uruchomień: {{runs}}; usunięto sesji: {{deleted}}.",
+  "toast.cleanupFailed": "Usunięto sesji: {{deleted}}; nie usunięto: {{failed}} — {{error}}.",
   "toast.waiting": "{{name}} czeka na Ciebie — otwórz panel Workflow.",
   "toast.finished": "{{name}}: {{status}}.",
   "toast.noSaved": "Brak zakończonych uruchomień oznaczonych do sprzątania.",

@@ -88,6 +88,7 @@ export default {
   "toast.saved": '"{{key}}"로 저장했습니다.',
   "toast.sent": "/{{command}}을(를) 세션으로 보냈습니다.",
   "toast.cleaned": "실행 {{runs}}개를 정리했습니다: 세션 {{deleted}}개를 삭제했습니다.",
+  "toast.cleanupFailed": "세션 {{deleted}}개를 삭제했습니다. {{failed}}개는 삭제되지 않았습니다: {{error}}.",
   "toast.waiting": "{{name}}이(가) 당신을 기다립니다 — 워크플로 패널을 여세요.",
   "toast.finished": "{{name}} {{status}}.",
   "toast.noSaved": "정리 대상으로 표시된 완료된 실행이 없습니다.",

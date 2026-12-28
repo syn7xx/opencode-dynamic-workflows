@@ -89,6 +89,7 @@ export default {
   "toast.saved": "Enregistré sous « {{key}} ».",
   "toast.sent": "/{{command}} envoyé à la session.",
   "toast.cleaned": "{{runs}} exécution(s) nettoyée(s) : {{deleted}} session(s) supprimée(s).",
+  "toast.cleanupFailed": "{{deleted}} session(s) supprimée(s) ; {{failed}} non supprimée(s) : {{error}}.",
   "toast.waiting": "{{name}} a besoin de vous — ouvrez le panneau Workflows.",
   "toast.finished": "{{name}} {{status}}.",
   "toast.noSaved": "Aucune exécution terminée marquée pour le nettoyage.",

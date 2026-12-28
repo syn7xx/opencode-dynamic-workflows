@@ -88,6 +88,7 @@ export default {
   "toast.saved": "已儲存為「{{key}}」。",
   "toast.sent": "已將 /{{command}} 傳送到工作階段。",
   "toast.cleaned": "已清理 {{runs}} 個執行：刪除了 {{deleted}} 個工作階段。",
+  "toast.cleanupFailed": "已刪除 {{deleted}} 個工作階段；{{failed}} 個未能刪除：{{error}}。",
   "toast.waiting": "{{name}} 需要你 — 請開啟工作流面板。",
   "toast.finished": "{{name}}：{{status}}。",
   "toast.noSaved": "沒有標記為清理的已完成執行。",

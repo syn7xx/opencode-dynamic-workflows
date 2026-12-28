@@ -159,8 +159,11 @@ export function setupWorkflowsTui(context: Context): () => void {
   const ask = async (title: string, message: string, confirmLabel: string) =>
     (await context.ui.dialog.confirm({ title, message, label: { confirm: confirmLabel, cancel: "Cancel" } })) === true
 
-  const removeSession = async (sessionID: string) => {
-    await context.client.session.remove({ sessionID })
+  // The shared cleanupRun passes where the session lives (unit.location ?? run.location); a worktree Unit's
+  // session must be deleted there, not in the window's routed directory.
+  const removeSession = async (sessionID: string, directory?: string) => {
+    const at = directory ? { headers: { "x-opencode-directory": encodeURIComponent(directory) } } : undefined
+    await context.client.session.remove({ sessionID }, at)
   }
 
   const openRoute = (target: { runId?: string; unitId?: string; answer?: boolean } = {}) => {

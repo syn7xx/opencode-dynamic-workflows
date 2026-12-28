@@ -89,6 +89,7 @@ export default {
   "toast.saved": '"{{key}}" olarak kaydedildi.',
   "toast.sent": "/{{command}} oturuma gönderildi.",
   "toast.cleaned": "{{runs}} çalıştırma temizlendi: {{deleted}} oturum silindi.",
+  "toast.cleanupFailed": "{{deleted}} oturum silindi; {{failed}} silinemedi: {{error}}.",
   "toast.waiting": "{{name}} sizi bekliyor — İş akışları panelini açın.",
   "toast.finished": "{{name}} {{status}}.",
   "toast.noSaved": "Temizlik için işaretlenmiş bitmiş çalıştırma yok.",
