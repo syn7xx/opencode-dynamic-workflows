@@ -375,11 +375,27 @@ async function runUnitUnsafe(
     }
   } else {
     try {
+      // Link the Unit to its parent so desktop keeps it out of the top-level list. The parent may be gone
+      // (deleted since the Run started): any read failure creates the Unit unlinked, exactly as before.
+      // A Unit with its own location (a worktree or an explicit `location`) is never linked: OpenCode ignores
+      // `location` when `parentID` is set and creates the child in the parent's directory, which would silently run
+      // the Unit in the launching session's checkout instead of its own. Such a Unit stays a top-level session,
+      // as it was before linking existed.
+      // The read is raced against abort: a hung parent read must not outlive the Unit's deadline.
+      const reading = Promise.resolve(host.session.get({ sessionID: spec.parentSessionID })).then(
+        (parent) => ({ parent }),
+        () => ({ parent: null }),
+      )
+      const read = await Promise.race([reading, aborted.then((why) => ({ why }))])
+      if ("why" in read)
+        return fail(interruptedBeforeSession(read.why), read.why === "stopped" || read.why === "aborted")
+      const link = read.parent && !spec.unitLocation
       const creating = Promise.resolve(
         host.session.create({
           title: unitTitle(spec.workflow, spec.label, spec.subagent),
           agent: spec.subagent,
           ...(spec.model ? { model: spec.model } : {}),
+          ...(link ? { parentID: spec.parentSessionID } : {}),
           metadata: {
             workflow: {
               protocol: 1,

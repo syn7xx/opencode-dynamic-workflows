@@ -88,6 +88,7 @@ export default {
   "toast.saved": 'Opgeslagen als "{{key}}".',
   "toast.sent": "/{{command}} naar de sessie verzonden.",
   "toast.cleaned": "{{runs}} run(s) opgeruimd: {{deleted}} sessie(s) verwijderd.",
+  "toast.cleanupFailed": "{{deleted}} sessie(s) verwijderd; {{failed}} niet verwijderd: {{error}}.",
   "toast.waiting": "{{name}} heeft je nodig — open het Workflows-paneel.",
   "toast.finished": "{{name}} {{status}}.",
   "toast.noSaved": "Geen afgeronde runs gemarkeerd voor opruimen.",

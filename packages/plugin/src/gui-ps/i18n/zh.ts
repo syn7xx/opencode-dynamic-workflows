@@ -88,6 +88,7 @@ export default {
   "toast.saved": "已保存为“{{key}}”。",
   "toast.sent": "已将 /{{command}} 发送到会话。",
   "toast.cleaned": "已清理 {{runs}} 个运行：删除了 {{deleted}} 个会话。",
+  "toast.cleanupFailed": "已删除 {{deleted}} 个会话；{{failed}} 个未能删除：{{error}}。",
   "toast.waiting": "{{name}} 需要你 — 请打开工作流面板。",
   "toast.finished": "{{name}}：{{status}}。",
   "toast.noSaved": "没有标记为清理的已完成运行。",

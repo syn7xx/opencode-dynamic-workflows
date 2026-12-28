@@ -89,6 +89,7 @@ export default {
   "toast.saved": 'Als „{{key}}" gespeichert.',
   "toast.sent": "/{{command}} an die Sitzung gesendet.",
   "toast.cleaned": "{{runs}} Run(s) aufgeräumt: {{deleted}} Sitzung(en) gelöscht.",
+  "toast.cleanupFailed": "{{deleted}} Sitzung(en) gelöscht; {{failed}} nicht gelöscht: {{error}}.",
   "toast.waiting": "{{name}} braucht dich — öffne das Workflows-Panel.",
   "toast.finished": "{{name}} {{status}}.",
   "toast.noSaved": "Keine abgeschlossenen Runs zum Aufräumen markiert.",

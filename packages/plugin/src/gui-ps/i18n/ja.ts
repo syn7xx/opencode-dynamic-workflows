@@ -89,6 +89,7 @@ export default {
   "toast.saved": "「{{key}}」として保存しました。",
   "toast.sent": "/{{command}} をセッションに送信しました。",
   "toast.cleaned": "{{runs}} 件の実行をクリーンアップしました: {{deleted}} 件のセッションを削除しました。",
+  "toast.cleanupFailed": "{{deleted}} 件のセッションを削除しました。{{failed}} 件は削除できませんでした: {{error}}。",
   "toast.waiting": "{{name}} があなたを待っています — ワークフロー パネルを開いてください。",
   "toast.finished": "{{name}} {{status}}。",
   "toast.noSaved": "クリーンアップ対象としてマークされた終了済みの実行はありません。",

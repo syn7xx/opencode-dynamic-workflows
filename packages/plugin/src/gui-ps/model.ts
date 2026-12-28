@@ -222,14 +222,19 @@ export class WorkflowController {
   }
 
   /** Delete one terminal Run's Unit sessions; `remove` is the host's delete-session call. Null on failure. */
-  async cleanupRun(run: Run, remove: (sessionID: string) => Promise<void>): Promise<CleanupOutcome | null> {
+  async cleanupRun(
+    run: Run,
+    remove: (sessionID: string, directory: string | undefined) => Promise<void>,
+  ): Promise<CleanupOutcome | null> {
     const outcome = await this.guard("Clean up", () => runCleanupRun(run, { api: this.api, remove }))
     if (outcome) await this.sync.hydrate(run.runId)
     return outcome ?? null
   }
 
   /** Delete the Unit sessions of every finished Run marked for cleanup. Null on failure. */
-  async cleanupPending(remove: (sessionID: string) => Promise<void>): Promise<CleanupOutcome[] | null> {
+  async cleanupPending(
+    remove: (sessionID: string, directory: string | undefined) => Promise<void>,
+  ): Promise<CleanupOutcome[] | null> {
     const finished = Object.values(this.state.runs)
       .map((slot) => slot.entry)
       .filter((entry) => !entry.live)

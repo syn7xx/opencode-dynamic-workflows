@@ -85,6 +85,7 @@ export default {
   "toast.saved": 'Saved as "{{key}}".',
   "toast.sent": "Sent /{{command}} to the session.",
   "toast.cleaned": "Cleaned up {{runs}} Run(s): {{deleted}} session(s) deleted.",
+  "toast.cleanupFailed": "Deleted {{deleted}} session(s); {{failed}} not deleted: {{error}}.",
   "toast.waiting": "{{name}} needs you — open the Workflows panel.",
   "toast.finished": "{{name}} {{status}}.",
   "toast.noSaved": "No finished Runs are marked for cleanup.",

@@ -78,6 +78,8 @@ export interface FakeHostOptions {
   contextErrorAt?: number[]
   /** `interrupt` never resolves (and does not stop the session). */
   interruptHang?: boolean
+  /** `get` never resolves (a hung parent-session read). */
+  getHang?: boolean
   /** Worktree support: `changed` decides whether a Unit's worktree is kept; `active: false` = plugin not loaded there. */
   worktree?: { changed?: boolean; active?: boolean }
   /** Steps (model requests) each prompt takes — drives the step guard via the index. */
@@ -335,6 +337,7 @@ export function createFakeHost(index: UnitIndex, options: FakeHostOptions = {}):
         return { interrupted: true }
       },
       async get(input) {
+        if (options.getHang) return new Promise(() => {})
         const session = sessions.get(input.sessionID)
         if (!session) throw new Error(`Session not found: ${input.sessionID}`)
         const assistants = session.messages.filter((message) => message.type === "assistant")

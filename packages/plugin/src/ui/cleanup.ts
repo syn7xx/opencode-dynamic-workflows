@@ -27,14 +27,19 @@ export function alreadyGone(error: unknown): boolean {
 /** Delete one terminal Run's Unit sessions and record the result on the Run. */
 export async function cleanupRun(
   run: Run,
-  deps: { api: WorkflowApi; remove: (sessionID: string) => Promise<void> },
+  deps: { api: WorkflowApi; remove: (sessionID: string, directory: string | undefined) => Promise<void> },
 ): Promise<CleanupOutcome> {
   if (!isTerminal(run.status)) throw new Error("Stop the Run before deleting its Unit sessions.")
   const deleted: string[] = []
   const failures: Array<{ sessionID: string; error: string }> = []
-  for (const sessionID of cleanupTargets(run)) {
+  const seen = new Set<string>()
+  for (const unit of run.units) {
+    const sessionID = unit.sessionID
+    if (!sessionID || seen.has(sessionID)) continue
+    seen.add(sessionID)
     try {
-      await deps.remove(sessionID)
+      // A worktree Unit's session lives in its own directory — delete it there, not in the Run's.
+      await deps.remove(sessionID, unit.location ?? run.location)
       deleted.push(sessionID)
     } catch (error) {
       if (alreadyGone(error)) deleted.push(sessionID)
@@ -48,7 +53,7 @@ export async function cleanupRun(
 /** Every finished Run whose retention is `pending`: read each in full, clean up the ones that are. */
 export async function cleanupPending(
   entries: readonly LibraryEntry[],
-  deps: { api: WorkflowApi; remove: (sessionID: string) => Promise<void> },
+  deps: { api: WorkflowApi; remove: (sessionID: string, directory: string | undefined) => Promise<void> },
 ): Promise<CleanupOutcome[]> {
   const outcomes: CleanupOutcome[] = []
   for (const entry of entries) {

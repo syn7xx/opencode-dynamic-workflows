@@ -34,13 +34,20 @@ function directoryOf(ctx: PluginContext): string | undefined {
   return ctx.GetService("Sessions").Routed()?.directory
 }
 
-/** Best-effort removal of one session (a Unit's transcript), through the server the surface talks to. */
-export function removeSession(ctx: PluginContext, sessionID: string): Promise<void> {
-  return serverOf(ctx)
-    .RequestAsync("DELETE", `/api/session/${encodeURIComponent(sessionID)}`, undefined, {
-      directory: directoryOf(ctx),
-    })
-    .then(() => undefined)
+/**
+ * Removal of one session (a Unit's transcript), through the server the surface talks to. `directory` is the
+ * session's own location (the Run's, or the Unit's for worktree Units); the routed session's directory is only
+ * the fallback. A 404 is "already gone": it resolves, so the caller counts the session as deleted even when the
+ * client's error text names nothing ("HTTP 404"). Every other failure throws the response's message — a refusal
+ * the person must see.
+ */
+export async function removeSession(ctx: PluginContext, sessionID: string, directory?: string): Promise<void> {
+  const res = await serverOf(ctx).RequestAsync("DELETE", `/api/session/${encodeURIComponent(sessionID)}`, undefined, {
+    directory: directory ?? directoryOf(ctx),
+  })
+  if (res.status === 404) return
+  // `ok` is the host's 2xx verdict; the status check is belt-and-braces for a host that sets `ok` on an error.
+  if (!res.ok || res.status >= 400) throw new Error(res.error || res.text || `HTTP ${res.status}`)
 }
 
 /**
@@ -96,18 +103,24 @@ export async function replyInteraction(
 
 /** Delete the Unit sessions of every finished Run marked for cleanup, and report the outcome. */
 export async function cleanupPending(ctx: PluginContext, controller: WorkflowController): Promise<void> {
-  const outcomes = await controller.cleanupPending((id) => removeSession(ctx, id))
+  const outcomes = await controller.cleanupPending((id, directory) => removeSession(ctx, id, directory))
   if (!outcomes) return
   const deleted = outcomes.reduce((sum, outcome) => sum + outcome.deleted, 0)
+  const failures = outcomes.flatMap((outcome) => outcome.failures)
   const toast = ctx.GetService("Toast")
   if (outcomes.length === 0) {
     toast.Show({ title: t(ctx, "toast.noSaved"), description: "" })
     return
   }
-  toast.Show({
-    title: t(ctx, "toast.cleaned", { runs: outcomes.length, deleted }),
-    variant: "success",
-  })
+  if (failures.length)
+    toast.Show({
+      title: t(ctx, "toast.cleanupFailed", { deleted, failed: failures.length, error: failures[0]!.error }),
+    })
+  else
+    toast.Show({
+      title: t(ctx, "toast.cleaned", { runs: outcomes.length, deleted }),
+      variant: "success",
+    })
 }
 
 /** Ask for a one-use pairing code and show it, so a browser on another device can pair. */
@@ -226,11 +239,20 @@ export async function deleteUnits(ctx: PluginContext, controller: WorkflowContro
     destructive: true,
   })
   if (!ok) return
-  const outcome = await controller.cleanupRun(run, (id) => removeSession(ctx, id))
-  if (outcome)
+  const outcome = await controller.cleanupRun(run, (id, directory) => removeSession(ctx, id, directory))
+  if (!outcome) return
+  if (outcome.failures.length)
+    ctx.GetService("Toast").Show({
+      title: t(ctx, "toast.cleanupFailed", {
+        deleted: outcome.deleted,
+        failed: outcome.failures.length,
+        error: outcome.failures[0]!.error,
+      }),
+    })
+  else
     ctx.GetService("Toast").Show({
       title: t(ctx, "toast.cleaned", { runs: 1, deleted: outcome.deleted }),
-      variant: outcome.failures.length ? "default" : "success",
+      variant: "success",
     })
 }
 

@@ -1082,3 +1082,54 @@ describe("agent receipts — what a Unit's session actually did", () => {
     expect(await Promise.all(fanout.map((receipt) => receipt.toolCalls))).toHaveLength(2)
   })
 })
+
+describe("ctx.agent — Unit sessions as children (desktop)", () => {
+  test("creates the Unit with parentID when the parent session still exists", async () => {
+    const { ctx, host } = makeCtx({ reply: { text: "done" }, seedSessions: [{ id: "ses_parent" }] })
+    const out = await ctx.agent("hello", { label: "child" })
+    expect(out).toBe("done")
+    expect(host.creates).toHaveLength(1)
+    expect(host.creates[0]!.parentID).toBe("ses_parent")
+    // Back-compat: the journal and the panel transcript read create-time metadata.
+    expect(host.creates[0]!.metadata).toMatchObject({ workflow: { parentSessionID: "ses_parent" } })
+  })
+
+  test("a Unit with its own location is never linked: OpenCode would otherwise create it in the parent's directory", async () => {
+    // OpenCode ignores `location` when `parentID` is set, so a linked worktree Unit would silently run in the
+    // launching session's checkout. Such a Unit stays top-level, as before linking existed.
+    const worktree = makeCtx({ reply: { text: "done" }, seedSessions: [{ id: "ses_parent" }], worktree: {} })
+    expect(await worktree.ctx.agent("edit", { worktree: true, label: "w" })).toBe("done")
+    expect(worktree.host.creates[0]).not.toHaveProperty("parentID")
+    expect(worktree.host.creates[0]!.location).toEqual({ directory: "/wt/wf-run-test-1" })
+    expect(worktree.host.creates[0]!.metadata).toMatchObject({ workflow: { parentSessionID: "ses_parent" } })
+
+    const explicit = makeCtx({ reply: { text: "done" }, seedSessions: [{ id: "ses_parent" }] })
+    expect(await explicit.ctx.agent("edit", { location: "/elsewhere", label: "l" })).toBe("done")
+    expect(explicit.host.creates[0]).not.toHaveProperty("parentID")
+    expect(explicit.host.creates[0]!.location).toEqual({ directory: "/elsewhere" })
+  })
+
+  test("a gone parent (deleted since the Run) creates the Unit unlinked — the failed read never fails the Unit", async () => {
+    // No seeded parent: `session.get("ses_parent")` rejects, as on a real host after a restart.
+    const { ctx, host } = makeCtx({ reply: { text: "done" } })
+    const out = await ctx.agent("hello", { label: "orphan" })
+    expect(out).toBe("done")
+    expect(host.creates).toHaveLength(1)
+    expect(host.creates[0]).not.toHaveProperty("parentID")
+    // Back-compat: create-time identity is written exactly as before.
+    expect(host.creates[0]!.metadata).toMatchObject({
+      workflow: { protocol: 1, runId: "run-test", ordinal: 1, parentSessionID: "ses_parent" },
+    })
+  })
+
+  test("an abort during the parent read fails the Unit before its session is created", async () => {
+    const controller = new AbortController()
+    const { ctx, host, state } = makeCtx({ getHang: true }, { signal: controller.signal })
+    const pending = ctx.agent("x")
+    setTimeout(() => controller.abort(), 5)
+    expect(await pending).toBeNull()
+    expect(state.errors[0]?.error).toContain("aborted before its session existed")
+    expect(host.creates).toHaveLength(0)
+    expect(host.prompts).toHaveLength(0)
+  })
+})
