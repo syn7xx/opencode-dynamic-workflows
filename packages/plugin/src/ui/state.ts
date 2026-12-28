@@ -162,6 +162,9 @@ function mergeHeaderIntoRun(run: Run, entry: LibraryEntry): Run {
     ...run,
     workflow: entry.workflow,
     status: entry.status,
+    // `cleanup` is part of the library header too (the Run view's gate reads it): a resync after a cleanup
+    // performed by another surface must not leave the held Run on a stale "pending".
+    cleanup: entry.cleanup,
     waiting: entry.waiting,
     phases: entry.phases,
     phasesDeclared: entry.phasesDeclared,
