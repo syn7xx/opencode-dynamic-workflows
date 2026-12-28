@@ -268,6 +268,18 @@ The desktop half is a GUI plugin loaded through OpenCode's Psychoscript plugin m
 `./gui-experimental` export points at `gui/plugin.toml`, a manifest plus a bundled `init.js` that OpenCode Desktop
 loads (OpenCode 2.6.0+). The server and TUI halves still work on older V2 builds.
 
+### Unit sessions
+
+A Run's Units are real OpenCode sessions, but they are created as children of the session that launched the Run —
+while that parent still exists; after a restart without it, Units are created standalone as before. OpenCode Desktop
+2.6+ treats them like its own subagents: they stay out of the session list and never show an unread badge, and
+`opencode session list` does not show them either.
+
+Cleaning a Run up — the desktop panel's **Delete Unit sessions** action or the TUI's `/workflows cleanup` — deletes
+each Unit's session in the directory it lives in and reports honestly: a session that is already gone counts as
+deleted, and a failed delete says how many sessions were not deleted and why. After a cleanup, the "go to subagent"
+links in the parent's history stop working (the sessions are gone) — that is expected.
+
 ### Where Workflows live
 
 `.opencode/workflows/**/*.ts` (or `workflow/`) in the project and every parent directory, the global config directory,
