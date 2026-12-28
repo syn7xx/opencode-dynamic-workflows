@@ -270,10 +270,19 @@ loads (OpenCode 2.6.0+). The server and TUI halves still work on older V2 builds
 
 ### Unit sessions
 
-A Run's Units are real OpenCode sessions, but they are created as children of the session that launched the Run —
-while that parent still exists; after a restart without it, Units are created standalone as before. OpenCode Desktop
-2.6+ treats them like its own subagents: they stay out of the session list and never show an unread badge, and
-`opencode session list` does not show them either.
+A Run's Units are real OpenCode sessions. Those that work in the launching session's directory are created as children
+of the session that launched the Run — while that parent still exists; after a restart without it, Units are created
+standalone. A Unit with a directory of its own (`worktree: true`, or an explicit `location`) is never linked: OpenCode
+creates a child in its parent's directory and ignores the child's own `location`, so a linked one would run in the
+launching session's checkout instead of its worktree. OpenCode Desktop 2.6+ treats linked Units like its own subagents:
+they stay out of the session list and never show an unread badge, and `opencode session list` does not show them
+either.
+
+A linked Unit reports back the way a subagent does: each time it finishes a turn, it sends its last reply to the
+launching session as a `<background-result kind="subagent">` message, and that message is part of the launching
+session's history. When the Run is started by the `workflow` tool, the results are delivered together once the tool
+returns. A Run started from the desktop panel or the TUI has no turn of its own to wait for, so each result starts a
+new turn in the launching session, which then runs on its own.
 
 Cleaning a Run up — the desktop panel's **Delete Unit sessions** action or the TUI's `/workflows cleanup` — deletes
 each Unit's session in the directory it lives in and reports honestly: a session that is already gone counts as
