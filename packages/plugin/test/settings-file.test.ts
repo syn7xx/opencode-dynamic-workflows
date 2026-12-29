@@ -23,6 +23,8 @@ const PKG = "@syn7xx/opencode-dynamic-workflows"
 
 /** Root ignores file permissions — the EACCES scenario needs a real permission wall (CI and dev run unprivileged). */
 const runningAsRoot = typeof process.getuid === "function" && process.getuid() === 0
+/** Windows has no POSIX mode bits (chmod only toggles the read-only flag), so the permission-wall cases are POSIX-only. */
+const windows = process.platform === "win32"
 
 /** A realistic config: comments, trailing commas, another plugin, all option groups of ours. */
 const COMMENTED = `{
@@ -420,7 +422,7 @@ describe("saveOptions", () => {
     expect(after).toContain("// mine")
     expect(parseOptions(after)).toMatchObject({ notify: true, inline: "allow" })
     expect(lstatSync(file).isSymbolicLink()).toBe(false)
-    expect(lstatSync(file).mode & 0o777).toBe(0o640)
+    if (!windows) expect(lstatSync(file).mode & 0o777).toBe(0o640)
   })
 
   it("запись через симлинк обновляет целевой файл, симлинк остаётся симлинком", () => {
@@ -455,7 +457,8 @@ describe("saveOptions", () => {
   it("path-запись (локальная установка) — патч правит её, а не дописывает запись по имени", () => {
     temp = makeTemp()
     const file = path.join(temp, "opencode.json")
-    writeFileSync(file, `{\n  "plugins": [{ "package": "${temp}", "options": { "notify": true } }]\n}\n`)
+    // `JSON.stringify` escapes the Windows separators of `os.tmpdir()` — raw backslashes are not valid JSONC.
+    writeFileSync(file, `{\n  "plugins": [{ "package": ${JSON.stringify(temp)}, "options": { "notify": true } }]\n}\n`)
     saveOptions(file, { patch: { inline: "allow" } }, temp)
     const after = readFileSync(file, "utf8")
     const root = parse(after, [], { allowTrailingComma: true }) as { plugins: unknown[] }
@@ -465,7 +468,10 @@ describe("saveOptions", () => {
   it("path-запись — removeEntry удаляет её", () => {
     temp = makeTemp()
     const file = path.join(temp, "opencode.json")
-    writeFileSync(file, `{\n  "plugins": ["other", { "package": "${temp}", "options": { "notify": true } }]\n}\n`)
+    writeFileSync(
+      file,
+      `{\n  "plugins": ["other", { "package": ${JSON.stringify(temp)}, "options": { "notify": true } }]\n}\n`,
+    )
     const after = saveOptions(file, { removeEntry: true }, temp)
     expect((parse(after, [], { allowTrailingComma: true }) as { plugins: unknown[] }).plugins).toEqual(["other"])
   })
@@ -511,22 +517,25 @@ describe("saveOptions", () => {
     }
   })
 
-  it.skipIf(runningAsRoot)("нечитаемый файл (EACCES) — SettingsFileError(invalid_state), файл не перезаписан", () => {
-    temp = makeTemp()
-    const file = path.join(temp, "opencode.json")
-    writeFileSync(file, "{\n}\n")
-    chmodSync(file, 0o000)
-    let failed: unknown
-    try {
-      saveOptions(file, { patch: { inline: "allow" } })
-      expect.unreachable()
-    } catch (error) {
-      failed = error
-    } finally {
-      chmodSync(file, 0o600) // вернуть доступ до verify-read — сам файл всё ещё 0o000 внутри catch
-    }
-    expect(failed).toBeInstanceOf(SettingsFileError)
-    expect((failed as SettingsFileError).code).toBe("invalid_state")
-    expect(readFileSync(file, "utf8")).toBe("{\n}\n")
-  })
+  it.skipIf(runningAsRoot || windows)(
+    "нечитаемый файл (EACCES) — SettingsFileError(invalid_state), файл не перезаписан",
+    () => {
+      temp = makeTemp()
+      const file = path.join(temp, "opencode.json")
+      writeFileSync(file, "{\n}\n")
+      chmodSync(file, 0o000)
+      let failed: unknown
+      try {
+        saveOptions(file, { patch: { inline: "allow" } })
+        expect.unreachable()
+      } catch (error) {
+        failed = error
+      } finally {
+        chmodSync(file, 0o600) // вернуть доступ до verify-read — сам файл всё ещё 0o000 внутри catch
+      }
+      expect(failed).toBeInstanceOf(SettingsFileError)
+      expect((failed as SettingsFileError).code).toBe("invalid_state")
+      expect(readFileSync(file, "utf8")).toBe("{\n}\n")
+    },
+  )
 })
