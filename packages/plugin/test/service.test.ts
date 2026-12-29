@@ -4,24 +4,38 @@ import { mkdtemp, rm } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 
+import { parse, type ParseError } from "jsonc-parser"
+
 import { createBroker } from "../src/broker"
 import { createJournal, journalRoot, processStartedAt, type Journal, type JournalRecord } from "../src/journal"
-import { emptyUsage, type Run, type Unit } from "../src/protocol"
+import { emptyUsage, WorkflowProtocolError, type Run, type Unit } from "../src/protocol"
+import { globalConfigDir } from "../src/registry"
 import { newRun, createRunStore } from "../src/runs"
-import { DEFAULT_CONFIG } from "../src/service/config"
-import { originalSessions, WorkflowService } from "../src/service/service"
+import { DEFAULT_CONFIG, parseConfig, type PluginConfig } from "../src/service/config"
+import { PLUGIN_NAME, originalSessions, WorkflowService } from "../src/service/service"
+import { SettingsOutput } from "../src/service/settings"
+import { realish } from "../src/service/settings-file"
 import { createUnitIndex } from "../src/units"
 import { createFakeHost, type FakeHostOptions } from "./fake-host"
 
 const project = await mkdtemp(path.join(os.tmpdir(), "wf-service-"))
 afterAll(() => rm(project, { recursive: true, force: true }))
 
-function service(options: { approved?: boolean; attached?: boolean; location?: string; host?: FakeHostOptions } = {}) {
+function service(
+  options: {
+    approved?: boolean
+    attached?: boolean
+    location?: string
+    host?: FakeHostOptions
+    config?: PluginConfig
+  } = {},
+) {
   const index = createUnitIndex()
   const location = options.location ?? project
   const store = createRunStore(location)
   const journal = createJournal(journalRoot(location), { onError: () => {} })
   const host = createFakeHost(index, options.host)
+  let approved = options.approved === true
   return {
     journal,
     store,
@@ -33,10 +47,18 @@ function service(options: { approved?: boolean; attached?: boolean; location?: s
       store,
       journal,
       broker: createBroker({ store, attached: () => options.attached === true }),
-      config: DEFAULT_CONFIG,
+      config: options.config ?? DEFAULT_CONFIG,
       instance: "test",
       opencodeVersion: "2.1.0",
-      approvals: { get: async () => options.approved === true, set: async () => {} },
+      approvals: {
+        get: async () => approved,
+        set: async () => {
+          approved = true
+        },
+        clear: async () => {
+          approved = false
+        },
+      },
       gatewayUrl: () => null,
     }),
   }
@@ -736,5 +758,175 @@ export default defineWorkflow({
     expect(firstTurn.earlier).toBeUndefined()
     expect(firstTurn.messages.map((message) => message.role)).toEqual(["user", "assistant"])
     expect(firstTurn.messages[0]!.parts[0]).toMatchObject({ text: "first turn" })
+  })
+})
+
+describe("settings — what the desktop settings page reads and writes", () => {
+  const made: string[] = []
+  afterAll(() => Promise.all(made.map((dir) => rm(dir, { recursive: true, force: true }))))
+  const fresh = async (prefix = "wf-settings-") => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), prefix))
+    made.push(dir)
+    return dir
+  }
+  /** The protocol error code a call failed with ("resolved" when it did not fail). */
+  const codeOf = async (run: () => Promise<unknown>): Promise<string> => {
+    try {
+      await run()
+      return "resolved"
+    } catch (error) {
+      return error instanceof WorkflowProtocolError ? error.code : `unexpected: ${String(error)}`
+    }
+  }
+  /** Set an env var for the calls inside `try`, restoring whatever was there before. */
+  const withEnv = (key: string, value: string | undefined, run: () => Promise<void>): Promise<void> => {
+    const prev = process.env[key]
+    const restore = () => {
+      if (prev === undefined) delete process.env[key]
+      else process.env[key] = prev
+    }
+    if (value === undefined) delete process.env[key]
+    else process.env[key] = value
+    return run().then(restore, (error) => {
+      restore()
+      throw error
+    })
+  }
+
+  it("settings() reports the effective config, defaults, inline approval, dirs and project-config flag", async () => {
+    const { service: svc } = service({
+      approved: true,
+      config: parseConfig({ inline: "bogus", maxConcurrentUnits: 2 }),
+    })
+    delete process.env.OPENCODE_DISABLE_PROJECT_CONFIG
+    delete process.env.OPENCODE_CONFIG_PROJECT_DISABLE
+    const out = await svc.settings()
+    // `config` is the parsed options (invalid `inline` fell back to the default; the valid limit is kept)…
+    expect(out.config).toEqual({ ...DEFAULT_CONFIG, inline: "ask", maxConcurrentUnits: 2 })
+    // …`defaults` is DEFAULT_CONFIG itself.
+    expect(out.defaults).toEqual(DEFAULT_CONFIG)
+    expect(out.inlineApproval).toBe(true)
+    expect(out.projectConfig).toBe(true)
+    expect(out.globalDir).toBe(globalConfigDir())
+    // The plugin's own directory on disk (for the "record written by a path install" case).
+    expect(out.packageDir.endsWith(path.join("packages", "plugin"))).toBe(true)
+    // The output speaks the protocol shape the RPC will publish.
+    expect(SettingsOutput.parse(out)).toEqual(out)
+  })
+
+  it("settings() points defaultFile at the existing global opencode.json(c), else <globalDir>/opencode.jsonc", async () => {
+    const root = await fresh("wf-settings-xdg-")
+    await withEnv("XDG_CONFIG_HOME", path.join(root, "xdg"), async () => {
+      const { service: svc } = service()
+      const dir = globalConfigDir()
+      expect(dir).toBe(path.join(root, "xdg", "opencode"))
+      // The page receives real-pathed files (entry paths arrive realpath'd), so compare canonically —
+      // a temp dir on macOS lives under a symlinked prefix.
+      const real = realish(dir)
+      // Nothing exists yet: the file OpenCode itself would create.
+      expect((await svc.settings()).defaultFile).toBe(path.join(real, "opencode.jsonc"))
+      // An existing opencode.json is preferred over the not-yet-existing jsonc…
+      await Bun.write(path.join(dir, "opencode.json"), "{}")
+      expect((await svc.settings()).defaultFile).toBe(path.join(real, "opencode.json"))
+      // …and when both exist the jsonc wins, like OpenCode's own config writer (last existing candidate).
+      await Bun.write(path.join(dir, "opencode.jsonc"), "{}")
+      expect((await svc.settings()).defaultFile).toBe(path.join(real, "opencode.jsonc"))
+    })
+  })
+
+  it("settings() reports projectConfig: false when project configs are disabled by env", async () => {
+    const { service: svc } = service()
+    await withEnv("OPENCODE_DISABLE_PROJECT_CONFIG", undefined, async () => {
+      await withEnv("OPENCODE_CONFIG_PROJECT_DISABLE", undefined, async () => {
+        expect((await svc.settings()).projectConfig).toBe(true)
+      })
+      expect((await svc.settings()).projectConfig).toBe(true)
+    })
+    await withEnv("OPENCODE_DISABLE_PROJECT_CONFIG", "true", async () => {
+      expect((await svc.settings()).projectConfig).toBe(false)
+    })
+    // The documented alias.
+    await withEnv("OPENCODE_CONFIG_PROJECT_DISABLE", "1", async () => {
+      expect((await svc.settings()).projectConfig).toBe(false)
+    })
+  })
+
+  it("resetInlineApproval clears the project approval, so the inline gate asks again", async () => {
+    const location = await fresh("wf-settings-reset-")
+    const { service: svc } = service({ location, approved: true })
+    expect((await svc.settings()).inlineApproval).toBe(true)
+    await svc.resetInlineApproval()
+    expect((await svc.settings()).inlineApproval).toBe(false)
+    // inlineGate now falls through to a person: an unattached save is refused again, and the script never loads.
+    await expect(svc.saveInline(sideEffect("wfResetGate"), "kept", "p")).rejects.toThrow("no one approved")
+    expect(marked("wfResetGate")).toBe(false)
+  })
+
+  it("saveSettings applies a patch to an allowed config file and keeps the rest verbatim", async () => {
+    const location = await fresh()
+    const file = path.join(location, "opencode.jsonc")
+    await Bun.write(file, '{\n  // kept\n  "plugins": []\n}\n')
+    const { service: svc } = service({ location })
+    const result = await svc.saveSettings({ file, patch: { maxConcurrentUnits: 3, "limits.maxUnits": 7 } })
+    expect(result).toEqual({ ok: true, file })
+    const errors: ParseError[] = []
+    const parsed = parse(await Bun.file(file).text(), errors, { allowTrailingComma: true })
+    expect(errors).toEqual([])
+    expect(parsed).toEqual({
+      plugins: [{ package: PLUGIN_NAME, options: { maxConcurrentUnits: 3, limits: { maxUnits: 7 } } }],
+    })
+    expect(await Bun.file(file).text()).toContain("// kept")
+  })
+
+  it("saveSettings({ removeEntry: true }) removes our entry and keeps the rest", async () => {
+    const location = await fresh()
+    const file = path.join(location, "opencode.json")
+    await Bun.write(
+      file,
+      JSON.stringify({ plugins: [{ package: "other/pkg" }, { package: PLUGIN_NAME, options: { notify: false } }] }),
+    )
+    const { service: svc } = service({ location })
+    expect(await svc.saveSettings({ file, removeEntry: true })).toEqual({ ok: true, file })
+    const errors: ParseError[] = []
+    const parsed = parse(await Bun.file(file).text(), errors, { allowTrailingComma: true })
+    expect(errors).toEqual([])
+    expect(parsed).toEqual({ plugins: [{ package: "other/pkg" }] })
+  })
+
+  it("saveSettings refuses a file outside the editable locations: forbidden, naming the path", async () => {
+    const location = await fresh()
+    const outside = await fresh("wf-settings-outside-")
+    const file = path.join(outside, "opencode.jsonc") // the right name, but not a config location for this project
+    await Bun.write(file, "{}")
+    const { service: svc } = service({ location })
+    expect(await codeOf(() => svc.saveSettings({ file, patch: { notify: false } }))).toBe("forbidden")
+    await expect(svc.saveSettings({ file, patch: { notify: false } })).rejects.toThrow(file)
+    await expect(svc.saveSettings({ file, patch: { notify: false } })).rejects.toThrow(
+      "which the settings page does not edit",
+    )
+    // The wrong file name is refused the same way — and nothing was written anywhere.
+    expect(await codeOf(() => svc.saveSettings({ file: path.join(location, "config.json"), patch: {} }))).toBe(
+      "forbidden",
+    )
+    expect(await Bun.file(file).text()).toBe("{}")
+  })
+
+  it("saveSettings rejects an invalid patch with invalid_args and writes nothing", async () => {
+    const location = await fresh()
+    const file = path.join(location, "opencode.jsonc")
+    const original = '{\n  "plugins": []\n}\n'
+    await Bun.write(file, original)
+    const { service: svc } = service({ location })
+    expect(await codeOf(() => svc.saveSettings({ file, patch: { "gateway.port": 70_000 } }))).toBe("invalid_args")
+    expect(await codeOf(() => svc.saveSettings({ file, patch: { "not.an.option": 1 } }))).toBe("invalid_args")
+    expect(await Bun.file(file).text()).toBe(original)
+  })
+
+  it("saveSettings reports an unparseable file as invalid_state", async () => {
+    const location = await fresh()
+    const file = path.join(location, "opencode.json")
+    await Bun.write(file, "{ not json ]")
+    const { service: svc } = service({ location })
+    expect(await codeOf(() => svc.saveSettings({ file, patch: { notify: false } }))).toBe("invalid_state")
   })
 })

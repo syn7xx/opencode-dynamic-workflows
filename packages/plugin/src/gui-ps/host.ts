@@ -74,6 +74,9 @@ export function createApi(server: ServerLike, directory: string | undefined): Wo
     detach: call("detach"),
     eventsSince: call("eventsSince"),
     pair: call("pair"),
+    settings: call("settings"),
+    saveSettings: call("saveSettings"),
+    resetInlineApproval: call("resetInlineApproval"),
   }
 }
 

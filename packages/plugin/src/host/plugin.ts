@@ -243,6 +243,7 @@ function ensureService(
     approvals: {
       get: async () => (await ctx.storage.get(approvalKey)) === true,
       set: async () => ctx.storage.set(approvalKey, true),
+      clear: async () => ctx.storage.remove(approvalKey),
     },
     gatewayUrl: () => (engineGlobal().singletons.get("gateway") as GatewayHandle | undefined)?.url ?? null,
     gatewayWeb: () => (engineGlobal().singletons.get("gateway") as GatewayHandle | undefined)?.web ?? false,
@@ -875,6 +876,10 @@ export async function setup(ctx: Context): Promise<() => Promise<void>> {
           throw new WorkflowProtocolError("unsupported", "The Gateway is not running (gateway.enabled: false).")
         return current.createPairingCode()
       }),
+    settings: (_input, c) => guard(c.error as never, () => service.settings()),
+    saveSettings: (input, c) => guard(c.error as never, () => service.saveSettings(input)),
+    resetInlineApproval: (_input, c) =>
+      guard(c.error as never, () => service.resetInlineApproval().then(() => ({ ok: true as const }))),
   })
   const unsubscribeRpc = service.deps.store.subscribe((event: ProtocolEvent) => {
     if (!alive) return

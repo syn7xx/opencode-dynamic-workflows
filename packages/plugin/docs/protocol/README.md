@@ -85,6 +85,9 @@ script question back to its fallback, dismisses a Unit's question, and rejects a
 | `detach` | – | `{ ok }`: that surface closed |
 | `eventsSince` | `GET /v1/events` with `Last-Event-ID` | missed events, or `complete: false` |
 | `pair` | – (Gateway: `POST /v1/pair`) | a one-use pairing code for a remote browser |
+| `settings` | – | effective options, defaults, the project's inline approval, and where the config files live (the desktop settings page) |
+| `saveSettings` | – | `{ ok }`: patch or remove the plugin's options entry in an `opencode.json(c)` the page may edit |
+| `resetInlineApproval` | – | `{ ok }`: forget "always allow inline Workflows for this project" |
 
 `startRun` with the same `requestId` returns the same `runId` (safe retry).
 

@@ -37,13 +37,21 @@ import {
   type Unit,
   type WorkflowIdentity,
 } from "../protocol"
-import { buildRegistry } from "../registry"
+import { buildRegistry, globalConfigDir } from "../registry"
 import { MAX_RESTARTS } from "../runner"
 import { elideEvent, elideRun, isTerminal, newRun, toLibraryEntry, type RunStore } from "../runs"
 import { toJsonSchema } from "../schema-bridge"
 import type { UnitIndex } from "../units"
 import type { DefineWorkflowConfig, IsolationPolicy } from "../workflow"
-import type { PluginConfig } from "./config"
+import { DEFAULT_CONFIG, type PluginConfig } from "./config"
+import {
+  PACKAGE_DIR,
+  defaultConfigFile,
+  projectConfigEnabled,
+  type SaveSettingsInput,
+  type SettingsOutput,
+} from "./settings"
+import { SettingsFileError, assertConfigTarget, realish, saveOptions } from "./settings-file"
 
 export const PLUGIN_NAME = "@syn7xx/opencode-dynamic-workflows"
 export const PLUGIN_VERSION: string = manifest.version
@@ -103,7 +111,7 @@ export interface ServiceDeps {
   opencodeVersion: string
   cacheDir?: string
   /** Project-level "always allow inline Workflows here" flag (backed by plugin storage). */
-  approvals: { get(): Promise<boolean>; set(): Promise<void> }
+  approvals: { get(): Promise<boolean>; set(): Promise<void>; clear(): Promise<void> }
   gatewayUrl: () => string | null
   /** Whether the running Gateway serves the web app (it is shared by every location, with its own settings). */
   gatewayWeb?: () => boolean
@@ -358,6 +366,44 @@ export class WorkflowService {
       },
       gateway: { url: this.deps.gatewayUrl(), web: this.deps.gatewayWeb?.() ?? false },
     }
+  }
+
+  // ------------------------------------------------------------------------------------------------------------
+  // Settings page (desktop Settings › Workflows)
+  // ------------------------------------------------------------------------------------------------------------
+
+  /** Everything the settings page shows: effective options, defaults, project approval, and the config files. */
+  async settings(): Promise<SettingsOutput> {
+    return {
+      config: this.deps.config,
+      defaults: DEFAULT_CONFIG,
+      inlineApproval: await this.deps.approvals.get(),
+      packageDir: PACKAGE_DIR,
+      defaultFile: defaultConfigFile(),
+      globalDir: realish(globalConfigDir()),
+      location: this.deps.location,
+      projectConfig: projectConfigEnabled(),
+    }
+  }
+
+  /** Forget "always allow inline Workflows for this project": the inline gate asks a person again. */
+  async resetInlineApproval(): Promise<void> {
+    await this.deps.approvals.clear()
+  }
+
+  /**
+   * Write (or remove) the plugin's options entry in a config file the page may edit. A `forbidden`,
+   * `invalid_args` or `invalid_state` failure is thrown as {@link WorkflowProtocolError} and never writes.
+   */
+  async saveSettings(input: SaveSettingsInput): Promise<{ ok: true; file: string }> {
+    try {
+      assertConfigTarget(input.file, { location: this.deps.location })
+      saveOptions(input.file, input.removeEntry ? { removeEntry: true } : { patch: input.patch ?? {} }, PACKAGE_DIR)
+    } catch (error) {
+      if (error instanceof SettingsFileError) throw new WorkflowProtocolError(error.code, error.message)
+      throw error
+    }
+    return { ok: true, file: input.file }
   }
 
   async listRuns(input: ListRunsInput = {}): Promise<LibraryEntry[]> {
