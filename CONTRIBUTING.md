@@ -7,8 +7,9 @@ Thanks for helping. Bug reports, platform testing, example Workflows and code ar
 - **Found a bug?** [Open a bug report](https://github.com/syn7xx/opencode-dynamic-workflows/issues/new?template=bug.yml).
   Include the Run's journal if you can: `.opencode/workflows/runs/<runId>/` in your project (`run.json`,
   `units.jsonl`, `script.ts`). It shows exactly what the engine did. Remove anything private first.
-- **On Linux or Windows?** Development and live testing happen on macOS, and CI runs the test suite on all three. A
-  report that Workflows, the TUI panel or the web app work (or don't) on your setup is a real contribution.
+- **On Linux or Windows?** Development and live testing happen on macOS. CI runs the test suite on Linux and Windows
+  for every pull request, and on macOS on request. A report that Workflows, the TUI panel or the web app work (or
+  don't) on your setup is a real contribution.
 - **Have an idea?** [Open a feature request](https://github.com/syn7xx/opencode-dynamic-workflows/issues/new?template=feature.yml)
   before writing a lot of code, so we can agree on the shape first.
 - **Security issue?** Follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
@@ -39,6 +40,11 @@ bun run check   # formatting, lint, types, tests
 `main` only changes through pull requests, and CI must pass before anything merges. CI on a pull request from someone
 who has not had a contribution merged yet starts once a maintainer approves the run. A maintainer reviews and merges
 outside contributions; maintainers merge their own pull requests once CI passes.
+
+The required checks are Linux and Windows plus the format/lint/types/build job. macOS runs in its own workflow
+(`.github/workflows/ci-macos.yml`) because its runner pool is small enough that a job can queue for hours: add the
+`ci:macos` label to a pull request when the change touches the host adapter, path handling, the TUI or the desktop
+plugin, then remove it when it has run green. Its status never blocks a merge.
 
 ### Commit and pull request titles
 

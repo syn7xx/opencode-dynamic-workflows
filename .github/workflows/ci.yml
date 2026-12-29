@@ -34,8 +34,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Development happens on macOS; Linux and Windows run the same suite.
-        os: [macos-15, ubuntu-24.04, windows-2022]
+        # macOS lives in its own workflow (`.github/workflows/ci-macos.yml`): its runner pool is the smallest one,
+        # and making it required made every merge and every release wait on a queue that can be hours long. These two
+        # cover the platform-independent behaviour; ask for macOS there with the `ci:macos` label.
+        os: [ubuntu-24.04, windows-2022]
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2

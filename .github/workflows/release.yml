@@ -40,7 +40,8 @@ jobs:
 
       # A pull request opened with the workflow token gets its CI run held for approval, and main
       # requires those checks. Approve the release pull request's own run: a separately started
-      # run is not linked to the pull request, so its checks would not count.
+      # run is not linked to the pull request, so its checks would not count. The macOS workflow is
+      # not required, so its run never needs this.
       - name: Approve CI on the release pull request
         env:
           GH_TOKEN: ${{ github.token }}
