@@ -18,6 +18,7 @@ export default {
   "command.answer": "Workflows: een wachtende vraag beantwoorden",
   "command.cleanup": "Workflows: de Unit-sessies van afgeronde runs verwijderen",
   "command.pair": "Workflows: een browser koppelen (webapp)",
+  "command.openSettings": "Workflows: instellingen openen",
 
   "action.refresh": "Vernieuwen",
   "action.openBrowser": "Openen in browser",
@@ -26,6 +27,7 @@ export default {
   "action.stop": "Stoppen",
   "action.resume": "Hervatten",
   "action.save": "Opslaan",
+  "action.discard": "Wijzigingen weggooien",
   "action.deleteUnits": "Unit-sessies verwijderen",
   "action.stopUnit": "Unit stoppen",
   "action.restartUnit": "Unit herstarten",
@@ -110,4 +112,105 @@ export default {
   "pair.title": "Een browser koppelen",
   "pair.body":
     "Open {{url}} op het andere apparaat en voer de code in:\n\n    {{code}}\n\nEenmalig; verloopt om {{time}}.",
+
+  // Settings › Workflows (nl)
+  "settings.description": "Status en opties van de Workflows-plugin.",
+  "settings.scope.global": "Globaal",
+  "settings.scope.project": "Dit project",
+  "settings.scope.projectDisabled":
+    "Projectopties zijn niet beschikbaar: projectconfiguraties zijn uitgeschakeld (OPENCODE_DISABLE_PROJECT_CONFIG).",
+  "settings.scope.noDirectory":
+    "De opties voor ‘Dit project’ verschijnen zodra er een sessie in een project is geopend.",
+  "settings.savedIn": "Opgeslagen in {{file}}",
+  "settings.willCreate": "Wordt aangemaakt: {{file}}",
+  "settings.outsideEditable":
+    "De opties staan in {{file}}, dat hier niet bewerkt wordt — pas het bestand handmatig aan.",
+  "settings.envContent": "De opties komen uit OPENCODE_CONFIG_CONTENT en zijn hier niet te bewerken.",
+  "settings.globalOverridden":
+    "Dit project gebruikt zijn eigen instellingen ({{file}}); de globale opties hier gelden er niet.",
+  "settings.projectShared":
+    "Een projectbestand wordt gedeeld: gaat het naar git, dan krijgt het hele team deze opties.",
+  "settings.saved": "Opties opgeslagen.",
+  "settings.saveFailed": "Niet opgeslagen: {{error}}",
+  "settings.saveBlocked": "Opslaan is geblokkeerd: {{keys}}.",
+  "settings.restartToast": "Gateway-opties gelden na het herstarten van OpenCode.",
+  "settings.approvalReset": "De volgende inline Workflow vraagt weer.",
+  "settings.returned": "Terug naar de globale opties.",
+  "settings.removeFailed": "Niet verwijderd: {{error}}",
+  "settings.confirmReturnTitle": "Terug naar de globale opties?",
+  "settings.confirmReturnBody":
+    "Verwijdert de plugin-vermelding uit {{file}}. Zonder globale vermelding staat de plugin in dit project uit.",
+  "settings.confirmReturn": "Verwijderen",
+  "settings.runs": "Runs",
+  "settings.inline.title": "Inline workflows",
+  "settings.inline.help": "Door het model geschreven workflows: elke keer vragen, toestaan of weigeren.",
+  "settings.inline.ask": "Vragen",
+  "settings.inline.allow": "Toestaan",
+  "settings.inline.deny": "Weigeren",
+  "settings.inlineCapabilities.title": "Inline-mogelijkheden",
+  "settings.inlineCapabilities.help": "Geeft inline runs ctx.$, ctx.file en ctx.fetch. Duurzame runs hebben ze altijd.",
+  "settings.notify.title": "Meldingen",
+  "settings.notify.help": "Als een achtergrondrun eindigt, een melding in zijn sessie plaatsen.",
+  "settings.retention.title": "Na succes",
+  "settings.retention.help":
+    "delete-on-success markeert geslaagde runs voor opruimen; /workflows cleanup verwijdert dan hun Unit-sessies.",
+  "settings.retention.keep": "Unit-sessies houden",
+  "settings.retention.delete": "Markeren voor opruimen",
+  "settings.inlineApproval.title": "Inline: altijd voor dit project",
+  "settings.inlineApproval.help": "Inline workflows zijn voor dit project toegestaan zonder vragen.",
+  "settings.inlineApproval.reset": "Resetten",
+  "settings.limits": "Limieten",
+  "settings.maxConcurrentUnits.title": "Units in de lucht",
+  "settings.maxConcurrentUnits.help":
+    "Units in de lucht per run. meta.concurrency van een workflow kan het verlagen, niet verhogen. Leeg — de standaard geldt. Standaard: {{count}}.",
+  "settings.maxConcurrentRuns.title": "Runs parallel",
+  "settings.maxConcurrentRuns.help":
+    "Runs die tegelijk in het OpenCode-proces draaien; de rest wacht in de wachtrij. Leeg — de standaard geldt. Standaard: {{count}}.",
+  "settings.limits.maxUnits.title": "Units per run",
+  "settings.limits.maxUnits.help": "Harde limiet aan units per run. Leeg — de standaard geldt. Standaard: {{count}}.",
+  "settings.limits.maxItemsPerCall.title": "Items per aanroep",
+  "settings.limits.maxItemsPerCall.help":
+    "Harde limiet aan items per parallel/pipeline-aanroep. Leeg — de standaard geldt. Standaard: {{count}}.",
+  "settings.limits.maxUnitSteps.title": "Stappen per unit",
+  "settings.limits.maxUnitSteps.help":
+    "Harde limiet aan modelverzoeken per unit. Leeg — de standaard geldt. Standaard: {{count}}.",
+  "settings.providers": "Providerlimieten",
+  "settings.providers.none": "Geen providerlimieten ingesteld.",
+  "settings.providers.pick": "Kies een provider",
+  "settings.providers.limitHelp": "Voor een abonnement met verzoeklimiet; geldt zonder herstart.",
+  "settings.providers.add": "Toevoegen",
+  "settings.providers.remove": "Gelijktijdigheidslimiet weghalen",
+  "settings.gateway": "Gateway (deze opties gelden na het herstarten van OpenCode)",
+  "settings.gateway.status.title": "Gateway-status",
+  "settings.gateway.status.help": "Het adres waar de gateway nu serveert.",
+  "settings.gateway.status.off": "Uit — de TUI en deze app gebruiken plugin-RPC.",
+  "settings.gateway.status.on": "Aan — het webpaneel staat op {{url}}.",
+  "settings.gateway.enabled.title": "Gateway draaien",
+  "settings.gateway.enabled.help":
+    "De ingebouwde HTTP + SSE-server van de plugin (het Workflows-webpaneel en externe clients). De TUI en deze app werken zonder hem.",
+  "settings.gateway.bind.title": "Binden",
+  "settings.gateway.bind.help": "Deze computer (127.0.0.1), het lokale netwerk (0.0.0.0), Tailscale of een IP-adres.",
+  "settings.gateway.bind.loopback": "Deze computer",
+  "settings.gateway.bind.lan": "Lokaal netwerk",
+  "settings.gateway.bind.tailscale": "Tailscale",
+  "settings.gateway.bind.ip": "IP-adres",
+  "settings.gateway.bind.netWarning":
+    "De server is vanaf het netwerk bereikbaar: apparaten met een token en de toegestane origins kunnen de runs lezen.",
+  "settings.gateway.port.title": "Poort",
+  "settings.gateway.port.help":
+    "Is de poort bezet, dan wordt de eerstvolgende vrije gebruikt. Leeg — de standaard geldt. Standaard: {{count}}.",
+  "settings.gateway.auth.title": "Authenticatie",
+  "settings.gateway.auth.help":
+    "Beheeracties vragen een token; none haalt de auth weg voor loopback-clients, alleen bij een loopback-bind.",
+  "settings.gateway.auth.token": "Token",
+  "settings.gateway.auth.none": "Geen",
+  "settings.gateway.auth.noneNote": "‘Geen’ geldt alleen bij een bind naar deze computer — hier heeft het geen effect.",
+  "settings.gateway.allowedOrigins.title": "Toegestane origins",
+  "settings.gateway.allowedOrigins.help":
+    "Browser-origins naast deze die de Gateway-API mogen aanroepen: ze krijgen CORS-headers en mogen schrijfverzoeken sturen. Leeg — alleen de eigen Gateway-pagina (bijv. http://127.0.0.1:4320). Eén per regel, bijv. https://example.com.",
+  "settings.gateway.allowedOrigins.placeholder": "https://example.com",
+  "settings.gateway.web.title": "Web-app",
+  "settings.gateway.web.help":
+    "Aan — het webpaneel wordt aan browsers aangeboden en er is een knop om het te openen. Uit — het paneel is niet beschikbaar, maar de API en SSE blijven werken.",
+  "settings.returnToGlobal": "Terug naar globale opties",
 } as const

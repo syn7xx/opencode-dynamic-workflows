@@ -19,6 +19,7 @@ export default {
   "command.answer": "ワークフロー: 待機中の質問に回答する",
   "command.cleanup": "ワークフロー: 終了した実行の Unit セッションを削除する",
   "command.pair": "ワークフロー: ブラウザーをペアリングする（Web アプリ）",
+  "command.openSettings": "ワークフロー: 設定を開く",
 
   "action.refresh": "更新",
   "action.openBrowser": "ブラウザーで開く",
@@ -27,6 +28,7 @@ export default {
   "action.stop": "停止",
   "action.resume": "再開",
   "action.save": "保存",
+  "action.discard": "変更を破棄",
   "action.deleteUnits": "Unit セッションを削除",
   "action.stopUnit": "Unit を停止",
   "action.restartUnit": "Unit を再起動",
@@ -111,4 +113,106 @@ export default {
   "pair.title": "ブラウザーをペアリング",
   "pair.body":
     "別のデバイスで {{url}} を開き、コードを入力してください:\n\n    {{code}}\n\n1 回限り有効。{{time}} に失効します。",
+
+  // Settings › Workflows (ja)
+  "settings.description": "Workflows プラグインの状態とオプション。",
+  "settings.scope.global": "グローバル",
+  "settings.scope.project": "このプロジェクト",
+  "settings.scope.projectDisabled":
+    "プロジェクトのオプションは使えません: プロジェクト設定が無効になっています（OPENCODE_DISABLE_PROJECT_CONFIG）。",
+  "settings.scope.noDirectory": "「このプロジェクト」のオプションは、プロジェクトのセッションを開くと表示されます。",
+  "settings.savedIn": "{{file}} に保存済み",
+  "settings.willCreate": "作成されます: {{file}}",
+  "settings.outsideEditable":
+    "オプションはここでは編集できない {{file}} にあります — 手動でファイルを変更してください。",
+  "settings.envContent": "オプションは OPENCODE_CONFIG_CONTENT から来ており、ここでは編集できません。",
+  "settings.globalOverridden":
+    "このプロジェクトは独自の設定を使っています（{{file}}）。ここのグローバルオプションは適用されません。",
+  "settings.projectShared":
+    "プロジェクトのファイルは共有されます: git に入るとチーム全員がこれらのオプションを受け取ります。",
+  "settings.saved": "オプションを保存しました。",
+  "settings.saveFailed": "保存できませんでした: {{error}}",
+  "settings.saveBlocked": "保存がブロックされています: {{keys}}。",
+  "settings.restartToast": "Gateway のオプションは OpenCode の再起動後に適用されます。",
+  "settings.approvalReset": "次のインライン Workflow は再度尋ねます。",
+  "settings.returned": "グローバルのオプションに戻しました。",
+  "settings.removeFailed": "削除できませんでした: {{error}}",
+  "settings.confirmReturnTitle": "グローバルのオプションに戻しますか？",
+  "settings.confirmReturnBody":
+    "{{file}} からプラグインのエントリを削除します。グローバルのエントリがないと、このプロジェクトではプラグインは無効になります。",
+  "settings.confirmReturn": "削除",
+  "settings.runs": "実行",
+  "settings.inline.title": "インライン Workflow",
+  "settings.inline.help": "モデルが書いた Workflow: 毎回尋ねる、許可する、拒否する。",
+  "settings.inline.ask": "尋ねる",
+  "settings.inline.allow": "許可",
+  "settings.inline.deny": "拒否",
+  "settings.inlineCapabilities.title": "インラインのケイパビリティ",
+  "settings.inlineCapabilities.help":
+    "インライン実行に ctx.$、ctx.file、ctx.fetch を与えます。永続的な実行は常に持っています。",
+  "settings.notify.title": "通知",
+  "settings.notify.help": "バックグラウンドの実行が終わったら、そのセッションに通知を送ります。",
+  "settings.retention.title": "成功後",
+  "settings.retention.help":
+    "delete-on-success は成功した実行をクリーンアップ対象にします。/workflows cleanup がその Unit セッションを削除します。",
+  "settings.retention.keep": "Unit セッションを残す",
+  "settings.retention.delete": "クリーンアップ対象にする",
+  "settings.inlineApproval.title": "インライン: このプロジェクトでは常に許可",
+  "settings.inlineApproval.help": "このプロジェクトに対し、インライン Workflow が尋ねずに許可されました。",
+  "settings.inlineApproval.reset": "リセット",
+  "settings.limits": "上限",
+  "settings.maxConcurrentUnits.title": "同時実行の Unit",
+  "settings.maxConcurrentUnits.help":
+    "実行ごとに飛行中の Unit 数。Workflow の meta.concurrency は下げられますが上げられません。空 — 既定値が適用されます。既定: {{count}}。",
+  "settings.maxConcurrentRuns.title": "並列実行数",
+  "settings.maxConcurrentRuns.help":
+    "OpenCode のプロセスで同時に走る実行数。残りはキューで待ちます。空 — 既定値が適用されます。既定: {{count}}。",
+  "settings.limits.maxUnits.title": "実行ごとの Unit",
+  "settings.limits.maxUnits.help": "実行ごとの Unit のハード上限。空 — 既定値が適用されます。既定: {{count}}。",
+  "settings.limits.maxItemsPerCall.title": "呼び出しごとの項目",
+  "settings.limits.maxItemsPerCall.help":
+    "parallel/pipeline 呼び出しごとの項目のハード上限。空 — 既定値が適用されます。既定: {{count}}。",
+  "settings.limits.maxUnitSteps.title": "Unit ごとのステップ",
+  "settings.limits.maxUnitSteps.help":
+    "Unit ごとのモデル要求のハード上限。空 — 既定値が適用されます。既定: {{count}}。",
+  "settings.providers": "プロバイダー上限",
+  "settings.providers.none": "プロバイダーの上限はありません。",
+  "settings.providers.pick": "プロバイダーを選択",
+  "settings.providers.limitHelp": "レート制限のあるサブスクリプション向けで、再起動なしで適用されます。",
+  "settings.providers.add": "追加",
+  "settings.providers.remove": "上限を削除",
+  "settings.gateway": "Gateway（これらのオプションは OpenCode の再起動後に適用されます）",
+  "settings.gateway.status.title": "Gateway の状態",
+  "settings.gateway.status.help": "Gateway が現在サービスしているアドレス。",
+  "settings.gateway.status.off": "オフ — TUI とこのアプリはプラグイン RPC を使います。",
+  "settings.gateway.status.on": "オン — Web パネルは {{url}} にあります。",
+  "settings.gateway.enabled.title": "Gateway を起動",
+  "settings.gateway.enabled.help":
+    "プラグイン組み込みの HTTP + SSE サーバーを提供します（Workflows の Web パネルと外部クライアント）。TUI とこのアプリはなしで動作します。",
+  "settings.gateway.bind.title": "バインド",
+  "settings.gateway.bind.help":
+    "このコンピューター（127.0.0.1）、ローカルネットワーク（0.0.0.0）、Tailscale、または IP アドレス。",
+  "settings.gateway.bind.loopback": "このコンピューター",
+  "settings.gateway.bind.lan": "ローカルネットワーク",
+  "settings.gateway.bind.tailscale": "Tailscale",
+  "settings.gateway.bind.ip": "IP アドレス",
+  "settings.gateway.bind.netWarning":
+    "サーバーはネットワークからアクセスできます: トークンを持つデバイスと許可されたオリジンが実行を閲覧できます。",
+  "settings.gateway.port.title": "ポート",
+  "settings.gateway.port.help":
+    "占拠されている場合は次の空きポートを使います。空 — 既定値が適用されます。既定: {{count}}。",
+  "settings.gateway.auth.title": "認証",
+  "settings.gateway.auth.help":
+    "操作にはトークンが必要です。none は loopback バインドのときだけ loopback クライアントの認証を外します。",
+  "settings.gateway.auth.token": "トークン",
+  "settings.gateway.auth.none": "なし",
+  "settings.gateway.auth.noneNote": "「なし」はこのコンピューターへのバインドでのみ有効で、ここでは適用されません。",
+  "settings.gateway.allowedOrigins.title": "許可オリジン",
+  "settings.gateway.allowedOrigins.help":
+    "このオリジン以外で Gateway API を呼び出せるブラウザオリジン: CORS ヘッダーが付与され、変更リクエストも送れます。空の場合は Gateway 自身のページ（例: http://127.0.0.1:4320）のみ。1 行に 1 つ、例: https://example.com。",
+  "settings.gateway.allowedOrigins.placeholder": "https://example.com",
+  "settings.gateway.web.title": "Web アプリ",
+  "settings.gateway.web.help":
+    "オン — Web パネルがブラウザーに提供され、開くためのボタンが表示されます。オフ — パネルは利用できませんが、API と SSE は引き続き動作します。",
+  "settings.returnToGlobal": "グローバルのオプションに戻す",
 } as const

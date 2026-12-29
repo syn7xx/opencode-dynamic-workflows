@@ -19,6 +19,7 @@ export default {
   "command.answer": "Workflows : répondre à une question en attente",
   "command.cleanup": "Workflows : supprimer les sessions d'Unit des exécutions terminées",
   "command.pair": "Workflows : appairer un navigateur (application web)",
+  "command.openSettings": "Workflows : ouvrir les réglages",
 
   "action.refresh": "Actualiser",
   "action.openBrowser": "Ouvrir dans le navigateur",
@@ -27,6 +28,7 @@ export default {
   "action.stop": "Arrêter",
   "action.resume": "Reprendre",
   "action.save": "Enregistrer",
+  "action.discard": "Abandonner les modifications",
   "action.deleteUnits": "Supprimer les sessions d'Unit",
   "action.stopUnit": "Arrêter l'Unit",
   "action.restartUnit": "Redémarrer l'Unit",
@@ -111,4 +113,107 @@ export default {
   "pair.title": "Appairer un navigateur",
   "pair.body":
     "Ouvrez {{url}} sur l'autre appareil et saisissez le code :\n\n    {{code}}\n\nÀ usage unique ; expire à {{time}}.",
+
+  // Settings › Workflows (fr)
+  "settings.description": "Statut et options du plugin Workflows.",
+  "settings.scope.global": "Global",
+  "settings.scope.project": "Ce projet",
+  "settings.scope.projectDisabled":
+    "Les options de projet sont indisponibles : les configurations de projet sont désactivées (OPENCODE_DISABLE_PROJECT_CONFIG).",
+  "settings.scope.noDirectory":
+    "Les options de « Ce projet » apparaissent dès qu'une session est ouverte dans un projet.",
+  "settings.savedIn": "Enregistré dans {{file}}",
+  "settings.willCreate": "Sera créé : {{file}}",
+  "settings.outsideEditable":
+    "Les options se trouvent dans {{file}}, qui n'est pas modifié ici — modifiez le fichier à la main.",
+  "settings.envContent": "Les options viennent de OPENCODE_CONFIG_CONTENT et ne sont pas modifiables ici.",
+  "settings.globalOverridden":
+    "Ce projet a ses propres réglages ({{file}}) ; les options globales ici ne s'y appliquent pas.",
+  "settings.projectShared": "Un fichier de projet est partagé : s'il part dans git, toute l'équipe reçoit ces options.",
+  "settings.saved": "Options enregistrées.",
+  "settings.saveFailed": "Non enregistré : {{error}}",
+  "settings.saveBlocked": "Enregistrement bloqué : {{keys}}.",
+  "settings.restartToast": "Les options du Gateway s'appliquent après un redémarrage d'OpenCode.",
+  "settings.approvalReset": "Le prochain Workflow inline redemandera.",
+  "settings.returned": "Retour aux options globales.",
+  "settings.removeFailed": "Non supprimé : {{error}}",
+  "settings.confirmReturnTitle": "Revenir aux options globales ?",
+  "settings.confirmReturnBody":
+    "Supprime l'entrée du plugin de {{file}}. Sans entrée globale, le plugin est éteint dans ce projet.",
+  "settings.confirmReturn": "Supprimer",
+  "settings.runs": "Exécutions",
+  "settings.inline.title": "Workflows inline",
+  "settings.inline.help": "Workflows écrits par le modèle : demander à chaque fois, autoriser ou interdire.",
+  "settings.inline.ask": "Demander",
+  "settings.inline.allow": "Autoriser",
+  "settings.inline.deny": "Interdire",
+  "settings.inlineCapabilities.title": "Capacités inline",
+  "settings.inlineCapabilities.help":
+    "Donne aux exécutions inline ctx.$, ctx.file et ctx.fetch. Les exécutions durables les ont toujours.",
+  "settings.notify.title": "Notifications",
+  "settings.notify.help": "Quand une exécution en arrière-plan se termine, notifier dans sa session.",
+  "settings.retention.title": "Après un succès",
+  "settings.retention.help":
+    "delete-on-success marque les exécutions réussies pour le nettoyage ; /workflows cleanup supprime ensuite leurs sessions d'Unit.",
+  "settings.retention.keep": "Garder les sessions d'Unit",
+  "settings.retention.delete": "Marquer pour le nettoyage",
+  "settings.inlineApproval.title": "Inline : toujours pour ce projet",
+  "settings.inlineApproval.help": "Les Workflows inline ont été autorisés pour ce projet sans demander.",
+  "settings.inlineApproval.reset": "Réinitialiser",
+  "settings.limits": "Limites",
+  "settings.maxConcurrentUnits.title": "Units en vol",
+  "settings.maxConcurrentUnits.help":
+    "Units en vol par exécution. meta.concurrency d'un Workflow peut la baisser, pas la monter. Vide — la valeur par défaut s'applique. Par défaut : {{count}}.",
+  "settings.maxConcurrentRuns.title": "Exécutions en parallèle",
+  "settings.maxConcurrentRuns.help":
+    "Exécutions simultanées dans le processus OpenCode ; les autres attendent en file. Vide — la valeur par défaut s'applique. Par défaut : {{count}}.",
+  "settings.limits.maxUnits.title": "Units par exécution",
+  "settings.limits.maxUnits.help":
+    "Limite stricte d'Units par exécution. Vide — la valeur par défaut s'applique. Par défaut : {{count}}.",
+  "settings.limits.maxItemsPerCall.title": "Éléments par appel",
+  "settings.limits.maxItemsPerCall.help":
+    "Limite stricte d'éléments par appel parallel/pipeline. Vide — la valeur par défaut s'applique. Par défaut : {{count}}.",
+  "settings.limits.maxUnitSteps.title": "Étapes par Unit",
+  "settings.limits.maxUnitSteps.help":
+    "Limite stricte de requêtes au modèle par Unit. Vide — la valeur par défaut s'applique. Par défaut : {{count}}.",
+  "settings.providers": "Limites de fournisseurs",
+  "settings.providers.none": "Aucune limite de fournisseur.",
+  "settings.providers.pick": "Choisir un fournisseur",
+  "settings.providers.limitHelp": "Pour un abonnement avec limite de requêtes ; s'applique sans redémarrage.",
+  "settings.providers.add": "Ajouter",
+  "settings.providers.remove": "Retirer la limite",
+  "settings.gateway": "Gateway (ces options s'appliquent après un redémarrage d'OpenCode)",
+  "settings.gateway.status.title": "Statut du Gateway",
+  "settings.gateway.status.help": "L'adresse où le Gateway sert en ce moment.",
+  "settings.gateway.status.off": "Éteint — la TUI et cette app utilisent le RPC du plugin.",
+  "settings.gateway.status.on": "Allumé — le panneau web se trouve sur {{url}}.",
+  "settings.gateway.enabled.title": "Lancer le Gateway",
+  "settings.gateway.enabled.help":
+    "Le serveur HTTP + SSE intégré du plugin (le panneau web des Workflows et les clients externes). La TUI et cette app marchent sans lui.",
+  "settings.gateway.bind.title": "Liaison",
+  "settings.gateway.bind.help": "Cet ordinateur (127.0.0.1), le réseau local (0.0.0.0), Tailscale ou une adresse IP.",
+  "settings.gateway.bind.loopback": "Cet ordinateur",
+  "settings.gateway.bind.lan": "Réseau local",
+  "settings.gateway.bind.tailscale": "Tailscale",
+  "settings.gateway.bind.ip": "Adresse IP",
+  "settings.gateway.bind.netWarning":
+    "Le serveur est accessible depuis le réseau : les appareils avec un jeton et les origines autorisées peuvent lire les exécutions.",
+  "settings.gateway.port.title": "Port",
+  "settings.gateway.port.help":
+    "Si le port est pris, le prochain libre est utilisé. Vide — la valeur par défaut s'applique. Par défaut : {{count}}.",
+  "settings.gateway.auth.title": "Authentification",
+  "settings.gateway.auth.help":
+    "Les actions de contrôle demandent un jeton ; none lève l'auth pour les clients loopback, seulement en liaison loopback.",
+  "settings.gateway.auth.token": "Jeton",
+  "settings.gateway.auth.none": "Aucune",
+  "settings.gateway.auth.noneNote":
+    "« Aucune » ne s'applique qu'en liaison à cet ordinateur — elle n'a aucun effet ici.",
+  "settings.gateway.allowedOrigins.title": "Origines autorisées",
+  "settings.gateway.allowedOrigins.help":
+    "Les origines de navigateur autres que celle-ci qui peuvent appeler l'API du Gateway : elles reçoivent des en-têtes CORS et peuvent envoyer des écritures. Vide — seulement la page propre du Gateway (ex. http://127.0.0.1:4320). Une par ligne, ex. https://example.com.",
+  "settings.gateway.allowedOrigins.placeholder": "https://example.com",
+  "settings.gateway.web.title": "Application web",
+  "settings.gateway.web.help":
+    "Allumé — le panneau web est servi aux navigateurs et un bouton permet de l'ouvrir. Éteint — le panneau est indisponible, mais l'API et le SSE continuent de fonctionner.",
+  "settings.returnToGlobal": "Revenir aux options globales",
 } as const
