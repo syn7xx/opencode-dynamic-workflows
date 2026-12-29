@@ -75,8 +75,13 @@ bun run lint:fix   # apply oxlint's automatic fixes
 bun run schemas    # regenerate docs/protocol/schemas after a protocol change
 ```
 
+Git hooks, per clone and optional: `git config core.hooksPath .githooks` makes every commit run
+`oxfmt --check` on the staged sources and every push run the full `bun run check`. Bypass a single hook
+with `--no-verify`.
+
 A few rules are off in `.oxlintrc.json` on purpose: sequential `await` in loops (Unit turns and repair loops are
-sequential by design), closures in factories, and the Solid `ref` pattern in `.tsx` files.
+sequential by design), closures in factories, and the Solid `ref` pattern in `.tsx` files. The engine scope
+(`packages/plugin/src/*.ts`, `src/workflow/`, `src/protocol/`) bans `@opencode/*` imports.
 
 ## Live tests
 

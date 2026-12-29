@@ -50,6 +50,12 @@
       }
     },
     {
+      "files": ["packages/plugin/src/*.ts", "packages/plugin/src/workflow/**", "packages/plugin/src/protocol/**"],
+      "rules": {
+        "eslint/no-restricted-imports": ["error", { "patterns": ["@opencode/*"] }]
+      }
+    },
+    {
       "files": ["packages/plugin/src/gui-ps/**/*.ts"],
       "rules": {
         "import/default": "off"

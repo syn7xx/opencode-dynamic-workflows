@@ -1,0 +1,3 @@
+#!/bin/sh
+# Full gate before a push.
+bun run check
