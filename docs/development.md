@@ -79,6 +79,13 @@ Git hooks, per clone and optional: `git config core.hooksPath .githooks` makes e
 `oxfmt --check` on the staged sources and every push run the full `bun run check`. Bypass a single hook
 with `--no-verify`.
 
+CI runs the suite on Linux and Windows for every pull request. macOS is a separate workflow
+(`.github/workflows/ci-macos.yml`) and is not a required check: its runner pool queues for anywhere from seconds to
+hours, so it is requested on purpose. Add the `ci:macos` label to a pull request to run it; it re-runs on each new
+commit while the label is on, and on demand from the Actions tab. Ask for it when the change touches the host
+adapter (`src/host/`), path handling, the TUI (`src/tui/`), the desktop plugin (`src/gui-ps/`) or anything
+platform-specific. Development happens on macOS, so the usual case is already covered locally.
+
 A few rules are off in `.oxlintrc.json` on purpose: sequential `await` in loops (Unit turns and repair loops are
 sequential by design), closures in factories, and the Solid `ref` pattern in `.tsx` files. The engine scope
 (`packages/plugin/src/*.ts`, `src/workflow/`, `src/protocol/`) bans `@opencode/*` imports.
