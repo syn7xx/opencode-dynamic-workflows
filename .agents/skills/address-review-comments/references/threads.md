@@ -2,9 +2,12 @@
 
 Read this before posting any reply or resolving any thread. The mechanics here match what the `code-review-pr`
 skill's `references/publishing.md` does on the reviewer's side — this file is the author's half of the same
-protocol. `scripts/resolve-threads.sh <owner/repo> <n> <comment-id>...` runs the lookup, the mutation and the state
-re-check below in one command (exit code reflects the final states); `--list` prints every thread's state without
-touching anything. The calls below are what it does, and the manual path.
+protocol. `scripts/resolve-threads.ts` — run as `bun scripts/resolve-threads.ts <owner/repo> <n> <comment-id>...` —
+does the lookup, the mutation and the state re-check below in one command (exit code reflects the final states);
+`--list` prints every thread's state without touching anything. It calls the GitHub API directly over fetch (token
+from `GH_TOKEN`/`GITHUB_TOKEN`, optional for public read-only) — no gh CLI needed; resolution is GraphQL-only, and
+without GraphQL access the script leaves the threads open and says so. The calls below are what it does, and the
+manual path.
 
 ## Reply in each thread
 

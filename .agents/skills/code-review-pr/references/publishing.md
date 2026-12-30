@@ -6,9 +6,11 @@ explicit "post without checking").
 
 ## One review with inline comments
 
-`scripts/post-review.sh <owner/repo> <n> <payload.json>` does the three steps below in one run — re-checks the head,
-sanity-checks the payload, posts, verifies the anchors; `--check` validates without posting. The rest of this
-section is what it does, and the manual path.
+`scripts/post-review.ts` — run as `bun scripts/post-review.ts <owner/repo> <n> <payload.json>` — does the three
+steps below in one run: re-checks the head, sanity-checks the payload, posts, verifies the anchors; `--check`
+validates without posting. It talks to the REST API directly (fetch, token from `GH_TOKEN`/`GITHUB_TOKEN` —
+optional for `--check` on a public repo, required for a real post), so it needs no gh CLI and works on Linux,
+macOS and Windows. The rest of this section is what it does, and the manual path.
 
 The examples here use `gh`; any client that can call the GitHub REST API will do. A plain "submit a review"
 (`gh pr review`) posts a body only. Line comments go through the REST API, as one review carrying all of them — never
@@ -70,5 +72,7 @@ gh api graphql -f query='mutation { resolveReviewThread(input: {threadId: "<id>"
 
 Resolve only what you actually verified — your own new findings and anything the author has not answered stay open.
 Verify the states afterwards (the same query) instead of trusting the mutation output.
-`scripts/resolve-threads.sh <owner/repo> <n> <comment-id>...` does the lookup, the mutation and the state re-check in
-one run (exit code reflects the final states); `--list` prints every thread's state without touching anything.
+`scripts/resolve-threads.ts` — run as `bun scripts/resolve-threads.ts <owner/repo> <n> <comment-id>...` — does the
+lookup, the mutation and the state re-check in one run (exit code reflects the final states); `--list` prints every
+thread's state without touching anything. GraphQL-only: GitHub has no REST endpoint for resolution, so without
+GraphQL access the script leaves threads open and says so — resolve in the UI or via an MCP tool.
