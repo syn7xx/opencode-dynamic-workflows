@@ -35,7 +35,8 @@ Take the steps in order; each feeds the next.
       `question` or is dropped. Without subagents, do the same yourself in a fresh pass: re-open every cited file and
       re-read every cited line before going on.
 - [ ] 8. **Confirm and post.** Show the user the final list — `file:line` plus the first line of each comment — and
-      post after their go-ahead, as one review. Read `references/publishing.md` when you get there.
+      post after their go-ahead, as one review. A round that ends with no surviving findings is posted as an
+      approving review (the author cannot self-approve here) — the event rules are in `references/publishing.md`.
 
 Step 1 with `gh`, as an example:
 

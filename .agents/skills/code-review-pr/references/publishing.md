@@ -29,8 +29,11 @@ Write the payload to a file, so no review text passes through shell interpolatio
 
 - `line` is a line of the file **on the head commit** and must be inside the diff (added or context); for a new file
   any line works. Take it from the head (`git show <sha>:<path>`), never from the working tree.
-- `event` is `COMMENT` by default. `REQUEST_CHANGES` or `APPROVE` only when the user asked for that decision: on
-  someone else's PR the review then counts as a gate.
+- **Choosing the event.** `COMMENT` while findings exist. When a round ends with nothing surviving — every finding
+  answered or resolved, CI green on the head — deliver the wrap-up as an `APPROVE`: on this repository the author
+  cannot approve their own PR (`protect-main` needs one approval), so a bare comment leaves the merge blocked with
+  no one to unblock it. An approval is a gate decision — confirm with the user first, then submit it with the
+  wrap-up as the review body. `REQUEST_CHANGES` only when the user asks for that decision.
 
 Re-check the head right before posting — a review anchored to a stale commit lands as outdated:
 
