@@ -83,6 +83,7 @@ function harness(
     out?: Partial<SettingsOutput>
     /** The options each `GET /api/config` read answers; the last one repeats (a stale read repeats the pre-save value). */
     sequence?: Record<string, unknown>[]
+    onSaved?: () => void
   } = {},
 ): Harness {
   const saves: Save[] = []
@@ -125,6 +126,7 @@ function harness(
     toast: (message, variant) => toasts.push({ message, ...(variant ? { variant } : {}) }),
     changed: () => {},
     sleep: async () => {},
+    onSaved: opts.onSaved ?? (() => {}),
   }
   return {
     page: new SettingsPage(deps),
@@ -498,5 +500,39 @@ describe("SettingsPage", () => {
     h.page.move(1)
     expect(h.page.selectable()[h.page.cursor]?.disabled).not.toBe(true)
     h.page.saving = false
+  })
+})
+
+describe("SettingsPage review follow-ups", () => {
+  test("an emptied field shows the pending removal instead of snapping back to the file's value", async () => {
+    const h = harness({ options: { maxConcurrentUnits: 3 } })
+    await h.page.load()
+    expect(rowOf(h.page, "maxConcurrentUnits").value).toBe("3")
+    // Clearing the field deletes the key from the draft: Save will remove it, so the row must not show "3" again.
+    h.page.setText("maxConcurrentUnits", "")
+    expect(rowOf(h.page, "maxConcurrentUnits").value).toBe("")
+    expect(rowOf(h.page, "maxConcurrentUnits").invalid).toBe(false)
+    expect(h.page.canSave).toBe(true)
+  })
+
+  test("a host-side close drops an open text field, so a reopened page starts in browse mode", async () => {
+    const h = harness()
+    await h.page.load()
+    h.page.startEditing("maxConcurrentUnits")
+    expect(h.page.editing).toBe("maxConcurrentUnits")
+    h.page.closeMode()
+    expect(h.page.editing).toBeNull()
+    expect(h.page.mode).toEqual({ kind: "browse" })
+  })
+
+  test("a successful save hands control to the host, which closes the page", async () => {
+    let closed = 0
+    const h = harness({ onSaved: () => (closed += 1) })
+    await h.page.load()
+    h.page.setOption("maxConcurrentUnits", 7)
+    await h.page.save()
+    expect(closed).toBe(1)
+    // The re-read still ran: this instance is not left holding the pre-save snapshot.
+    expect(h.page.canSave).toBe(false)
   })
 })

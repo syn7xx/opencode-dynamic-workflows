@@ -14,7 +14,7 @@
  * page is a memo of it over the plain controller state, so nothing drawn reads the controller outside that memo.
  */
 import type { Context } from "@opencode/plugin/tui/context"
-import type { BoxRenderable, InputRenderable } from "@opentui/core"
+import type { BoxRenderable, InputRenderable, ScrollBoxRenderable } from "@opentui/core"
 import { useTerminalDimensions } from "@opentui/solid"
 import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js"
 
@@ -36,6 +36,10 @@ export function SettingsScreen(props: {
   const th = () => ctx.theme
   let input: InputRenderable | undefined
   let prompt: InputRenderable | undefined
+  /** The row list's box and the boxes of its rows, so the cursor can be scrolled into view: `ScrollBoxRenderable` has
+   * no focus-follow, and the page's layer eats j/k before the box could scroll. */
+  let scroller: ScrollBoxRenderable | undefined
+  const rowBoxes = new Map<string, BoxRenderable>()
 
   // The page can live in a dialog, which is smaller than the terminal: measure its own frame, and only fall back to
   // the terminal dimensions before the first layout pass has run.
@@ -98,6 +102,17 @@ export function SettingsScreen(props: {
       cursor: page.cursor,
     }
   })
+
+  // Keep the selected row on screen: with ~44 rows the Gateway and provider rows sit below the fold, and a cursor that
+  // moved there would highlight an invisible row (Enter would then toggle something the person cannot see).
+  createEffect(
+    on(props.version, () => {
+      const row = page.current()
+      const box = row ? rowBoxes.get(row.id) : undefined
+      if (!box || !scroller) return
+      scroller.scrollChildIntoView(box, { align: "nearest", inset: 1 })
+    }),
+  )
 
   // A field that just opened takes the focus (the input mounts in the same render as the flag flips); the limit
   // prompt does the same when its sub-mode appears.
@@ -280,6 +295,10 @@ export function SettingsScreen(props: {
     const editing = () => model().editing !== null && model().editing === row.key
     return (
       <box
+        ref={(box: BoxRenderable) => {
+          if (row.kind === "info") return
+          rowBoxes.set(row.id, box)
+        }}
         flexDirection="column"
         flexShrink={0}
         backgroundColor={selected ? th().background.raised.high : undefined}
@@ -337,24 +356,26 @@ export function SettingsScreen(props: {
           <text fg={th().text.muted} wrapMode="none">
             {truncate("Pick a provider — ↑↓ to move, enter to pick, esc to cancel.", width())}
           </text>
-          <For each={providers}>
-            {(provider, index) => (
-              <box
-                flexDirection="row"
-                flexShrink={0}
-                backgroundColor={index() === cursor ? th().background.raised.high : undefined}
-                onMouseUp={() => {
-                  page.movePicker(index() - cursor)
-                  page.pickProvider()
-                }}
-              >
-                <text fg={th().background.action.primary.focused}>{index() === cursor ? "┃ " : "  "}</text>
-                <text fg={th().text.base} wrapMode="none">
-                  {truncate(provider.name, Math.max(10, width() - 4))}
-                </text>
-              </box>
-            )}
-          </For>
+          <scrollbox maxHeight={Math.max(3, Math.min(providers.length, listHeight() - 3))}>
+            <For each={providers}>
+              {(provider, index) => (
+                <box
+                  flexDirection="row"
+                  flexShrink={0}
+                  backgroundColor={index() === cursor ? th().background.raised.high : undefined}
+                  onMouseUp={() => {
+                    page.movePicker(index() - cursor)
+                    page.pickProvider()
+                  }}
+                >
+                  <text fg={th().background.action.primary.focused}>{index() === cursor ? "┃ " : "  "}</text>
+                  <text fg={th().text.base} wrapMode="none">
+                    {truncate(provider.name, Math.max(10, width() - 4))}
+                  </text>
+                </box>
+              )}
+            </For>
+          </scrollbox>
           <Show when={providers.length === 0}>
             <text fg={th().text.muted} wrapMode="none">
               Every provider already carries a limit.
@@ -459,6 +480,7 @@ export function SettingsScreen(props: {
         <Show when={mode().kind === "browse"} fallback={subMode()}>
           <box flexShrink={1} overflow="hidden">
             <scrollbox
+              ref={(box: ScrollBoxRenderable) => (scroller = box)}
               maxHeight={listHeight()}
               verticalScrollbarOptions={{
                 trackOptions: {

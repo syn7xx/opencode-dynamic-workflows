@@ -1,7 +1,7 @@
 /**
- * The settings page's row model, shared by the TUI and the desktop page: the option rows both surfaces edit, in
- * their sections, built purely from a {@link SettingsState}. A host renders the rows its own way (a terminal row, a
- * GUI settings row) — the model only says what to show and what an edit means.
+ * The TUI's row model: the option rows `SettingsScreen` draws, in their sections, built purely from a
+ * {@link SettingsState}. What both surfaces share is that state (plus the value rules in `settings-draft.ts`) — the
+ * desktop page builds its own `ui.*` nodes and translations from it, so the sections and labels here can differ.
  *
  * Every value rule comes from `settings-draft.ts` (`isValidValue`, `parseText`, `NUMBER_KEYS`) and every scope fact
  * from `settings-source.ts`, through the state, so the two surfaces cannot drift apart on what an option accepts.
@@ -64,6 +64,13 @@ export function settingsGroups(state: SettingsState): SettingsGroup[] {
   return [whereGroup(state), runsGroup(state), limitsGroup(state), providersGroup(state), gatewayGroup(state)]
 }
 
+/** Whether the draft drops a key the file still carries — Save will remove it, so the row must not show the file's
+ * value again (it would look like the edit never happened while Save sits enabled). */
+function pendingRemoval(state: SettingsState, key: string): boolean {
+  const draft = state.draft
+  return draft !== null && key in draft.saved && !(key in draft.draft)
+}
+
 function textRow(
   state: SettingsState,
   key: string,
@@ -72,14 +79,16 @@ function textRow(
   const value = state.value(key)
   const defaultOf = state.defaultValue(key)
   const base = ROW_HELP[key]
+  const removed = pendingRemoval(state, key)
+  const note = removed && defaultOf !== undefined ? ` Empty — the default ${defaultOf} applies on Save.` : ""
   return {
     id: key,
     key,
     kind: "text",
     title: ROW_TITLES[key] ?? key,
-    ...(base ? { help: defaultOf !== undefined ? `${base} Default: ${defaultOf}.` : base } : {}),
-    value: displayValue(value, ", "),
-    invalid: value !== undefined && !isValidValue(key, value),
+    ...(base ? { help: `${defaultOf !== undefined ? `${base} Default: ${defaultOf}.` : base}${note}` } : {}),
+    value: removed ? "" : displayValue(value, ", "),
+    invalid: !removed && value !== undefined && !isValidValue(key, value),
     ...(options.placeholder ? { placeholder: options.placeholder } : {}),
   }
 }
@@ -216,14 +225,17 @@ function providersGroup(state: SettingsState): SettingsGroup {
   for (const id of state.providerIds()) {
     const key = `providerConcurrency.${id}`
     const value = limits[id]
+    const removed = pendingRemoval(state, key)
     rows.push({
       id: `provider-${id}`,
       kind: "text",
       key,
       title: state.providerName(id),
-      help: "Concurrent Units for this provider across all Runs.",
-      value: displayValue(value, ", "),
-      invalid: value !== undefined && !isValidValue(key, value),
+      help: removed
+        ? "Concurrent Units for this provider — removed on Save."
+        : "Concurrent Units for this provider across all Runs.",
+      value: removed ? "" : displayValue(value, ", "),
+      invalid: !removed && value !== undefined && !isValidValue(key, value),
       action: { kind: "remove-provider", id },
     })
   }

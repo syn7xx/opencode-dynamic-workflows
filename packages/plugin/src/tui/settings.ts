@@ -30,6 +30,8 @@ export interface SettingsDeps {
   readonly changed: () => void
   /** Waits before a retried read; tests pass a no-op. */
   readonly sleep?: (ms: number) => Promise<void>
+  /** The page wants to be closed (a save swapped the plugin generation and took its keys). */
+  readonly onSaved: () => void
 }
 
 /**
@@ -66,6 +68,13 @@ export class SettingsPage extends SettingsState {
       ...(tui.sleep ? { sleep: tui.sleep } : {}),
     })
     this.directory = tui.directory
+  }
+
+  /** A successful save closes the page: the config write swaps the plugin generation, which disposes every keymap
+   * layer this page registered while the dialog itself stays mounted — it would keep drawing but ignore keys. The
+   * toast reports the save and the next open loads the new generation. */
+  protected afterSave(): void {
+    this.tui.onSaved()
   }
 
   /** Resolves the pending {@link confirmReturn} once the person answers the in-page confirmation. */
@@ -134,9 +143,11 @@ export class SettingsPage extends SettingsState {
     this.changed()
   }
 
+  /** Put the cursor on a row. A no-op when it is already there: the row's hover handler calls this on every mouse
+   * move, and a bump would rebuild the whole page for nothing. */
   select(id: string): void {
     const index = this.selectable().findIndex((row) => row.id === id)
-    if (index < 0) return
+    if (index < 0 || index === this.cursor) return
     this.cursor = index
     this.changed()
   }
@@ -172,9 +183,9 @@ export class SettingsPage extends SettingsState {
           this.startProviderPicker()
           return
         }
+        // A provider row is `kind: "text"` (its removal is the `d` binding), so no `remove-provider` arm is needed.
         if (row.action?.kind === "reset-approval") void this.resetApproval()
         else if (row.action?.kind === "return-global") void this.useGlobal()
-        else if (row.action?.kind === "remove-provider") this.removeProviderLimit(row.action.id)
         return
       case "info":
         return
@@ -284,9 +295,17 @@ export class SettingsPage extends SettingsState {
     resolve?.(ok)
   }
 
-  /** Leave whichever sub-mode is open (`browse` stays put). */
+  /**
+   * Leave whatever is open — a sub-mode or an inline field — as the dialog is being closed. The host's `onClose` runs
+   * this, so a reopened page starts in browse mode instead of showing a field whose typed text is already gone (the
+   * browse layers would be disabled, leaving only Esc that closes the editor).
+   */
   closeMode(): void {
-    if (this.mode.kind === "browse") return
+    this.editing = null
+    if (this.mode.kind === "browse") {
+      this.changed()
+      return
+    }
     if (this.mode.kind === "confirm-return") {
       this.answerReturn(false)
       return

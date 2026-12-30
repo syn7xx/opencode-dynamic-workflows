@@ -419,6 +419,10 @@ export class SettingsState {
       return
     }
     this.deps.notify({ kind: "saved", restart })
+    // The host may take over here: the TUI closes the dialog, because the config change swaps the plugin generation
+    // and disposes this page's keymap layers while the dialog stays mounted — it would draw but ignore keys. The
+    // re-read below still runs, so this instance is not left holding a stale `saved` snapshot.
+    this.afterSave()
     // Reads right after the write can still answer the pre-save config (the reload is debounced) — gate them.
     // The write settled where the entry lives: the re-read derives the picker from the source again.
     this.scopeChosen = false
@@ -431,6 +435,9 @@ export class SettingsState {
 
   /** A host hook right before a save reads the draft (the desktop page folds the last keystrokes in). */
   protected applyPending(): void {}
+
+  /** A host hook right after a successful write (the TUI closes the dialog here; the re-read follows). */
+  protected afterSave(): void {}
 
   /** Clear the project's "always allow inline" approval (plugin storage, not the config file). */
   async resetApproval(): Promise<void> {

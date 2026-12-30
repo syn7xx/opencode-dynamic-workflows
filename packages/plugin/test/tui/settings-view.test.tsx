@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 
 import { testRender } from "@opentui/solid"
+import { createSignal } from "solid-js"
 
 import type { InfoOutput } from "../../src/protocol"
 import { SettingsPage, type SettingsDeps } from "../../src/tui/settings"
@@ -95,6 +96,7 @@ function pageDeps(config: () => Promise<ConfigEntry[]> = async () => []): Settin
     toast: () => {},
     changed: () => {},
     sleep: async () => {},
+    onSaved: () => {},
   }
 }
 
@@ -331,5 +333,28 @@ describe("SettingsScreen sizing", () => {
     expect(frame).toContain("Units in flight")
     expect(frame).toContain("Steps per Unit")
     expect(frame).toContain("Run Gateway")
+  })
+})
+
+describe("SettingsScreen follows the cursor", () => {
+  test("on a short terminal the last row scrolls into view instead of staying below the fold", async () => {
+    // A real signal, like the app's: the scroll effect hangs on `version`, so a constant would never re-run it.
+    const [version, setVersion] = createSignal(0)
+    const deps = pageDeps()
+    const page = new SettingsPage({ ...deps, changed: () => setVersion((n) => n + 1) })
+    await page.load()
+    const view = () => (
+      <SettingsScreen context={fakeContext()} page={page} version={version} active={() => true} onExit={() => {}} />
+    )
+    // 30 rows: the Limits card fits, the Gateway section does not — it starts below the fold.
+    const setup = await testRender(view, { width: 100, height: 30 })
+    await setup.renderOnce()
+    expect(setup.captureCharFrame()).not.toContain("Run Gateway")
+
+    // Select a row that only exists in the last section: the list must scroll to it.
+    page.select("gateway.web")
+    await setup.renderOnce()
+    await setup.renderOnce()
+    expect(setup.captureCharFrame()).toContain("Run Gateway")
   })
 })

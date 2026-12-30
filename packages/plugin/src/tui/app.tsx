@@ -475,6 +475,7 @@ export function setupWorkflowsTui(context: Context): () => void {
     directory: location?.directory,
     toast: (message, variant = "info") => toast(message, variant),
     changed: () => setSettingsVersion((version) => version + 1),
+    onSaved: () => context.ui.dialog.clear(),
   })
 
   const openSettings = () => {
