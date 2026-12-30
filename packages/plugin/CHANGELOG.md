@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.12.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.11.0...v0.12.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* **tui:** the settings page no longer binds `r`.
+
+### Features
+
+* **tui:** open the Workflows settings as a dialog ([#66](https://github.com/syn7xx/opencode-dynamic-workflows/issues/66)) ([62c83d5](https://github.com/syn7xx/opencode-dynamic-workflows/commit/62c83d58ce2cd0346f4ba9e7529ad1cebfbb94dd))
+
 ## [0.11.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.10.0...v0.11.0) (2026-12-30)
 
 
