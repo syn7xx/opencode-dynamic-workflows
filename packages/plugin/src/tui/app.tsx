@@ -476,6 +476,9 @@ export function setupWorkflowsTui(context: Context): () => void {
     toast: (message, variant = "info") => toast(message, variant),
     changed: () => setSettingsVersion((version) => version + 1),
     onSaved: () => context.ui.dialog.clear(),
+    // The host rebuilds every loaded location from the config on disk: the plugin's options are read once per setup,
+    // so this is what makes a saved `gateway.port`/`bind`/`auth` take effect without restarting OpenCode.
+    reloadLocations: () => context.client.location.reload(),
   })
 
   const openSettings = () => {

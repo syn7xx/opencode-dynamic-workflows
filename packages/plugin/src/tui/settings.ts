@@ -32,6 +32,12 @@ export interface SettingsDeps {
   readonly sleep?: (ms: number) => Promise<void>
   /** The page wants to be closed (a save swapped the plugin generation and took its keys). */
   readonly onSaved: () => void
+  /**
+   * Rebuild every loaded location from the config on disk (`POST /api/location/reload`). The plugin's options are read
+   * once per setup, so without this a saved `gateway.port`/`bind`/`auth` (or `inline`, the limits) keeps its old value
+   * until OpenCode restarts. Pending permissions and forms are cancelled; running Runs continue.
+   */
+  readonly reloadLocations: () => Promise<void>
 }
 
 /**
@@ -66,6 +72,7 @@ export class SettingsPage extends SettingsState {
       },
       changed: () => tui.changed(),
       ...(tui.sleep ? { sleep: tui.sleep } : {}),
+      reloadLocations: () => tui.reloadLocations(),
     })
     this.directory = tui.directory
   }

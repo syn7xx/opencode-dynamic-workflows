@@ -97,6 +97,7 @@ function pageDeps(config: () => Promise<ConfigEntry[]> = async () => []): Settin
     changed: () => {},
     sleep: async () => {},
     onSaved: () => {},
+    reloadLocations: async () => {},
   }
 }
 

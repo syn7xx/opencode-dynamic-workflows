@@ -84,6 +84,7 @@ function harness(
     /** The options each `GET /api/config` read answers; the last one repeats (a stale read repeats the pre-save value). */
     sequence?: Record<string, unknown>[]
     onSaved?: () => void
+    reloadLocations?: () => Promise<void>
   } = {},
 ): Harness {
   const saves: Save[] = []
@@ -127,6 +128,7 @@ function harness(
     changed: () => {},
     sleep: async () => {},
     onSaved: opts.onSaved ?? (() => {}),
+    reloadLocations: opts.reloadLocations ?? (async () => {}),
   }
   return {
     page: new SettingsPage(deps),
@@ -441,10 +443,22 @@ describe("SettingsPage", () => {
     expect(ids(h.page)).toContain("gateway-bind-warning")
   })
 
-  test("a save that needs a restart says so", async () => {
-    const h = harness()
+  test("a save that was reloaded applies at once, so its toast does not promise a restart", async () => {
+    const h = harness({ reloadLocations: async () => {} })
     await h.page.load()
     h.page.setText("gateway.port", "4400")
+    await h.page.save()
+    expect(h.toasts.at(-1)?.message).toBe("Options saved.")
+  })
+
+  test("a save nobody reloads (a surface without the client) still says the restart is needed", async () => {
+    // No `reloadLocations`: the desktop page cannot ask the host to rebuild, so the gateway option waits for a restart.
+    const h = harness()
+    h.page.setText = h.page.setText.bind(h.page)
+    await h.page.load()
+    h.page.setText("gateway.port", "4400")
+    const deps = (h.page as unknown as { tui: { reloadLocations?: () => Promise<void> } }).tui
+    delete deps.reloadLocations
     await h.page.save()
     expect(h.toasts.at(-1)?.message).toMatch(/restart/)
   })

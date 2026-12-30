@@ -60,6 +60,12 @@ export interface SettingsDeps {
   /** Waits between save-retried reads. Hosts whose sandbox has no `setTimeout` (the GUI) must pass their own; it
    * only defaults to a timer where one exists. */
   sleep?: (ms: number) => Promise<void>
+  /**
+   * Make a written config take effect: the plugin's options are read once per setup, so a save asks the host to rebuild
+   * the locations (`POST /api/location/reload`). Absent — the surface cannot ask (the desktop page has no client);
+   * the save still happens and the values apply on the next OpenCode start.
+   */
+  reloadLocations?: () => Promise<void>
 }
 
 /** Saving reloads the plugin (OpenCode restarts it on a config change), so the reads after a save retry. */
@@ -418,7 +424,20 @@ export class SettingsState {
       this.deps.notify({ kind: "saveFailed", error: errorText(error) })
       return
     }
-    this.deps.notify({ kind: "saved", restart })
+    // Make the write live before reporting: the host rebuilds the locations (`POST /api/location/reload`), which
+    // re-runs the plugin setup with the new options — otherwise a saved `gateway.port`/`bind`/`auth` would wait for
+    // an OpenCode restart. A failed rebuild is not a failed save: the file is written, and the toast then says the
+    // options apply on restart.
+    let reloaded = false
+    if (this.deps.reloadLocations) {
+      try {
+        await this.deps.reloadLocations()
+        reloaded = true
+      } catch {
+        reloaded = false
+      }
+    }
+    this.deps.notify({ kind: "saved", restart: restart && !reloaded })
     // The host may take over here: the TUI closes the dialog, because the config change swaps the plugin generation
     // and disposes this page's keymap layers while the dialog stays mounted — it would draw but ignore keys. The
     // re-read below still runs, so this instance is not left holding a stale `saved` snapshot.
