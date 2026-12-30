@@ -6,6 +6,10 @@ explicit "post without checking").
 
 ## One review with inline comments
 
+`scripts/post-review.sh <owner/repo> <n> <payload.json>` does the three steps below in one run — re-checks the head,
+sanity-checks the payload, posts, verifies the anchors; `--check` validates without posting. The rest of this
+section is what it does, and the manual path.
+
 The examples here use `gh`; any client that can call the GitHub REST API will do. A plain "submit a review"
 (`gh pr review`) posts a body only. Line comments go through the REST API, as one review carrying all of them — never
 as separate issue comments, and never one review per finding.
@@ -66,3 +70,5 @@ gh api graphql -f query='mutation { resolveReviewThread(input: {threadId: "<id>"
 
 Resolve only what you actually verified — your own new findings and anything the author has not answered stay open.
 Verify the states afterwards (the same query) instead of trusting the mutation output.
+`scripts/resolve-threads.sh <owner/repo> <n> <comment-id>...` does the lookup, the mutation and the state re-check in
+one run (exit code reflects the final states); `--list` prints every thread's state without touching anything.

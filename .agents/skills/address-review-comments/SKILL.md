@@ -1,6 +1,7 @@
 ---
 name: address-review-comments
 description: Addresses review comments on a pull request of this repository from the author's side — verify every finding, fix what is right, rebut what is not, answer every thread. Use whenever someone asks to address, handle, check or respond to review comments or findings, verify reviewer remarks, or reply to a review — whoever reviewed it, including the code-review-pr skill.
+compatibility: Requires the gh CLI (authenticated, REST + GraphQL).
 ---
 
 # Address review comments on a pull request

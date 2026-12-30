@@ -2,7 +2,9 @@
 
 Read this before posting any reply or resolving any thread. The mechanics here match what the `code-review-pr`
 skill's `references/publishing.md` does on the reviewer's side — this file is the author's half of the same
-protocol.
+protocol. `scripts/resolve-threads.sh <owner/repo> <n> <comment-id>...` runs the lookup, the mutation and the state
+re-check below in one command (exit code reflects the final states); `--list` prints every thread's state without
+touching anything. The calls below are what it does, and the manual path.
 
 ## Reply in each thread
 
