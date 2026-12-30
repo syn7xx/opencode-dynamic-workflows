@@ -44,8 +44,8 @@ interface ThreadNode {
 
 async function threadsState(): Promise<ThreadNode[]> {
   const query =
-    "query { repository(owner: $owner, name: $name) { pullRequest(number: $pr) { reviewThreads(first: 50) { " +
-    "nodes { id isResolved comments(first: 1) { nodes { databaseId } } } } } } }"
+    "query($owner: String!, $name: String!, $pr: Int!) { repository(owner: $owner, name: $name) { " +
+    "pullRequest(number: $pr) { reviewThreads(first: 50) { nodes { id isResolved comments(first: 1) { nodes { databaseId } } } } } } }"
   const res = await fetch(graphqlUrl, {
     method: "POST",
     headers: { ...headers, "content-type": "application/json" },
@@ -53,17 +53,21 @@ async function threadsState(): Promise<ThreadNode[]> {
   })
   if (!res.ok) throw new Error(`GraphQL ${res.status}: ${(await res.text()).slice(0, 200)}`)
   const json = await res.json()
+  // GitHub answers 200 with an errors array for API-level failures (e.g. a variable not being declared).
+  if (json.errors) throw new Error(json.errors[0].message)
   return json.data.repository.pullRequest.reviewThreads.nodes as ThreadNode[]
 }
 
 async function resolveThread(threadId: string): Promise<void> {
-  const query = "mutation { resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } } }"
+  const query = "mutation($thread: ID!) { resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } } }"
   const res = await fetch(graphqlUrl, {
     method: "POST",
     headers: { ...headers, "content-type": "application/json" },
     body: JSON.stringify({ query, variables: { thread: threadId } }),
   })
   if (!res.ok) throw new Error(`GraphQL ${res.status}: ${(await res.text()).slice(0, 200)}`)
+  const json = await res.json()
+  if (json.errors) throw new Error(json.errors[0].message)
 }
 
 function showStates(nodes: ThreadNode[]): void {
@@ -118,6 +122,6 @@ try {
   }
   process.exit(rc)
 } catch (error) {
-  console.error(`GitHub API unreachable: ${(error as Error).message}`)
+  console.error(`GitHub API error: ${(error as Error).message}`)
   process.exit(1)
 }

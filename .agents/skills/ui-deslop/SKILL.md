@@ -52,7 +52,7 @@ These override the checklist where they conflict.
   catalogs (gui-ps). For web, `bun run check` enforces full en/ru parity (`packages/web/test/i18n.test.ts`). For
   gui-ps it only checks the `settings.*` keys and the `action.parentSession` / `action.parentSessionHelp` pair in
   every catalog (`packages/plugin/test/gui/build.test.ts`) — any other key must be added to all 15 catalogs by hand.
-- **Web shortcuts match by `event.code`** — the owner types on a ЙЦУКЕН layout.
+- **Web shortcuts should match by `event.code`** (the owner types on a ЙЦУКЕН layout) — this is a target, not the current state: most handlers (`unit.tsx`, `components.tsx`, `interactions.tsx`) still match `event.key`; convert them when touching the file (`library.tsx` search is the converted example).
 
 ## Deliberately kept
 

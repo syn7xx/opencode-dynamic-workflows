@@ -1,7 +1,7 @@
 ---
 name: code-review-pr
 description: Reviews a pull request of this repository and posts short inline comments on the exact lines, each with evidence and a concrete fix. Use whenever someone asks to review, look over, check or sanity-check a pull request (by number or URL), find bugs in it before merge, or say whether it is safe to merge — even if the word "review" is not used.
-compatibility: "Works on Linux, macOS and Windows via bun (the repo's toolchain). No gh CLI or jq needed: the scripts call the GitHub REST/GraphQL API over fetch with GH_TOKEN or GITHUB_TOKEN (optional for public read-only use). Thread resolution is GraphQL-only — GitHub has no REST endpoint; without GraphQL access the script says so and leaves threads open."
+compatibility: "Works on Linux, macOS and Windows via bun (the repo's toolchain). The helper scripts need no gh CLI or jq — they call the GitHub REST/GraphQL API over fetch with GH_TOKEN or GITHUB_TOKEN (optional for public read-only use); thread resolution is GraphQL-only and without it the threads stay open. The collect/verify examples use gh or any REST client."
 ---
 
 # Code review for a pull request

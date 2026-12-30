@@ -58,6 +58,14 @@ function makeMock(opts: { failMutations?: boolean } = {}): Mock {
       const segments = url.pathname.split("/").filter(Boolean)
       if (url.pathname === "/graphql") {
         const body = (await req.json()) as { query: string; variables: Record<string, string | number> }
+        // GitHub answers 200 with an errors array when variables are used but not declared — mirror that,
+        // so a script that drops its variable declarations goes red here instead of shipping.
+        const declared = body.query.includes("resolveReviewThread")
+          ? body.query.includes("mutation($thread:")
+          : body.query.includes("query($owner:")
+        if (!declared) {
+          return Response.json({ errors: [{ code: "variableNotDefined", message: "variable used but not declared" }] })
+        }
         if (body.query.includes("resolveReviewThread")) {
           if (opts.failMutations) return new Response("simulated mutation failure", { status: 500 })
           const tid = String(body.variables.thread)
@@ -138,6 +146,22 @@ function withPayload(body: unknown): { file: string; cleanup: () => void } {
 
 test("the twin copies of resolve-threads.ts stay byte-identical", async () => {
   expect(readFileSync(RESOLVER, "utf8")).toBe(readFileSync(RESOLVER_TWIN, "utf8"))
+})
+
+test("the mock mirrors GitHub's variableNotDefined for anonymous GraphQL documents", async () => {
+  const mock = makeMock()
+  try {
+    const res = await fetch(`${mock.url}/graphql`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ query: "query { repository { pullRequest { id } } }" }),
+    })
+    expect(res.status).toBe(200)
+    const json = (await res.json()) as { errors: { code: string }[] }
+    expect(json.errors[0]?.code).toBe("variableNotDefined")
+  } finally {
+    mock.stop()
+  }
 })
 
 describe("resolve-threads.ts", () => {

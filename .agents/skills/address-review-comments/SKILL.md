@@ -1,7 +1,7 @@
 ---
 name: address-review-comments
 description: Addresses review comments on a pull request of this repository from the author's side — verify every finding, fix what is right, rebut what is not, answer every thread. Use whenever someone asks to address, handle, check or respond to review comments or findings, verify reviewer remarks, or reply to a review — whoever reviewed it, including the code-review-pr skill.
-compatibility: "Works on Linux, macOS and Windows via bun (the repo's toolchain). No gh CLI needed: scripts/resolve-threads.ts calls the GitHub API over fetch with GH_TOKEN or GITHUB_TOKEN (optional for public read-only). Thread resolution is GraphQL-only; without GraphQL access it leaves threads open and says so."
+compatibility: "Works on Linux, macOS and Windows via bun (the repo's toolchain). The helper script needs no gh CLI — it calls the GitHub API over fetch with GH_TOKEN or GITHUB_TOKEN (optional for public read-only); thread resolution is GraphQL-only and without it the threads stay open. The collect/reply steps use gh or any REST client."
 ---
 
 # Address review comments on a pull request
