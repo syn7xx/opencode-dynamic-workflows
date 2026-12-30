@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.10.0...v0.11.0) (2026-12-30)
+
+
+### Features
+
+* **gui:** add a settings page for the Workflows plugin ([#64](https://github.com/syn7xx/opencode-dynamic-workflows/issues/64)) ([2733623](https://github.com/syn7xx/opencode-dynamic-workflows/commit/2733623de6bd183ec66b638c6270c04b839c2043))
+
 ## [0.10.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.9.2...v0.10.0) (2026-12-28)
 
 
