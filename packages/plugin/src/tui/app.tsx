@@ -481,8 +481,9 @@ export function setupWorkflowsTui(context: Context): () => void {
     // A dialog, not a router page: the chat behind it stays in place, and closing it needs no route bookkeeping —
     // Esc closes the dialog and the person is exactly where they were.
     // Refresh a clean page (another surface may have written the file since); a page with unsaved edits keeps its
-    // draft, so closing the dialog and reopening it does not silently throw the draft away.
-    if (!settings.loading && !settings.canDiscard) void settings.load()
+    // draft, so closing the dialog and reopening it does not silently throw the draft away. The predicate is the pure
+    // dirty signal, not `canDiscard` (which folds `!loading` in and would read as "clean" mid-refresh).
+    if (!settings.loading && !settings.dirty) void settings.load()
     // The dialog's overlay closes on mouse-up anywhere outside the dialog box: opening it from a mouse-down handler
     // would make the same click's release land on the fresh overlay and shut it at once. Callers open on mouse-up.
     context.ui.dialog.show(

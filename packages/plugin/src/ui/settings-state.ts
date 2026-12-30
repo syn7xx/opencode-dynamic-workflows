@@ -323,8 +323,14 @@ export class SettingsState {
   /** A host hook after Discard (the desktop page restores its provider editors). */
   protected afterDiscard(): void {}
 
+  /** Whether the draft differs from what the file holds — a pure dirty signal, with no "is a read in flight" in it,
+   * so a caller that must preserve unsaved work can ask without a load skewing the answer. */
+  get dirty(): boolean {
+    return this.draft !== null && this.draft.dirty(this.targetHasEntry())
+  }
+
   get canDiscard(): boolean {
-    return this.draft !== null && !this.loading && this.draft.dirty(this.targetHasEntry())
+    return this.dirty && !this.loading
   }
 
   get canSave(): boolean {
