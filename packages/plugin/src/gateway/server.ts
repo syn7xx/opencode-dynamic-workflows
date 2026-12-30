@@ -45,6 +45,8 @@ export interface GatewayHandle {
   attached(location: string): boolean
   createPairingCode(): { code: string; expiresAt: number; url: string }
   tokens: TokenStore
+  /** The config signature this listener was built from — `ensureGateway` restarts the server when it changes. */
+  signature?: string
   stop(): Promise<void>
 }
 
@@ -654,19 +656,49 @@ export async function startGateway(config: GatewayConfig, options: GatewayOption
   return gateway
 }
 
-/** The process-wide Gateway: started once, shared by every location instance. */
+/** The config axes a live listener is built from: Bun's `serve` takes host and port at bind time, and the
+ * Host/Origin allow-lists and the auth mode are closed over when the routes are created. */
+function gatewaySignature(config: GatewayConfig): string {
+  return JSON.stringify([config.bind, config.port, config.auth, config.web, [...config.allowedOrigins].toSorted()])
+}
+
+/**
+ * The process-wide Gateway: started once, shared by every location instance — and reconciled with the config on every
+ * call, because a saved `gateway.*` option must take effect without restarting OpenCode. A location reload re-runs the
+ * plugin setup in the SAME process, so the singleton would otherwise keep serving the old port and allow-lists forever.
+ *
+ * The token store is file-backed and survives the restart, so paired clients keep working. A failed restart never
+ * leaves the process without a Gateway: the old handle is stopped first, and if the new bind fails the error reaches
+ * the caller, which logs it.
+ */
 export async function ensureGateway(config: GatewayConfig, options: GatewayOptions = {}): Promise<GatewayHandle> {
   const singletons = engineGlobal().singletons
+  const signature = gatewaySignature(config)
   const existing = singletons.get(GATEWAY_KEY) as GatewayHandle | undefined
-  if (existing) return existing
+  if (existing && existing.signature === signature) return existing
+  if (existing) {
+    // A different config: stop the old listener first, or the same port would refuse the new bind.
+    singletons.delete(GATEWAY_KEY)
+    await existing.stop().catch(() => {})
+  }
   let starting = singletons.get(GATEWAY_PROMISE_KEY) as Promise<GatewayHandle> | undefined
   if (!starting) {
     starting = startGateway(config, options).then((handle) => {
+      handle.signature = signature
       singletons.set(GATEWAY_KEY, handle)
       return handle
     })
     singletons.set(GATEWAY_PROMISE_KEY, starting)
-    starting.catch(() => singletons.delete(GATEWAY_PROMISE_KEY))
+    starting.then(() => singletons.delete(GATEWAY_PROMISE_KEY)).catch(() => singletons.delete(GATEWAY_PROMISE_KEY))
   }
   return starting
+}
+
+/** Stop the process-wide Gateway, if one is running: a location that turns `gateway.enabled` off takes the listener
+ * down instead of leaving it orphaned on the old port. */
+export async function stopGateway(): Promise<void> {
+  const singletons = engineGlobal().singletons
+  const existing = singletons.get(GATEWAY_KEY) as GatewayHandle | undefined
+  singletons.delete(GATEWAY_KEY)
+  if (existing) await existing.stop().catch(() => {})
 }
