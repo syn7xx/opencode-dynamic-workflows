@@ -63,6 +63,11 @@ const GATEWAY_KEY = "gateway"
  * must not be handed a listener built from the first one's. */
 const GATEWAY_PROMISE_KEY = "gateway:starting"
 
+interface PendingStart {
+  signature: string
+  promise: Promise<GatewayHandle>
+}
+
 const STATUS: Record<ProtocolErrorCode, number> = {
   not_found: 404,
   conflict: 409,
@@ -689,17 +694,26 @@ export async function ensureGateway(config: GatewayConfig, options: GatewayOptio
     singletons.delete(GATEWAY_KEY)
     await existing.stop().catch(() => {})
   }
-  let starting = singletons.get(GATEWAY_PROMISE_KEY) as Promise<GatewayHandle> | undefined
-  if (!starting) {
-    starting = startGateway(config, options).then((handle) => {
-      handle.signature = signature
-      singletons.set(GATEWAY_KEY, handle)
-      return handle
-    })
-    singletons.set(GATEWAY_PROMISE_KEY, starting)
-    starting.then(() => singletons.delete(GATEWAY_PROMISE_KEY)).catch(() => singletons.delete(GATEWAY_PROMISE_KEY))
+  const pending = singletons.get(GATEWAY_PROMISE_KEY) as PendingStart | undefined
+  if (pending && pending.signature === signature) return pending.promise
+  // A start for a different config is still in flight: let it settle, then reconcile its result against this config
+  // — otherwise the second caller would silently be handed the first one's listener.
+  if (pending) await pending.promise.catch(() => {})
+  const started = singletons.get(GATEWAY_KEY) as GatewayHandle | undefined
+  if (started && started.signature === signature) return started
+  if (started) {
+    singletons.delete(GATEWAY_KEY)
+    await started.stop().catch(() => {})
   }
-  return starting
+  const promise = startGateway(config, options).then((handle) => {
+    handle.signature = signature
+    singletons.set(GATEWAY_KEY, handle)
+    return handle
+  })
+  const pendingStart: PendingStart = { signature, promise }
+  singletons.set(GATEWAY_PROMISE_KEY, pendingStart)
+  promise.then(() => singletons.delete(GATEWAY_PROMISE_KEY)).catch(() => singletons.delete(GATEWAY_PROMISE_KEY))
+  return promise
 }
 
 /**

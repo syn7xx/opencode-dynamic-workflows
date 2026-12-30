@@ -128,7 +128,7 @@ export default {
   "settings.saved": "옵션을 저장했습니다.",
   "settings.saveFailed": "저장되지 않았습니다: {{error}}",
   "settings.saveBlocked": "저장이 차단되었습니다: {{keys}}.",
-  "settings.savedCancelled": "Pending approvals and questions were cancelled by the reload.",
+  "settings.savedCancelled": "다시 로드하는 동안 대기 중인 승인과 질문이 취소되었습니다.",
   "settings.restartToast": "Gateway 옵션은 OpenCode 재시작 후 적용됩니다.",
   "settings.approvalReset": "다음 인라인 워크플로는 다시 묻습니다.",
   "settings.returned": "전역 옵션으로 돌아갔습니다.",

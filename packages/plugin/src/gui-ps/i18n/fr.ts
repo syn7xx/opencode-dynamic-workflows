@@ -133,7 +133,7 @@ export default {
   "settings.saved": "Options enregistrées.",
   "settings.saveFailed": "Non enregistré : {{error}}",
   "settings.saveBlocked": "Enregistrement bloqué : {{keys}}.",
-  "settings.savedCancelled": "Pending approvals and questions were cancelled by the reload.",
+  "settings.savedCancelled": "Les approbations et questions en attente ont été annulées par le rechargement.",
   "settings.restartToast": "Les options du Gateway s'appliquent après un redémarrage d'OpenCode.",
   "settings.approvalReset": "Le prochain Workflow inline redemandera.",
   "settings.returned": "Retour aux options globales.",
