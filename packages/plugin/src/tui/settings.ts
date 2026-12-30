@@ -333,7 +333,12 @@ export type PageMode =
 export function noticeText(notice: SettingsNotice): string {
   switch (notice.kind) {
     case "saved":
-      return notice.restart ? "Options saved. Gateway options apply after OpenCode restarts." : "Options saved."
+      // A save reloads every location, and that reload cancels pending permissions and forms: say so instead of
+      // reporting a clean save over someone's unanswered approval.
+      if (notice.restart) return "Options saved. Gateway options apply after OpenCode restarts."
+      return notice.cancelled
+        ? "Options saved. Pending approvals and questions were cancelled by the reload."
+        : "Options saved."
     case "saveFailed":
       return `Not saved: ${notice.error}`
     case "approvalReset":

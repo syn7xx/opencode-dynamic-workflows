@@ -131,6 +131,7 @@ export default {
   "settings.saved": "Opcje zapisane.",
   "settings.saveFailed": "Nie zapisano: {{error}}",
   "settings.saveBlocked": "Zapisywanie jest zablokowane: {{keys}}.",
+  "settings.savedCancelled": "Pending approvals and questions were cancelled by the reload.",
   "settings.restartToast": "Opcje Gateway zadziałają po restarcie OpenCode.",
   "settings.approvalReset": "Następny wbudowany workflow znów zapyta.",
   "settings.returned": "Wrócono do opcji globalnych.",

@@ -225,7 +225,7 @@ with the rest of the file left as is. <kbd>↵</kbd> flips a switch, cycles a pi
 <kbd>←</kbd>/<kbd>→</kbd> change a picker, <kbd>s</kbd> saves, <kbd>u</kbd> discards, and <kbd>d</kbd> removes a
 provider limit. An empty field resets the option to its default; invalid values keep Save off and are named above the
 list. A save reloads the locations, so the new options — the Gateway's port included — take effect without restarting
-OpenCode.
+OpenCode; that reload also cancels pending permissions and questions in every loaded location, and the toast says so.
 
 ### In the browser
 

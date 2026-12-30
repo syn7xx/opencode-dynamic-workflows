@@ -133,6 +133,7 @@ export default {
   "settings.saved": "Opties opgeslagen.",
   "settings.saveFailed": "Niet opgeslagen: {{error}}",
   "settings.saveBlocked": "Opslaan is geblokkeerd: {{keys}}.",
+  "settings.savedCancelled": "Pending approvals and questions were cancelled by the reload.",
   "settings.restartToast": "Gateway-opties gelden na het herstarten van OpenCode.",
   "settings.approvalReset": "De volgende inline Workflow vraagt weer.",
   "settings.returned": "Terug naar de globale opties.",

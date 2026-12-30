@@ -43,6 +43,9 @@ export interface GatewayHandle {
   register(location: string, service: WorkflowService): () => void
   /** Is a web client subscribed to this location's events right now? */
   attached(location: string): boolean
+  /** How many locations this listener is serving. A location turning `gateway.enabled` off must not take it down
+   * while any other location still relies on it. */
+  locations(): number
   createPairingCode(): { code: string; expiresAt: number; url: string }
   tokens: TokenStore
   /** The config signature this listener was built from — `ensureGateway` restarts the server when it changes. */
@@ -56,6 +59,8 @@ export interface GatewayOptions {
 }
 
 const GATEWAY_KEY = "gateway"
+/** The in-flight start, kept with the config signature it was started for: a second caller with a different config
+ * must not be handed a listener built from the first one's. */
 const GATEWAY_PROMISE_KEY = "gateway:starting"
 
 const STATUS: Record<ProtocolErrorCode, number> = {
@@ -646,6 +651,9 @@ export async function startGateway(config: GatewayConfig, options: GatewayOption
     attached(location) {
       return (subscribers.get(location) ?? 0) > 0
     },
+    locations() {
+      return services.size
+    },
     createPairingCode() {
       return { ...tokens.createPairingCode(), url: baseUrl }
     },
@@ -694,11 +702,19 @@ export async function ensureGateway(config: GatewayConfig, options: GatewayOptio
   return starting
 }
 
-/** Stop the process-wide Gateway, if one is running: a location that turns `gateway.enabled` off takes the listener
- * down instead of leaving it orphaned on the old port. */
+/**
+ * Take the process-wide Gateway down when a location turns `gateway.enabled` off — but only if no other location is
+ * still being served: the listener is shared (`register(location, service)`), and one project's `gateway.enabled:
+ * false` must not stop the HTTP surface another project is using. The last location to leave takes it down; a
+ * location that never had it simply does nothing.
+ */
 export async function stopGateway(): Promise<void> {
   const singletons = engineGlobal().singletons
   const existing = singletons.get(GATEWAY_KEY) as GatewayHandle | undefined
+  if (!existing) return
+  // Locations still registered belong to other plugin instances (this one has not registered yet — the stop runs
+  // before `register` in the setup). One left means only the caller is not accounted for.
+  if (existing.locations() > 0) return
   singletons.delete(GATEWAY_KEY)
-  if (existing) await existing.stop().catch(() => {})
+  await existing.stop().catch(() => {})
 }

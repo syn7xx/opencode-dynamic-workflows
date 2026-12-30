@@ -185,7 +185,16 @@ export class SettingsController extends SettingsState {
     const ctx = this.page.ctx
     switch (notice.kind) {
       case "saved":
-        toast(ctx, t(ctx, "settings.saved"), notice.restart ? t(ctx, "settings.restartToast") : undefined, "success")
+        toast(
+          ctx,
+          t(ctx, "settings.saved"),
+          notice.restart
+            ? t(ctx, "settings.restartToast")
+            : notice.cancelled
+              ? t(ctx, "settings.savedCancelled")
+              : undefined,
+          "success",
+        )
         return
       case "saveFailed":
         toast(ctx, t(ctx, "settings.saveFailed", { error: notice.error }), undefined, "error")

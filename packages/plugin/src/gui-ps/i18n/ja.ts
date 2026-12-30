@@ -133,6 +133,7 @@ export default {
   "settings.saved": "オプションを保存しました。",
   "settings.saveFailed": "保存できませんでした: {{error}}",
   "settings.saveBlocked": "保存がブロックされています: {{keys}}。",
+  "settings.savedCancelled": "Pending approvals and questions were cancelled by the reload.",
   "settings.restartToast": "Gateway のオプションは OpenCode の再起動後に適用されます。",
   "settings.approvalReset": "次のインライン Workflow は再度尋ねます。",
   "settings.returned": "グローバルのオプションに戻しました。",

@@ -448,13 +448,14 @@ describe("SettingsPage", () => {
     await h.page.load()
     h.page.setText("gateway.port", "4400")
     await h.page.save()
-    expect(h.toasts.at(-1)?.message).toBe("Options saved.")
+    // The reload that applies the save also cancels pending permissions and forms in every location — the toast says so.
+    expect(h.toasts.at(-1)?.message).toContain("Options saved.")
+    expect(h.toasts.at(-1)?.message).toContain("cancelled")
   })
 
   test("a save nobody reloads (a surface without the client) still says the restart is needed", async () => {
     // No `reloadLocations`: the desktop page cannot ask the host to rebuild, so the gateway option waits for a restart.
     const h = harness()
-    h.page.setText = h.page.setText.bind(h.page)
     await h.page.load()
     h.page.setText("gateway.port", "4400")
     const deps = (h.page as unknown as { tui: { reloadLocations?: () => Promise<void> } }).tui

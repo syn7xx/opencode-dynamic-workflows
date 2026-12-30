@@ -126,6 +126,7 @@ export default {
   "settings.saved": "Options saved.",
   "settings.saveFailed": "Not saved: {{error}}",
   "settings.saveBlocked": "Saving is blocked: {{keys}}.",
+  "settings.savedCancelled": "Pending approvals and questions were cancelled by the reload.",
   "settings.restartToast": "Gateway options apply after OpenCode restarts.",
   "settings.approvalReset": "The next inline Workflow asks again.",
   "settings.returned": "Returned to the global options.",

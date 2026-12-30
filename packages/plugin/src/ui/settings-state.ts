@@ -37,7 +37,7 @@ export interface ProviderRef {
 }
 
 export type SettingsNotice =
-  | { readonly kind: "saved"; readonly restart: boolean }
+  | { readonly kind: "saved"; readonly restart: boolean; readonly cancelled: boolean }
   | { readonly kind: "saveFailed"; readonly error: string }
   | { readonly kind: "approvalReset" }
   | { readonly kind: "resetFailed"; readonly error: string }
@@ -437,7 +437,7 @@ export class SettingsState {
         reloaded = false
       }
     }
-    this.deps.notify({ kind: "saved", restart: restart && !reloaded })
+    this.deps.notify({ kind: "saved", restart: restart && !reloaded, cancelled: reloaded })
     // The host may take over here: the TUI closes the dialog, because the config change swaps the plugin generation
     // and disposes this page's keymap layers while the dialog stays mounted — it would draw but ignore keys. The
     // re-read below still runs, so this instance is not left holding a stale `saved` snapshot.
