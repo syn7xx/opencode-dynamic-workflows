@@ -91,10 +91,15 @@ function fakeServer(directory: string, runs: ReturnType<typeof run>[]) {
   return { server, calls }
 }
 
-/** A started controller over `fakeServer`, with the VM's `task` library stubbed. */
+/** A started controller over `fakeServer`, with the VM's `task` library stubbed. The stub is shared across test
+ * files via `globalThis`. `delay(seconds, callback)` fires the callback on a macrotask: awaited sleeps resolve,
+ * and the controller's self-rescheduling beat/move loops keep running without starving the event loop. */
 async function startedController(runs: ReturnType<typeof run>[]) {
   ;(globalThis as unknown as Record<string, unknown>).task ??= {
-    delay: () => 0,
+    delay: (_seconds: number, callback: () => void) => {
+      setTimeout(callback, 0)
+      return 0
+    },
     signal: { addEventListener: () => {} },
   }
   const { server, calls } = fakeServer(RUN_LOCATION, runs)

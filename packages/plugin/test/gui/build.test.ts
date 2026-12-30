@@ -51,19 +51,26 @@ test.skipIf(!existsSync(initPath))("the built GUI plugin folder is a valid plugi
   expect(code).toMatch(/opened:\s*\(sessionId\)[\s\S]{0,160}?PanelState\(/)
   expect(code).toMatch(/AddPanel\(\{[\s\S]{0,900}?label:\s*\(\)\s*=>/)
 
-  // 6. The answer field must not sync its text from panel state on render: the host editor owns the text, and a
-  //    second copy rewrote the field on every redraw, erasing what the person typed (the port dropped the old
-  //    renderer's `onInput`, so the state copy was never updated). `SetText` may appear ONLY in `answerField.clear`.
-  //    The field also carries a stable `key`: the panel redraws on the elapsed-time tick and on every run event, and
-  //    without one the host cannot match the field across frames, taking focus and caret with it.
+  // 6. No editor may sync its text from state on render: the host editor owns the text, and a second copy rewrote
+  //    the field on every redraw, erasing what the person typed (the port dropped the old renderer's `onInput`, so
+  //    the state copy was never updated). `SetText` appears in `answerField.clear` with `""`, and exactly once more
+  //    — the settings page seeding its fields with the saved value (argument is the local `text`), from
+  //    load/discard/save handlers, never from a render. The answer field also carries a stable `key`: the panel
+  //    redraws on the elapsed-time tick and on every run event, and without one the host cannot match the field
+  //    across frames, taking focus and caret with it.
   expect(code).not.toMatch(/typingText/)
   {
-    const calls = [...code.matchAll(/editor\.SetText\(([^)]*)\)/g)]
-    for (const call of calls) expect(call[1]).toBe('""')
+    const calls = [...code.matchAll(/\.SetText\(([^)]*)\)/g)]
+    for (const call of calls) expect(call[1] === '""' || call[1] === "text").toBe(true)
   }
   expect(code).toMatch(/key:\s*"answer",\s*\n\s*editor:/)
 
-  // 7. Every locale catalog is a flat string map, with English present as the fallback.
+  // 7. The desktop Settings › Workflows page is registered (a page of its own, with search entries) and the
+  //    command opens it by the same id.
+  expect(code).toMatch(/AddSettingsPage\(\{[\s\S]{0,400}?id:\s*"settings"/)
+  expect(code).toMatch(/OpenSettings\("settings"\)/)
+
+  // 8. Every locale catalog is a flat string map, with English present as the fallback.
   const locales = path.join(guiDir, "locales")
   const en = JSON.parse(readFileSync(path.join(locales, "en.json"), "utf8")) as Record<string, string>
   expect(typeof en["panel.title"]).toBe("string")
@@ -71,6 +78,10 @@ test.skipIf(!existsSync(initPath))("the built GUI plugin folder is a valid plugi
   // The "session this Run was started from" button ships its label and its tooltip in every catalog.
   expect(typeof en["action.parentSession"]).toBe("string")
   expect(typeof en["action.parentSessionHelp"]).toBe("string")
+  // The settings page's keys: en is the source, and every catalog must carry each of them — a missing key
+  // falls back to English, which is a translation defect, not a crash.
+  const settingsKeys = Object.keys(en).filter((key) => key.startsWith("settings."))
+  expect(settingsKeys.length).toBeGreaterThan(0)
   for (const name of readdirSync(locales)) {
     if (!name.endsWith(".json")) continue
     const messages = JSON.parse(readFileSync(path.join(locales, name), "utf8")) as Record<string, unknown>
@@ -79,5 +90,6 @@ test.skipIf(!existsSync(initPath))("the built GUI plugin folder is a valid plugi
     // Key parity: a catalog missing a key falls back to English, which is a translation defect, not a crash.
     expect(typeof messages["action.parentSession"]).toBe("string")
     expect(typeof messages["action.parentSessionHelp"]).toBe("string")
+    for (const key of settingsKeys) expect(typeof messages[key]).toBe("string")
   }
 })

@@ -43,6 +43,7 @@ import {
   TranscriptRef,
   UnitRef,
 } from "../protocol"
+import { SaveSettingsInput, SettingsOutput } from "../protocol/settings"
 
 const errors = { workflow: ProtocolError }
 const Empty = z.object({}).loose()
@@ -81,6 +82,12 @@ export const WorkflowRpc = Rpc.define({
       output: z.object({ code: z.string(), expiresAt: z.number(), url: z.string() }),
       errors,
     },
+    /** RPC-only (no Gateway route): the desktop settings page — options, defaults, config file paths. */
+    settings: { input: Empty, output: SettingsOutput, errors },
+    /** RPC-only (no Gateway route): patch or remove the plugin's options entry in an `opencode.json(c)`. */
+    saveSettings: { input: SaveSettingsInput, output: OkOutput, errors },
+    /** RPC-only (no Gateway route): forget "always allow inline Workflows for this project". */
+    resetInlineApproval: { input: Empty, output: OkOutput, errors },
   },
   events: {
     /** Every protocol event of every location this plugin serves; filter by `data.location`. */

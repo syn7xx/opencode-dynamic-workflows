@@ -19,6 +19,7 @@ export default {
   "command.answer": "Воркфлоу: відповісти на питання, що очікує",
   "command.cleanup": "Воркфлоу: видалити сесії юнітів завершених запусків",
   "command.pair": "Воркфлоу: підключити браузер (вебзастосунок)",
+  "command.openSettings": "Воркфлоу: відкрити налаштування",
 
   "action.refresh": "Оновити",
   "action.openBrowser": "Відкрити в браузері",
@@ -27,6 +28,7 @@ export default {
   "action.stop": "Зупинити",
   "action.resume": "Відновити",
   "action.save": "Зберегти",
+  "action.discard": "Скасувати правки",
   "action.deleteUnits": "Видалити сесії юнітів",
   "action.stopUnit": "Зупинити юніт",
   "action.restartUnit": "Перезапустити юніт",
@@ -113,4 +115,105 @@ export default {
   "pair.title": "Підключення браузера",
   "pair.body":
     "Відкрийте {{url}} на іншому пристрої та введіть код:\n\n    {{code}}\n\nОдноразовий; спливає о {{time}}.",
+
+  // Settings › Workflows (uk)
+  "settings.description": "Статус і опції плагіна Воркфлоу.",
+  "settings.scope.global": "Глобально",
+  "settings.scope.project": "Цей проєкт",
+  "settings.scope.projectDisabled":
+    "Налаштування проєкту недоступні: проєктні конфіги вимкнено (OPENCODE_DISABLE_PROJECT_CONFIG).",
+  "settings.scope.noDirectory": "Налаштування «Цей проєкт» з'являться, щойно буде відкрито сесію в якомусь проєкті.",
+  "settings.savedIn": "Збережено в {{file}}",
+  "settings.willCreate": "Буде створено: {{file}}",
+  "settings.outsideEditable": "Опції задані в {{file}}, який тут не редагується — виправте файл вручну.",
+  "settings.envContent": "Опції задані через OPENCODE_CONFIG_CONTENT і тут не редагуються.",
+  "settings.globalOverridden":
+    "У цьому проєкті діють налаштування проєкту ({{file}}); глобальні тут до нього не застосовуються.",
+  "settings.projectShared": "Файл проєкту спільний: якщо він потрапить у git, налаштування отримає вся команда.",
+  "settings.saved": "Опції збережено.",
+  "settings.saveFailed": "Не збережено: {{error}}",
+  "settings.saveBlocked": "Збереження заблоковано: {{keys}}.",
+  "settings.restartToast": "Опції Gateway застосуються після перезапуску OpenCode.",
+  "settings.approvalReset": "Наступний вбудований воркфлоу знову запитає.",
+  "settings.returned": "Повернено глобальні опції.",
+  "settings.removeFailed": "Не видалено: {{error}}",
+  "settings.confirmReturnTitle": "Повернутися до глобальних опцій?",
+  "settings.confirmReturnBody":
+    "Запис плагіна буде видалено з {{file}}. Без глобального запису плагін у цьому проєкті вимкнений.",
+  "settings.confirmReturn": "Видалити",
+  "settings.runs": "Запуски",
+  "settings.inline.title": "Вбудовані воркфлоу",
+  "settings.inline.help": "Воркфлоу, написані моделлю: щоразу питати, дозволяти чи забороняти.",
+  "settings.inline.ask": "Питати",
+  "settings.inline.allow": "Дозволяти",
+  "settings.inline.deny": "Забороняти",
+  "settings.inlineCapabilities.title": "Можливості вбудованих запусків",
+  "settings.inlineCapabilities.help":
+    "Дати вбудованим запускам ctx.$, ctx.file і ctx.fetch. Довговічні запуски мають їх завжди.",
+  "settings.notify.title": "Сповіщення",
+  "settings.notify.help": "Коли фоновий запуск завершиться, надіслати сповіщення в його сесію.",
+  "settings.retention.title": "Після успіху",
+  "settings.retention.help":
+    "delete-on-success позначає успішні запуски для очищення; /workflows cleanup потім видаляє їх сесії юнітів.",
+  "settings.retention.keep": "Залишати сесії юнітів",
+  "settings.retention.delete": "Позначати для очищення",
+  "settings.inlineApproval.title": "Вбудовані: завжди для цього проєкту",
+  "settings.inlineApproval.help": "Вбудовані воркфлоу були дозволені цьому проєкту без питання.",
+  "settings.inlineApproval.reset": "Скинути",
+  "settings.limits": "Ліміти",
+  "settings.maxConcurrentUnits.title": "Юнітів одночасно",
+  "settings.maxConcurrentUnits.help":
+    "Юнітів у польоті на запуск. meta.concurrency воркфлоу може зменшити, але не збільшити. Порожньо — діє значення за замовчуванням. За замовчуванням: {{count}}.",
+  "settings.maxConcurrentRuns.title": "Запусків паралельно",
+  "settings.maxConcurrentRuns.help":
+    "Запусків виконується одночасно в процесі OpenCode; інші чекають у черзі. Порожньо — діє значення за замовчуванням. За замовчуванням: {{count}}.",
+  "settings.limits.maxUnits.title": "Юнітів на запуск",
+  "settings.limits.maxUnits.help":
+    "Жорсткий ліміт юнітів на запуск. Порожньо — діє значення за замовчуванням. За замовчуванням: {{count}}.",
+  "settings.limits.maxItemsPerCall.title": "Елементів на виклик",
+  "settings.limits.maxItemsPerCall.help":
+    "Жорсткий ліміт елементів на виклик parallel/pipeline. Порожньо — діє значення за замовчуванням. За замовчуванням: {{count}}.",
+  "settings.limits.maxUnitSteps.title": "Кроків на юніт",
+  "settings.limits.maxUnitSteps.help":
+    "Жорсткий ліміт запитів до моделі на юніт. Порожньо — діє значення за замовчуванням. За замовчуванням: {{count}}.",
+  "settings.providers": "Ліміти для провайдерів",
+  "settings.providers.none": "Ліміти провайдерів не задані.",
+  "settings.providers.pick": "Виберіть провайдера",
+  "settings.providers.limitHelp": "Для підписки з лімітом запитів; застосовується без перезапуску.",
+  "settings.providers.add": "Додати",
+  "settings.providers.remove": "Прибрати ліміт",
+  "settings.gateway": "Gateway (ці опції застосовуються після перезапуску OpenCode)",
+  "settings.gateway.status.title": "Статус Gateway",
+  "settings.gateway.status.help": "Адреса, за якою Gateway працює зараз.",
+  "settings.gateway.status.off": "Вимкнений — TUI і цей застосунок використовують RPC плагіна.",
+  "settings.gateway.status.on": "Увімкнено — вебпанель на {{url}}.",
+  "settings.gateway.enabled.title": "Запуск Gateway",
+  "settings.gateway.enabled.help":
+    "Вбудований HTTP- і SSE-сервер плагіна (вебпанель Workflows і зовнішні клієнти). TUI і цей застосунок працюють без нього.",
+  "settings.gateway.bind.title": "Адреса прив'язки",
+  "settings.gateway.bind.help": "Лише цей комп'ютер (127.0.0.1), локальна мережа (0.0.0.0), Tailscale або IP-адреса.",
+  "settings.gateway.bind.loopback": "Цей комп'ютер",
+  "settings.gateway.bind.lan": "Локальна мережа",
+  "settings.gateway.bind.tailscale": "Tailscale",
+  "settings.gateway.bind.ip": "IP-адреса",
+  "settings.gateway.bind.netWarning":
+    "Сервер доступний з мережі: пристрої з токеном і дозволені джерела можуть читати запуски.",
+  "settings.gateway.port.title": "Порт",
+  "settings.gateway.port.help":
+    "Якщо порт зайнятий, береться наступний вільний. Порожньо — діє значення за замовчуванням. За замовчуванням: {{count}}.",
+  "settings.gateway.auth.title": "Автентифікація",
+  "settings.gateway.auth.help":
+    "Керувальні дії потребують токен; варіант none прибирає автентифікацію для loopback-клієнтів лише за loopback-прив'язки.",
+  "settings.gateway.auth.token": "Токен",
+  "settings.gateway.auth.none": "Без автентифікації",
+  "settings.gateway.auth.noneNote":
+    "«Без автентифікації» діє лише на прив'язці до цього комп'ютера — тут вона не застосовується.",
+  "settings.gateway.allowedOrigins.title": "Дозволені джерела",
+  "settings.gateway.allowedOrigins.help":
+    "Джерела браузера, крім цього, яким можна звертатися до API Gateway: для них увімкнуто CORS і дозволено запити на зміну. Порожньо — тільки власна сторінка Gateway (наприклад, http://127.0.0.1:4320). По одному в рядку, наприклад https://example.com.",
+  "settings.gateway.allowedOrigins.placeholder": "https://example.com",
+  "settings.gateway.web.title": "Вебзастосунок",
+  "settings.gateway.web.help":
+    "Увімкнено — вебпанель віддається браузерам і є кнопка для її відкриття. Вимкнений — панель недоступна, але API та SSE продовжують працювати.",
+  "settings.returnToGlobal": "Повернутися до глобальних опцій",
 } as const

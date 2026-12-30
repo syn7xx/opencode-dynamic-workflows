@@ -19,6 +19,7 @@ export default {
   "command.answer": "Воркфлоу: ответить на ожидающий вопрос",
   "command.cleanup": "Воркфлоу: удалить сессии юнитов завершённых запусков",
   "command.pair": "Воркфлоу: подключить браузер (веб-приложение)",
+  "command.openSettings": "Воркфлоу: открыть настройки",
 
   "action.refresh": "Обновить",
   "action.openBrowser": "Открыть в браузере",
@@ -27,6 +28,7 @@ export default {
   "action.stop": "Остановить",
   "action.resume": "Возобновить",
   "action.save": "Сохранить",
+  "action.discard": "Отменить правки",
   "action.deleteUnits": "Удалить сессии юнитов",
   "action.stopUnit": "Остановить юнит",
   "action.restartUnit": "Перезапустить юнит",
@@ -113,4 +115,109 @@ export default {
   "pair.title": "Подключение браузера",
   "pair.body":
     "Откройте {{url}} на другом устройстве и введите код:\n\n    {{code}}\n\nОдноразовый; истекает в {{time}}.",
+
+  // Настройки › Воркфлоу (страница настроек в desktop)
+  "settings.description": "Статус и опции плагина Воркфлоу.",
+  "settings.scope.global": "Глобально",
+  "settings.scope.project": "Этот проект",
+  "settings.scope.projectDisabled":
+    "Настройки проекта недоступны: проектные конфиги отключены (OPENCODE_DISABLE_PROJECT_CONFIG).",
+  "settings.scope.noDirectory": "Настройки «Этот проект» появятся, когда откроется сессия в каком-нибудь проекте.",
+  "settings.savedIn": "Сохранено в {{file}}",
+  "settings.willCreate": "Будет создан: {{file}}",
+  "settings.outsideEditable": "Опции заданы в {{file}}, который здесь не редактируется — поправьте файл вручную.",
+  "settings.envContent": "Опции заданы через OPENCODE_CONFIG_CONTENT и здесь не редактируются.",
+  "settings.globalOverridden":
+    "В этом проекте действуют настройки проекта ({{file}}); глобальные здесь к нему не применяются.",
+  "settings.projectShared": "Файл проекта общий: если он попадёт в git, настройки получит вся команда.",
+  "settings.saved": "Опции сохранены.",
+  "settings.saveFailed": "Не сохранено: {{error}}",
+  "settings.saveBlocked": "Сохранение заблокировано: {{keys}}.",
+  "settings.restartToast": "Опции Gateway применятся после перезапуска OpenCode.",
+  "settings.approvalReset": "Следующий встроенный воркфлоу снова спросит.",
+  "settings.returned": "Возвращены глобальные опции.",
+  "settings.removeFailed": "Не удалено: {{error}}",
+  "settings.confirmReturnTitle": "Вернуться к глобальным опциям?",
+  "settings.confirmReturnBody":
+    "Запись плагина будет удалена из {{file}}. Без глобальной записи плагин в этом проекте выключен.",
+  "settings.confirmReturn": "Удалить",
+
+  "settings.runs": "Запуски",
+  "settings.inline.title": "Встроенные воркфлоу",
+  "settings.inline.help": "Воркфлоу, написанные моделью: каждый раз спрашивать, разрешать или запрещать.",
+  "settings.inline.ask": "Спрашивать",
+  "settings.inline.allow": "Разрешать",
+  "settings.inline.deny": "Запрещать",
+  "settings.inlineCapabilities.title": "Возможности встроенных запусков",
+  "settings.inlineCapabilities.help":
+    "Дать встроенным запускам ctx.$, ctx.file и ctx.fetch. Долговечные запуски имеют их всегда.",
+  "settings.notify.title": "Уведомления",
+  "settings.notify.help": "Когда фоновый запуск завершится, отправить уведомление в его сессию.",
+  "settings.retention.title": "После успеха",
+  "settings.retention.help":
+    "delete-on-success отмечает успешные запуски для очистки; /workflows cleanup затем удаляет их сессии юнитов.",
+  "settings.retention.keep": "Оставлять сессии юнитов",
+  "settings.retention.delete": "Отмечать для очистки",
+  "settings.inlineApproval.title": "Встроенные: всегда для этого проекта",
+  "settings.inlineApproval.help": "Встроенные воркфлоу были разрешены этому проекту без вопроса.",
+  "settings.inlineApproval.reset": "Сбросить",
+
+  "settings.limits": "Лимиты",
+  "settings.maxConcurrentUnits.title": "Юнитов одновременно",
+  "settings.maxConcurrentUnits.help":
+    "Юнитов в полёте на запуск. meta.concurrency воркфлоу может уменьшить, но не увеличить. Пусто — действует значение по умолчанию. По умолчанию: {{count}}.",
+  "settings.maxConcurrentRuns.title": "Запусков параллельно",
+  "settings.maxConcurrentRuns.help":
+    "Запусков выполняется одновременно в процессе OpenCode; остальные ждут в очереди. Пусто — действует значение по умолчанию. По умолчанию: {{count}}.",
+  "settings.limits.maxUnits.title": "Юнитов на запуск",
+  "settings.limits.maxUnits.help":
+    "Жёсткий лимит юнитов на запуск. Пусто — действует значение по умолчанию. По умолчанию: {{count}}.",
+  "settings.limits.maxItemsPerCall.title": "Элементов на вызов",
+  "settings.limits.maxItemsPerCall.help":
+    "Жёсткий лимит элементов на вызов parallel/pipeline. Пусто — действует значение по умолчанию. По умолчанию: {{count}}.",
+  "settings.limits.maxUnitSteps.title": "Шагов на юнит",
+  "settings.limits.maxUnitSteps.help":
+    "Жёсткий лимит запросов к модели на юнит. Пусто — действует значение по умолчанию. По умолчанию: {{count}}.",
+
+  "settings.providers": "Лимиты для провайдеров",
+  "settings.providers.none": "Лимиты провайдеров не заданы.",
+  "settings.providers.pick": "Выбрать провайдера",
+  "settings.providers.limitHelp": "Для подписки с лимитом запросов; применяется без перезапуска.",
+  "settings.providers.add": "Добавить",
+  "settings.providers.remove": "Убрать лимит",
+
+  "settings.gateway": "Gateway (эти настройки применяются после перезапуска OpenCode)",
+  "settings.gateway.status.title": "Статус Gateway",
+  "settings.gateway.status.help": "Адрес, по которому Gateway работает сейчас.",
+  "settings.gateway.status.off": "Выключен — TUI и это приложение используют RPC плагина.",
+  "settings.gateway.status.on": "Включён — веб-панель на {{url}}.",
+  "settings.gateway.enabled.title": "Запуск Gateway",
+  "settings.gateway.enabled.help":
+    "Встроенный HTTP- и SSE-сервер плагина (веб-панель Workflows и внешние клиенты). TUI и это приложение работают без него.",
+  "settings.gateway.bind.title": "Адрес привязки",
+  "settings.gateway.bind.help": "Только этот компьютер (127.0.0.1), локальная сеть (0.0.0.0), Tailscale или IP-адрес.",
+  "settings.gateway.bind.loopback": "Этот компьютер",
+  "settings.gateway.bind.lan": "Локальная сеть",
+  "settings.gateway.bind.tailscale": "Tailscale",
+  "settings.gateway.bind.ip": "IP-адрес",
+  "settings.gateway.bind.netWarning":
+    "Сервер доступен из сети: устройства с токеном и перечисленные источники могут читать запуски.",
+  "settings.gateway.port.title": "Порт",
+  "settings.gateway.port.help":
+    "Если порт занят, берётся следующий свободный. Пусто — действует значение по умолчанию. По умолчанию: {{count}}.",
+  "settings.gateway.auth.title": "Аутентификация",
+  "settings.gateway.auth.help":
+    "Управляющие действия требуют токен; вариант none убирает аутентификацию для loopback-клиентов только при loopback-привязке.",
+  "settings.gateway.auth.token": "Токен",
+  "settings.gateway.auth.none": "Без аутентификации",
+  "settings.gateway.auth.noneNote":
+    "«Без аутентификации» действует только на привязке к этому компьютеру — здесь она не применяется.",
+  "settings.gateway.allowedOrigins.title": "Разрешённые источники",
+  "settings.gateway.allowedOrigins.help":
+    "Источники браузера, кроме этого, которым можно обращаться к API Gateway: для них включается CORS и разрешаются запросы на изменение. Пусто — только собственная страница Gateway (например, http://127.0.0.1:4320). По одному в строке, например https://example.com.",
+  "settings.gateway.allowedOrigins.placeholder": "https://example.com",
+  "settings.gateway.web.title": "Веб-приложение",
+  "settings.gateway.web.help":
+    "Включено — веб-панель отдаётся браузерам и есть кнопка её открытия. Выключено — панель недоступна, но API и SSE работают.",
+  "settings.returnToGlobal": "Вернуться к глобальным",
 } as const
