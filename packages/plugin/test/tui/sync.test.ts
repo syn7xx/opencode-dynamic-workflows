@@ -178,3 +178,37 @@ describe("WorkflowSync", () => {
     expect(subscriptions).toBeGreaterThanOrEqual(2)
   })
 })
+
+describe("WorkflowSync gateway address", () => {
+  test("a poll picks up a moved Gateway, so links stop pointing at the old port", async () => {
+    const service = fakeService([run({ runId: "live" })])
+    service.setLatest(1)
+    // The service starts with the Gateway on one port…
+    let gateway = { url: "http://127.0.0.1:4320", web: true }
+    const api = {
+      ...service.api,
+      info: async () => ({
+        protocol: 1,
+        plugin: { name: "p", version: "0" },
+        opencode: "2",
+        location: LOCATION,
+        capabilities: [],
+        limits: { maxUnits: 1, maxItemsPerCall: 1, maxUnitSteps: 1 },
+        gateway,
+      }),
+    } as unknown as WorkflowApi
+    const sync = new WorkflowSync({ api, events: noEvents, onState: () => {} })
+    await sync.resync("start")
+    expect(sync.current.webUrl).toBe("http://127.0.0.1:4320")
+
+    // …then a saved `gateway.port` moves it: the heartbeat poll must follow, or every Run link keeps the old address.
+    gateway = { url: "http://127.0.0.1:4325", web: true }
+    await sync.poll()
+    expect(sync.current.webUrl).toBe("http://127.0.0.1:4325")
+
+    // Turning the web app off clears the link entirely.
+    gateway = { url: "http://127.0.0.1:4325", web: false }
+    await sync.poll()
+    expect(sync.current.webUrl).toBeUndefined()
+  })
+})
