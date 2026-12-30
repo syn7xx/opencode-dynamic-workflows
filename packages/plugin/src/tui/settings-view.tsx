@@ -165,7 +165,6 @@ export function SettingsScreen(props: {
       },
       { title: "Save", group: "Settings", bind: "s", enabled: () => model().canSave, run: () => void page.save() },
       { title: "Discard", group: "Settings", bind: "u", enabled: () => model().canDiscard, run: () => page.discard() },
-      { title: "Reload", group: "Settings", bind: "r", run: () => void page.load() },
       { title: "Close", group: "Settings", bind: "escape", run: () => props.onExit() },
       { title: "Close", group: "Settings", bind: "backspace", run: () => props.onExit() },
     ],
@@ -224,7 +223,6 @@ export function SettingsScreen(props: {
     { key: "enter", label: "change", run: () => void activate(page.current()) },
     ...(model().canSave ? [{ key: "s", label: "save", run: () => void page.save() }] : []),
     ...(model().canDiscard ? [{ key: "u", label: "discard", run: () => page.discard() }] : []),
-    { key: "r", label: "reload", run: () => void page.load() },
     { key: "esc", label: "close", run: () => props.onExit() },
   ]
 

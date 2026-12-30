@@ -316,6 +316,31 @@ describe("SettingsScreen sub-modes", () => {
   })
 })
 
+describe("SettingsScreen keys", () => {
+  test("no reload key: reopening the page is the way to re-read, so `r` is not bound", async () => {
+    const layers: Layer[] = []
+    const page = new SettingsPage(pageDeps())
+    await page.load()
+    const setup = await testRender(
+      () => (
+        <SettingsScreen
+          context={fakeContext(layers)}
+          page={page}
+          version={() => 0}
+          active={() => true}
+          onExit={() => {}}
+        />
+      ),
+      { width: 100, height: 44 },
+    )
+    await setup.renderOnce()
+    const browsing = layers.find((layer) => layer.priority === 80)!
+    expect(browsing.commands!.some((command) => command.bind === "r")).toBe(false)
+    // The footer hint is gone with it.
+    expect(setup.captureCharFrame()).not.toContain("r reload")
+  })
+})
+
 describe("SettingsScreen sizing", () => {
   test("a narrow, tall terminal does not clip the list to the frame's width", async () => {
     // The height cap must come from the terminal height, not from any width measurement: at 40 columns a cap derived

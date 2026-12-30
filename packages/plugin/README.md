@@ -224,9 +224,10 @@ to open.
 `/workflows settings` (or **Workflows: open settings** in the palette) is the TUI's own settings page: the same
 options as the desktop page below, written to the plugin's entry in the global or the project's `opencode.json(c)`
 with the rest of the file left as is. <kbd>↵</kbd> flips a switch, cycles a picker or opens a text field,
-<kbd>←</kbd>/<kbd>→</kbd> change a picker, <kbd>s</kbd> saves, <kbd>u</kbd> discards, <kbd>r</kbd> reloads, and
-<kbd>d</kbd> removes a provider limit. An empty field resets the option to its default; invalid values keep Save off
-and are named above the list. `gateway.*` options apply after an OpenCode restart.
+<kbd>←</kbd>/<kbd>→</kbd> change a picker, <kbd>s</kbd> saves, <kbd>u</kbd> discards, and <kbd>d</kbd> removes a
+provider limit. An empty field resets the option to its default; invalid values keep Save off and are named above the
+list. A save reloads the locations, so the new options — the Gateway's port included — take effect without restarting
+OpenCode.
 
 ### In the browser
 
