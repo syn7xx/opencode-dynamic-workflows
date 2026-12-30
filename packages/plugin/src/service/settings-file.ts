@@ -87,7 +87,20 @@ function checkPatch(patch: OptionPatch): string | null {
   return null
 }
 
-const FORMAT = { formattingOptions: { tabSize: 2, insertSpaces: true } }
+/**
+ * The file's own indentation, taken from its first indented line (`tabSize: 2` when the file gives no signal) —
+ * a fixed 2 would leave the edited region in a foreign style in a 4-space or tab-indented file.
+ */
+function formatting(text: string): { formattingOptions: { tabSize: number; insertSpaces: boolean } } {
+  for (const line of text.split("\n")) {
+    const indent = /^[ \t]+/.exec(line)?.[0] ?? ""
+    if (indent === "") continue
+    return indent.includes("\t")
+      ? { formattingOptions: { tabSize: 4, insertSpaces: false } }
+      : { formattingOptions: { tabSize: indent.length, insertSpaces: true } }
+  }
+  return { formattingOptions: { tabSize: 2, insertSpaces: true } }
+}
 
 type EditResult = { ok: true; text: string } | { ok: false; kind: "args" | "state"; message: string }
 
@@ -173,7 +186,7 @@ function editEntry(
     if (failure) return
     let edits
     try {
-      edits = modify(current, jsonPath, value, FORMAT)
+      edits = modify(current, jsonPath, value, formatting(current))
     } catch {
       if (value === undefined) return // deleting where the parent is missing — nothing to remove, a safe no-op
       // A write that throws (parent is a scalar) would be silently lost — reject the whole edit instead.
@@ -186,15 +199,24 @@ function editEntry(
   if (action.removeEntry) {
     if (index === -1) return { ok: true, text }
     for (let i = plugins.length - 1; i >= 0; i--) if (isOurEntry(plugins[i], ours)) set(["plugins", i], undefined)
-    // jsonc-parser's delete-edit corrupts a COMPACT (no-whitespace) array with 2+ elements — verify before trusting
-    // it, and fall back to replacing the `plugins` array wholesale (the rest of the file still keeps its bytes).
+    // jsonc-parser's delete-edit corrupts any array written on one line (ours last, compact or not) — verify
+    // before trusting it, and fall back to replacing the `plugins` array wholesale. The fallback MUST restart
+    // from the ORIGINAL text: `modify` cannot locate the path in text that no longer parses, so editing the
+    // corrupted `current` would silently produce no edits and return the corruption as a success.
     const check: ParseError[] = []
     parse(current, check, { allowTrailingComma: true })
-    if (check.length > 0)
+    if (check.length > 0) {
+      current = text
+      failure = null
       set(
         ["plugins"],
         plugins.filter((entry) => !isOurEntry(entry, ours)),
       )
+      const verify: ParseError[] = []
+      parse(current, verify, { allowTrailingComma: true })
+      if (failure || verify.length > 0)
+        return { ok: false, kind: "state", message: "removing the entry would corrupt the file" }
+    }
     return { ok: true, text: current }
   }
 
@@ -291,6 +313,7 @@ export function saveOptions(
   packageDir?: string,
 ): string {
   let text: string
+  let bom = false
   try {
     text = readFileSync(file, "utf8")
   } catch (error) {
@@ -301,11 +324,20 @@ export function saveOptions(
       throw new SettingsFileError("invalid_state", `cannot read ${file}: ${code ?? "unknown error"}`)
     text = "{}" // the file does not exist yet — start from an empty config
   }
+  // A UTF-8 BOM (Windows editors write it) breaks jsonc-parser at offset 0 — strip it for the edit and put it back.
+  if (text.startsWith("\uFEFF")) {
+    bom = true
+    text = text.slice(1)
+  }
   const result = editEntry(text, action, { packageDir, baseDir: path.dirname(file) })
   if (!result.ok) throw new SettingsFileError(result.kind === "args" ? "invalid_args" : "invalid_state", result.message)
-  if (result.text === text) return text
+  if (result.text === text && !bom) return text
+  // Last line of defence before the write: whatever the edit produced must parse, or nothing is written.
+  const verify: ParseError[] = []
+  parse(result.text, verify, { allowTrailingComma: true })
+  if (verify.length > 0) throw new SettingsFileError("invalid_state", `refusing to write an invalid config to ${file}`)
   mkdirSync(path.dirname(file), { recursive: true })
-  const updated = result.text.endsWith("\n") ? result.text : `${result.text}\n`
+  const updated = (bom ? "\uFEFF" : "") + (result.text.endsWith("\n") ? result.text : `${result.text}\n`)
   writeFileSync(file, updated)
   return updated
 }

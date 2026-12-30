@@ -72,17 +72,17 @@ function withEnv<T>(vars: Record<string, string | undefined>, fn: () => T): T {
 }
 
 describe("applyOptionPatch", () => {
-  it("меняет скаляр в options, не трогая байты вокруг", () => {
+  it("changes a scalar in options, leaving the surrounding bytes untouched", () => {
     const before = `{ "plugins": [{ "package": "${PKG}", "options": { "notify": true } }] }`
     expect(applyOptionPatch(before, { notify: false })).toBe(before.replace("true", "false"))
   })
 
-  it("тот же скаляр — текст без изменений", () => {
+  it("the same scalar — the text comes back unchanged", () => {
     const before = `{ "plugins": [{ "package": "${PKG}", "options": { "notify": true } }] }`
     expect(applyOptionPatch(before, { notify: true })).toBe(before)
   })
 
-  it("меняет вложенный ключ и сохраняет комментарии и соседей дословно", () => {
+  it("changes a nested key and keeps comments and neighbours verbatim", () => {
     const after = applyOptionPatch(COMMENTED, { "limits.maxUnits": 200 })
     expect(parseOptions(after)).toMatchObject({ inline: "ask", notify: true, limits: { maxUnits: 200 } })
     expect(after).toContain("// user settings")
@@ -91,36 +91,36 @@ describe("applyOptionPatch", () => {
     expect(after).toContain('"other-plugin"')
   })
 
-  it("создаёт недостающие промежуточные объекты (gateway.port, limits.maxUnitSteps)", () => {
+  it("creates missing intermediate objects (gateway.port, limits.maxUnitSteps)", () => {
     const before = `{ "plugins": [{ "package": "${PKG}", "options": {} }] }`
     const after = applyOptionPatch(before, { "gateway.port": 8080, "limits.maxUnitSteps": 100 })
     expect(parseOptions(after)).toEqual({ gateway: { port: 8080 }, limits: { maxUnitSteps: 100 } })
   })
 
-  it("providerConcurrency.<id> — создаёт запись, соседние лимиты не трогает", () => {
+  it("providerConcurrency.<id> — creates the map, neighbouring limits stay", () => {
     const after = applyOptionPatch(COMMENTED, { "providerConcurrency.github-copilot": 4 })
     expect(parseOptions(after)["providerConcurrency"]).toEqual({ "github-copilot": 4 })
     expect(parseOptions(after).limits).toEqual({ maxUnits: 500 })
   })
 
-  it("providerConcurrency.<id> — добавляет к существующим", () => {
+  it("providerConcurrency.<id> — adds to existing limits", () => {
     const before = `{ "plugins": [{ "package": "${PKG}", "options": { "providerConcurrency": { "a": 2 } } }] }`
     const after = applyOptionPatch(before, { "providerConcurrency.b": 3 })
     expect(parseOptions(after)["providerConcurrency"]).toEqual({ a: 2, b: 3 })
   })
 
-  it("providerConcurrency.<id с точкой> — пишется плоско, без вложенного объекта", () => {
+  it("providerConcurrency.<dotted id> — written flat, not as a nested object", () => {
     const before = `{ "plugins": [{ "package": "${PKG}", "options": { "providerConcurrency": { "a": 2 } } }] }`
     const after = applyOptionPatch(before, { "providerConcurrency.vllm.local": 3 })
     expect(parseOptions(after)["providerConcurrency"]).toEqual({ a: 2, "vllm.local": 3 })
   })
 
-  it("providerConcurrency.<id с точкой> — плоско и при создании записи", () => {
+  it("providerConcurrency.<dotted id> — flat when creating the entry too", () => {
     const after = applyOptionPatch(`{ "theme": "dark" }`, { "providerConcurrency.vllm.local": 3 })
     expect(parseOptions(after)["providerConcurrency"]).toEqual({ "vllm.local": 3 })
   })
 
-  it("дубль записи — патч правит последнюю (действует последняя, как configSource)", () => {
+  it("a duplicate entry — the patch edits the last one (last wins, like configSource)", () => {
     const before =
       `{ "plugins": [{ "package": "${PKG}", "options": { "inline": "deny" } }, ` +
       `{ "package": "${PKG}", "options": { "notify": false } }] }`
@@ -132,24 +132,24 @@ describe("applyOptionPatch", () => {
     expect(root.plugins[1].options.notify).toBe(true)
   })
 
-  it("null удаляет ключ", () => {
+  it("null removes the key", () => {
     const after = applyOptionPatch(COMMENTED, { "gateway.port": null })
     expect(parseOptions(after).gateway).toEqual({})
     expect(after).toContain('"inline": "ask"')
   })
 
-  it("null для отсутствующего ключа — текст без изменений", () => {
+  it("null for a key the entry lacks — the text comes back unchanged", () => {
     const before = `{ "plugins": [{ "package": "${PKG}", "options": { "notify": true } }] }`
     expect(applyOptionPatch(before, { "gateway.port": null })).toBe(before)
   })
 
-  it("массив (gateway.allowedOrigins) записывается целиком", () => {
+  it("an array value (gateway.allowedOrigins) is written wholesale", () => {
     const after = applyOptionPatch(COMMENTED, { "gateway.allowedOrigins": ["https://example.com"] })
     expect(parseOptions(after).gateway).toMatchObject({ allowedOrigins: ["https://example.com"] })
     expect(parseOptions(after).gateway).toMatchObject({ port: 4320 })
   })
 
-  it("строковая запись становится { package, options } на своём месте", () => {
+  it("a string entry becomes { package, options } in place", () => {
     const before = `{\n  "plugins": [\n    "other",\n    "${PKG}",\n  ],\n}`
     const after = applyOptionPatch(before, { inline: "allow" })
     const root = parse(after, [], { allowTrailingComma: true }) as { plugins: unknown[] }
@@ -157,14 +157,14 @@ describe("applyOptionPatch", () => {
     expect(root.plugins[1]).toEqual({ package: PKG, options: { inline: "allow" } })
   })
 
-  it("записи нет — дописывается в конец plugins", () => {
+  it("no entry yet — ours is appended to the end of plugins", () => {
     const before = `{\n  "plugins": [\n    "first",\n  ],\n}`
     const after = applyOptionPatch(before, { inline: "allow" })
     const root = parse(after, [], { allowTrailingComma: true }) as { plugins: unknown[] }
     expect(root.plugins).toEqual(["first", { package: PKG, options: { inline: "allow" } }])
   })
 
-  it("массива plugins нет — создаётся с нашей записью", () => {
+  it("no plugins array — it is created with our entry", () => {
     const before = `{\n  "theme": "dark",\n}`
     const after = applyOptionPatch(before, { inline: "allow" })
     expect(parse(after, [], { allowTrailingComma: true })).toEqual({
@@ -173,14 +173,14 @@ describe("applyOptionPatch", () => {
     })
   })
 
-  it("пустой файл — создаётся объект с массивом plugins", () => {
+  it("an empty file — an object with a plugins array is created", () => {
     const after = applyOptionPatch("", { inline: "allow" })
     expect(parse(after, [], { allowTrailingComma: true })).toEqual({
       plugins: [{ package: PKG, options: { inline: "allow" } }],
     })
   })
 
-  it("файл только из комментариев — как пустой; комментарий плюс битый текст — по-прежнему отказ", () => {
+  it("a comments-only file behaves as empty; comments plus broken text is still a refusal", () => {
     const after = applyOptionPatch("// only comments\n// more\n", { inline: "allow" })
     expect(parse(after, [], { allowTrailingComma: true })).toEqual({
       plugins: [{ package: PKG, options: { inline: "allow" } }],
@@ -189,40 +189,40 @@ describe("applyOptionPatch", () => {
     expect(applyOptionPatch(broken, { inline: "allow" })).toBe(broken)
   })
 
-  it("trailing comma допустим", () => {
+  it("a trailing comma is accepted", () => {
     const before = `{\n  "plugins": [\n    { "package": "${PKG}", "options": { "notify": true }, },\n  ],\n}`
     const after = applyOptionPatch(before, { notify: false })
     expect(parseOptions(after).notify).toBe(false)
   })
 
-  it("запись без options — options создаётся", () => {
+  it("an entry without options — options is created", () => {
     const before = `{ "plugins": [{ "package": "${PKG}" }] }`
     const after = applyOptionPatch(before, { inline: "deny" })
     expect(parseOptions(after)).toEqual({ inline: "deny" })
   })
 
-  it("файл не объект — отказ, текст не меняется", () => {
+  it("a file that is not an object — refused, text unchanged", () => {
     expect(applyOptionPatch("[]", { inline: "allow" })).toBe("[]")
     expect(applyOptionPatch('"x"', { inline: "allow" })).toBe('"x"')
   })
 
-  it("битый JSONC — отказ, текст не меняется", () => {
+  it("broken JSONC — refused, text unchanged", () => {
     const broken = `{ "plugins": [ { "package": "${PKG}", "options":`
     expect(applyOptionPatch(broken, { inline: "allow" })).toBe(broken)
   })
 
-  it("plugins не массив — отказ, текст не меняется", () => {
+  it("plugins that is not an array — refused, text unchanged", () => {
     const before = `{ "plugins": "x" }`
     expect(applyOptionPatch(before, { inline: "allow" })).toBe(before)
   })
 
-  it("неизвестный ключ — отказ, текст не меняется", () => {
+  it("an unknown key — refused, text unchanged", () => {
     expect(applyOptionPatch(COMMENTED, { nope: 1 })).toBe(COMMENTED)
     expect(applyOptionPatch(COMMENTED, { "limits.nope": 1 })).toBe(COMMENTED)
     expect(applyOptionPatch(COMMENTED, { providerConcurrency: {} as never })).toBe(COMMENTED)
   })
 
-  it("неверный тип значения — отказ, текст не меняется", () => {
+  it("a value of the wrong type — refused, text unchanged", () => {
     const patches: Array<Record<string, unknown>> = [
       { inline: 5 },
       { inline: "sometimes" },
@@ -248,32 +248,32 @@ describe("applyOptionPatch", () => {
     for (const patch of patches) expect(applyOptionPatch(COMMENTED, patch as OptionPatch)).toBe(COMMENTED)
   })
 
-  it("невалидный bind — отказ; loopback/lan/tailscale/IPv4/IPv6 допустимы", () => {
+  it("an invalid bind — refused; loopback/lan/tailscale/IPv4/IPv6 pass", () => {
     expect(applyOptionPatch(COMMENTED, { "gateway.bind": "localhost" })).toBe(COMMENTED)
     expect(applyOptionPatch(COMMENTED, { "gateway.bind": "lan.example.com" })).toBe(COMMENTED)
-    for (const bind of ["loopback", "lan", "tailscale", "0.0.0.0", "192.168.1.10", "::1"]) {
+    for (const bind of ["loopback", "lan", "tailscale", "0.0.0.0", "192.168.1.10", "::1", "::ffff:127.0.0.1"]) {
       const after = applyOptionPatch(COMMENTED, { "gateway.bind": bind })
       expect(parseOptions(after).gateway).toMatchObject({ bind })
     }
   })
 
-  it("gateway.port = 0 допустим (выбор порта ОС)", () => {
+  it("gateway.port = 0 passes (the OS picks the port)", () => {
     const after = applyOptionPatch(COMMENTED, { "gateway.port": 0 })
     expect(parseOptions(after).gateway).toMatchObject({ port: 0 })
   })
 
-  it("патч атомарен: один валидный ключ + один невалидный — текст не меняется", () => {
+  it("a patch is atomic: one valid key plus one invalid — text unchanged", () => {
     expect(applyOptionPatch(COMMENTED, { inline: "allow", "gateway.port": 99_999 })).toBe(COMMENTED)
   })
 
-  it("запись под скалярный родитель — отказ, весь патч не применяется", () => {
+  it("an option whose parent is a scalar — refused, the whole patch is dropped", () => {
     const before = `{ "plugins": [{ "package": "${PKG}", "options": { "gateway": "oops" } }] }`
     expect(applyOptionPatch(before, { inline: "allow", "gateway.port": 8080 })).toBe(before)
   })
 })
 
 describe("removeOptionEntry", () => {
-  it("удаляет объектную запись плагина, остальное дословно", () => {
+  it("removes the plugin's object entry, the rest verbatim", () => {
     const after = removeOptionEntry(COMMENTED)
     const root = parse(after, [], { allowTrailingComma: true }) as { plugins: unknown[] }
     expect(root.plugins).toEqual(["other-plugin"])
@@ -281,34 +281,60 @@ describe("removeOptionEntry", () => {
     expect(after).toContain('"theme": "dark"')
   })
 
-  it("удаляет строковую запись плагина", () => {
+  it("removes the plugin's string entry", () => {
     const before = `{\n  "plugins": [\n    "other",\n    "${PKG}",\n  ],\n}`
     const after = removeOptionEntry(before)
     expect((parse(after, [], { allowTrailingComma: true }) as { plugins: unknown[] }).plugins).toEqual(["other"])
   })
 
-  it("записи нет — текст без изменений", () => {
+  it("no entry — text unchanged", () => {
     const before = `{\n  "plugins": ["other"],\n}`
     expect(removeOptionEntry(before)).toBe(before)
     expect(removeOptionEntry("{}")).toBe("{}")
   })
 
-  it("файл не объект или битый — текст без изменений", () => {
+  it("a non-object or broken file — text unchanged", () => {
     expect(removeOptionEntry("[]")).toBe("[]")
     expect(removeOptionEntry("{ plugins: ")).toBe("{ plugins: ")
   })
 
-  it("plugins не массив — текст без изменений", () => {
+  it("plugins that is not an array — text unchanged", () => {
     expect(removeOptionEntry('{ "plugins": 5 }')).toBe('{ "plugins": 5 }')
   })
 
-  it("компактный массив (без whitespace) — fallback даёт парсящийся текст без нашей записи", () => {
+  it("a compact array (no whitespace) — the fallback yields parseable text without our entry", () => {
     const before = `{"theme":"dark","plugins":["other",{"package":"${PKG}","options":{"a":1}}],"keep":true}`
     const after = removeOptionEntry(before)
     const root = parse(after, [], { allowTrailingComma: true }) as { plugins: unknown[]; theme: string; keep: boolean }
     expect(root.plugins).toEqual(["other"])
     expect(root.theme).toBe("dark")
     expect(root.keep).toBe(true)
+  })
+
+  // jsonc-parser's delete-edit corrupts any array written on one line when ours is last — the whole-array
+  // fallback recomputes from the ORIGINAL text, and these spell out the shapes the corruption used to eat.
+  it("one-line array, our string entry last, a key after plugins — valid output, neighbours survive", () => {
+    const before = `{\n  "plugins": ["opencode-foo", "${PKG}"],\n  "model": "anthropic/claude"\n}\n`
+    const after = removeOptionEntry(before)
+    const root = parse(after, [], { allowTrailingComma: true }) as { plugins: string[]; model: string }
+    expect(root.plugins).toEqual(["opencode-foo"])
+    expect(root.model).toBe("anthropic/claude")
+  })
+
+  it("one-line array with a key before plugins — valid output, neighbours survive", () => {
+    const before = `{\n  "model": "anthropic/claude",\n  "plugins": ["opencode-foo", "${PKG}"]\n}\n`
+    const after = removeOptionEntry(before)
+    const root = parse(after, [], { allowTrailingComma: true }) as { plugins: string[]; model: string }
+    expect(root.plugins).toEqual(["opencode-foo"])
+    expect(root.model).toBe("anthropic/claude")
+  })
+
+  it("a whole config on one line — valid output without our entry", () => {
+    const before = `{"plugins":["opencode-foo","${PKG}"],"model":"m"}\n`
+    const after = removeOptionEntry(before)
+    const root = parse(after, [], { allowTrailingComma: true }) as { plugins: string[]; model: string }
+    expect(root.plugins).toEqual(["opencode-foo"])
+    expect(root.model).toBe("m")
   })
 })
 
@@ -320,7 +346,7 @@ describe("assertConfigTarget", () => {
     if (temp) rmSync(temp, { recursive: true })
   })
 
-  it("разрешает opencode.json(c) в глобальном каталоге", () => {
+  it("allows opencode.json(c) in the global dir", () => {
     temp = makeTemp()
     withEnv({ XDG_CONFIG_HOME: temp, OPENCODE_CONFIG_DIR: undefined }, () => {
       const dir = path.join(temp, "opencode")
@@ -331,7 +357,7 @@ describe("assertConfigTarget", () => {
     })
   })
 
-  it("разрешает файл в $OPENCODE_CONFIG_DIR и отвергает соседний", () => {
+  it("allows a file in $OPENCODE_CONFIG_DIR and refuses a neighbouring one", () => {
     temp = makeTemp()
     withEnv({ XDG_CONFIG_HOME: temp, OPENCODE_CONFIG_DIR: path.join(temp, "custom") }, () => {
       assertConfigTarget(path.join(temp, "custom", "opencode.json"), { location: temp })
@@ -341,7 +367,7 @@ describe("assertConfigTarget", () => {
     })
   })
 
-  it("разрешает цепочку каталогов проекта: прямые файлы и .opencode у сеанса и предков", () => {
+  it("allows the project directory chain: direct files and .opencode at the session and its ancestors", () => {
     temp = makeTemp()
     withEnv({ XDG_CONFIG_HOME: temp, OPENCODE_CONFIG_DIR: undefined }, () => {
       const proj = path.join(temp, "proj")
@@ -362,7 +388,7 @@ describe("assertConfigTarget", () => {
     })
   })
 
-  it("симлинки разрешаются до сравнения", () => {
+  it("symlinks are resolved before the compare", () => {
     temp = makeTemp()
     withEnv({ XDG_CONFIG_HOME: temp, OPENCODE_CONFIG_DIR: undefined }, () => {
       const proj = path.join(temp, "proj")
@@ -380,7 +406,7 @@ describe("assertConfigTarget", () => {
     })
   })
 
-  it("путь вне разрешённых областей — SettingsFileError с кодом forbidden и именем файла", () => {
+  it("a path outside the editable scopes — SettingsFileError with code forbidden naming the file", () => {
     temp = makeTemp()
     const outside = path.join(temp, "elsewhere", "opencode.json")
     try {
@@ -393,7 +419,7 @@ describe("assertConfigTarget", () => {
     }
   })
 
-  it("нормализует относительные пути и `..` до сравнения", () => {
+  it("relative paths and `..` are normalized before the compare", () => {
     temp = makeTemp()
     withEnv({ XDG_CONFIG_HOME: temp, OPENCODE_CONFIG_DIR: undefined }, () => {
       const proj = path.join(temp, "proj")
@@ -412,7 +438,7 @@ describe("saveOptions", () => {
     if (temp) rmSync(temp, { recursive: true })
   })
 
-  it("патчит файл на месте: комментарий сохраняется, права не меняются", () => {
+  it("patches the file in place: the comment survives, permissions stay", () => {
     temp = makeTemp()
     const file = path.join(temp, "opencode.json")
     writeFileSync(file, `{\n  // mine\n  "plugins": [{ "package": "${PKG}", "options": { "notify": true } }],\n}\n`)
@@ -425,7 +451,7 @@ describe("saveOptions", () => {
     if (!windows) expect(lstatSync(file).mode & 0o777).toBe(0o640)
   })
 
-  it("запись через симлинк обновляет целевой файл, симлинк остаётся симлинком", () => {
+  it("a write through a symlink updates the target; the link stays a link", () => {
     temp = makeTemp()
     const target = path.join(temp, "real.json")
     writeFileSync(target, `{\n  "plugins": [{ "package": "${PKG}", "options": {} }]\n}`)
@@ -436,7 +462,7 @@ describe("saveOptions", () => {
     expect(lstatSync(link).isSymbolicLink()).toBe(true)
   })
 
-  it("создаёт недостающий каталог .opencode и новый файл", () => {
+  it("creates the missing .opencode dir and the new file", () => {
     temp = makeTemp()
     const file = path.join(temp, ".opencode", "opencode.jsonc")
     saveOptions(file, { patch: { "gateway.port": 0 } })
@@ -445,7 +471,7 @@ describe("saveOptions", () => {
     expect(parseOptions(after).gateway).toEqual({ port: 0 })
   })
 
-  it("removeEntry удаляет запись из файла", () => {
+  it("removeEntry removes the entry from the file", () => {
     temp = makeTemp()
     const file = path.join(temp, "opencode.json")
     writeFileSync(file, `{\n  "plugins": ["other", { "package": "${PKG}", "options": { "notify": true } }],\n}\n`)
@@ -454,7 +480,51 @@ describe("saveOptions", () => {
     expect((parse(after, [], { allowTrailingComma: true }) as { plugins: unknown[] }).plugins).toEqual(["other"])
   })
 
-  it("path-запись (локальная установка) — патч правит её, а не дописывает запись по имени", () => {
+  it("removeEntry on a one-line array writes a file that parses, with the neighbours intact", () => {
+    temp = makeTemp()
+    const file = path.join(temp, "opencode.json")
+    const before = `{\n  "plugins": ["other", "${PKG}"],\n  "model": "m"\n}\n`
+    writeFileSync(file, before)
+    const after = saveOptions(file, { removeEntry: true })
+    const root = parse(after, [], { allowTrailingComma: true }) as { plugins: string[]; model: string }
+    expect(root.plugins).toEqual(["other"])
+    expect(root.model).toBe("m")
+  })
+
+  it("a UTF-8 BOM survives the round-trip and the file stays valid", () => {
+    temp = makeTemp()
+    const file = path.join(temp, "opencode.json")
+    writeFileSync(file, `\uFEFF{\n  "plugins": [{ "package": "${PKG}", "options": { "notify": true } }]\n}\n`)
+    const after = saveOptions(file, { patch: { notify: false } })
+    expect(after.startsWith("\uFEFF")).toBe(true)
+    expect(parseOptions(after.slice(1)).notify).toBe(false)
+  })
+
+  it("a 4-space-indented file keeps its indent inside the edited region", () => {
+    temp = makeTemp()
+    const file = path.join(temp, "opencode.json")
+    writeFileSync(
+      file,
+      `{\n    "plugins": [\n        {\n            "package": "${PKG}",\n            "options": {\n                "notify": true\n            }\n        }\n    ]\n}\n`,
+    )
+    const after = saveOptions(file, { patch: { inline: "allow" } })
+    expect(after).toContain('\n                "inline": "allow"')
+    expect(parseOptions(after)).toMatchObject({ notify: true, inline: "allow" })
+  })
+
+  it("a tab-indented file keeps tabs inside the edited region", () => {
+    temp = makeTemp()
+    const file = path.join(temp, "opencode.json")
+    writeFileSync(
+      file,
+      `{\n\t"plugins": [\n\t\t{\n\t\t\t"package": "${PKG}",\n\t\t\t"options": {\n\t\t\t\t"notify": true\n\t\t\t}\n\t\t}\n\t]\n}\n`,
+    )
+    const after = saveOptions(file, { patch: { inline: "allow" } })
+    expect(after).toContain('\n\t\t\t\t"inline": "allow"')
+    expect(parseOptions(after)).toMatchObject({ notify: true, inline: "allow" })
+  })
+
+  it("a path entry (local install) — the patch edits it instead of appending a by-name entry", () => {
     temp = makeTemp()
     const file = path.join(temp, "opencode.json")
     // `JSON.stringify` escapes the Windows separators of `os.tmpdir()` — raw backslashes are not valid JSONC.
@@ -465,7 +535,7 @@ describe("saveOptions", () => {
     expect(root.plugins).toEqual([{ package: temp, options: { notify: true, inline: "allow" } }])
   })
 
-  it("path-запись — removeEntry удаляет её", () => {
+  it("a path entry — removeEntry removes it", () => {
     temp = makeTemp()
     const file = path.join(temp, "opencode.json")
     writeFileSync(
@@ -476,7 +546,7 @@ describe("saveOptions", () => {
     expect((parse(after, [], { allowTrailingComma: true }) as { plugins: unknown[] }).plugins).toEqual(["other"])
   })
 
-  it("невалидный патч — SettingsFileError(invalid_args), файл не изменён", () => {
+  it("an invalid patch — SettingsFileError(invalid_args), file untouched", () => {
     temp = makeTemp()
     const file = path.join(temp, "opencode.json")
     const before = `{\n  "plugins": [{ "package": "${PKG}", "options": { "notify": true } }],\n}\n`
@@ -491,7 +561,7 @@ describe("saveOptions", () => {
     }
   })
 
-  it("битый файл — SettingsFileError(invalid_state)", () => {
+  it("a broken file — SettingsFileError(invalid_state)", () => {
     temp = makeTemp()
     const file = path.join(temp, "opencode.json")
     writeFileSync(file, "{ plugins: ")
@@ -503,7 +573,7 @@ describe("saveOptions", () => {
     }
   })
 
-  it("файл-каталог на пути чтения (EISDIR) — SettingsFileError(invalid_state)", () => {
+  it("a directory at the read path (EISDIR) — SettingsFileError(invalid_state)", () => {
     temp = makeTemp()
     const file = path.join(temp, "opencode.json")
     mkdirSync(file)
@@ -518,7 +588,7 @@ describe("saveOptions", () => {
   })
 
   it.skipIf(runningAsRoot || windows)(
-    "нечитаемый файл (EACCES) — SettingsFileError(invalid_state), файл не перезаписан",
+    "an unreadable file (EACCES) — SettingsFileError(invalid_state), not rewritten",
     () => {
       temp = makeTemp()
       const file = path.join(temp, "opencode.json")

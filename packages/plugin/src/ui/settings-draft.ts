@@ -23,12 +23,18 @@ const isPositiveInt = (value: unknown): value is number =>
 /** Same ceilings as the service's `KEY_SCHEMAS` (settings-file.ts): only new saves are gated — `parseConfig` never clamps. */
 const isCappedInt = (value: unknown, max: number): value is number => isPositiveInt(value) && value <= max
 
-/** `node:net`'s isIP, hand-rolled to keep the module import-free (an IPv4-mapped IPv6 form is stricter here — the service still accepts it). */
+/** `node:net`'s isIP, hand-rolled to keep the module import-free (an IPv4 tail inside IPv6, like `::ffff:1.2.3.4`, is rewritten as its hex groups so it passes here the way it passes in the service). */
 export function isIp(value: string): boolean {
-  if (value.includes(".")) {
-    const octets = value.split(".")
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(value)) {
     // A leading zero is not a valid IPv4 octet (`isIP("010.1.1.1") === 0`) — mirror the service exactly.
-    return octets.length === 4 && octets.every((octet) => /^(0|[1-9]\d*)$/.test(octet) && Number(octet) <= 255)
+    return value.split(".").every((octet) => /^(0|[1-9]\d*)$/.test(octet) && Number(octet) <= 255)
+  }
+  const tail = /:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(value)
+  if (tail) {
+    const octets = tail[1]!.split(".")
+    if (!octets.every((octet) => /^(0|[1-9]\d*)$/.test(octet) && Number(octet) <= 255)) return false
+    const hex = octets.map((octet) => Number(octet).toString(16).padStart(2, "0"))
+    value = `${value.slice(0, -tail[1]!.length)}${hex[0]}${hex[1]}:${hex[2]}${hex[3]}`
   }
   if (!/^[0-9a-fA-F:]+$/.test(value) || !value.includes(":") || value.includes(":::")) return false
   const halves = value.split("::")
@@ -163,11 +169,13 @@ export class SettingsDraft {
     return Object.entries(this.draft).every(([key, value]) => isValidValue(key, value))
   }
 
-  /** Every key (from the file or edited) whose current value fails validation — the page names them at Save. */
+  /** Every draft key whose current value fails validation — the page names them at Save. The draft is the whole
+   * truth: it starts as a copy of the file's values (hand-edited junk stays blocked), and a key the person reset
+   * (`reset`/an emptied field) leaves via the patch's `null`, so it no longer blocks even while the file still
+   * holds junk — exactly the state where Save is enabled and the hint must agree. */
   invalidKeys(): string[] {
-    const keys = new Set([...Object.keys(this.saved), ...Object.keys(this.draft)])
-    return [...keys]
-      .filter((key) => !isValidValue(key, key in this.draft ? this.draft[key] : this.saved[key]))
+    return Object.keys(this.draft)
+      .filter((key) => !isValidValue(key, this.draft[key]))
       .toSorted()
   }
 

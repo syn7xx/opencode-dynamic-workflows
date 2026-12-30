@@ -381,6 +381,7 @@ export class WorkflowService {
       packageDir: PACKAGE_DIR,
       defaultFile: defaultConfigFile(),
       globalDir: realish(globalConfigDir()),
+      ...(process.env.OPENCODE_CONFIG_DIR ? { configDir: realish(process.env.OPENCODE_CONFIG_DIR) } : {}),
       location: this.deps.location,
       projectConfig: projectConfigEnabled(),
     }

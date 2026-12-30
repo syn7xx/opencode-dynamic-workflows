@@ -28,8 +28,8 @@ const SAVED_FLAT: Record<string, OptionValue> = {
   "providerConcurrency.github-copilot": 4,
 }
 
-describe("saved и draft", () => {
-  it("вложенные options разворачиваются в плоские ключи, draft — копия", () => {
+describe("saved and draft", () => {
+  it("nested options flatten into dotted keys, draft is a copy", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     expect(draft.saved).toEqual(SAVED_FLAT)
     expect(draft.draft).toEqual(SAVED_FLAT)
@@ -37,14 +37,14 @@ describe("saved и draft", () => {
     expect(draft.isValid()).toBe(true)
   })
 
-  it("строковая запись (options нет) — пустые saved и draft", () => {
+  it("a string entry (no options) — empty saved and draft", () => {
     const draft = new SettingsDraft({})
     expect(draft.saved).toEqual({})
     expect(draft.draft).toEqual({})
     expect(draft.patch()).toEqual({})
   })
 
-  it("мусор в файле попадает в draft и делает модель невалидной до исправления", () => {
+  it("junk in the file lands in the draft and keeps the model invalid until fixed", () => {
     const draft = new SettingsDraft({ maxConcurrentUnits: "many" })
     expect(draft.isValid()).toBe(false)
     draft.set("maxConcurrentUnits", 3)
@@ -53,14 +53,14 @@ describe("saved и draft", () => {
 })
 
 describe("set / reset / discard", () => {
-  it("set меняет draft, но не saved", () => {
+  it("set changes the draft, not saved", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     draft.set("maxConcurrentUnits", 7)
     expect(draft.draft.maxConcurrentUnits).toBe(7)
     expect(draft.saved.maxConcurrentUnits).toBe(2)
   })
 
-  it("reset ключа из файла удаляет его из draft, patch даёт null", () => {
+  it("reset of a key from the file drops it from the draft, patch gives null", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     draft.reset("gateway.port")
     expect(draft.draft["gateway.port"]).toBeUndefined()
@@ -68,14 +68,14 @@ describe("set / reset / discard", () => {
     expect(draft.dirty()).toBe(true)
   })
 
-  it("reset ключа, которого в файле нет, — без изменений", () => {
+  it("reset of a key the file never had — no change", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     draft.reset("limits.maxItemsPerCall")
     expect(draft.patch()).toEqual({})
     expect(draft.dirty()).toBe(false)
   })
 
-  it("reset добавленного черновиком ключа убирает его из патча", () => {
+  it("reset of a draft-added key takes it out of the patch", () => {
     const draft = new SettingsDraft({})
     draft.set("providerConcurrency.gpt", 2)
     expect(draft.dirty()).toBe(true)
@@ -84,7 +84,7 @@ describe("set / reset / discard", () => {
     expect(draft.dirty()).toBe(false)
   })
 
-  it("discard возвращает saved", () => {
+  it("discard returns to saved", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     draft.set("notify", true)
     draft.reset("limits.maxUnits")
@@ -96,14 +96,14 @@ describe("set / reset / discard", () => {
 })
 
 describe("patch", () => {
-  it("изменённые ключи со значениями, нетронутые не попадают", () => {
+  it("changed keys with their values, untouched keys stay out", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     draft.set("notify", true)
     draft.set("limits.maxUnits", 50)
     expect(draft.patch()).toEqual({ notify: true, "limits.maxUnits": 50 })
   })
 
-  it("массив сравнивается по содержимому: тот же список — не изменение", () => {
+  it("arrays compare by content: the same list is not a change", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     draft.set("gateway.allowedOrigins", ["http://a.example"])
     expect(draft.patch()).toEqual({})
@@ -111,7 +111,7 @@ describe("patch", () => {
     expect(draft.patch()).toEqual({ "gateway.allowedOrigins": ["http://a.example", "http://b.example"] })
   })
 
-  it("правки, добавление и удаление в одном патче", () => {
+  it("an edit, an addition and a removal in one patch", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     draft.set("inline", "deny")
     draft.set("providerConcurrency.gpt", 2)
@@ -139,6 +139,8 @@ describe("isValid", () => {
     ["gateway.bind", "tailscale"],
     ["gateway.bind", "127.0.0.1"],
     ["gateway.bind", "::1"],
+    ["gateway.bind", "::ffff:127.0.0.1"],
+    ["gateway.bind", "0:0:0:0:0:ffff:1.2.3.4"],
     ["gateway.port", 0],
     ["gateway.port", 65_535],
     ["gateway.auth", "none"],
@@ -167,6 +169,8 @@ describe("isValid", () => {
     ["gateway.bind", "010.1.1.1"],
     ["gateway.bind", "1.2.3.4.5"],
     ["gateway.bind", ":::"],
+    ["gateway.bind", "::ffff:010.1.1.1"],
+    ["gateway.bind", "::ffff:1.2.3.4.5"],
     ["gateway.port", -1],
     ["gateway.port", 65_536],
     ["gateway.port", 1.5],
@@ -186,7 +190,7 @@ describe("isValid", () => {
     ["unknown.option", 1],
   ]
 
-  it("валидные значения всех правил проходят", () => {
+  it("valid values of every rule pass", () => {
     for (const [key, value] of valid) {
       const draft = new SettingsDraft({})
       draft.set(key, value)
@@ -194,7 +198,7 @@ describe("isValid", () => {
     }
   })
 
-  it("невалидные значения и неизвестные ключи блокируют", () => {
+  it("invalid values and unknown keys block", () => {
     for (const [key, value] of invalid) {
       const draft = new SettingsDraft({})
       draft.set(key, value)
@@ -203,8 +207,24 @@ describe("isValid", () => {
   })
 })
 
+describe("invalidKeys", () => {
+  it("names the draft keys that fail validation", () => {
+    const draft = new SettingsDraft({ maxConcurrentUnits: "many" })
+    draft.set("gateway.port", 99_999)
+    expect(draft.invalidKeys()).toEqual(["gateway.port", "maxConcurrentUnits"])
+  })
+
+  it("a key reset out of the draft no longer blocks, even while the file still holds junk", () => {
+    const draft = new SettingsDraft({ maxConcurrentUnits: "many" })
+    expect(draft.invalidKeys()).toEqual(["maxConcurrentUnits"])
+    draft.reset("maxConcurrentUnits")
+    expect(draft.invalidKeys()).toEqual([])
+    expect(draft.isValid()).toBe(true) // the patch removes the junk — Save is safe, so the hint must agree
+  })
+})
+
 describe("restartNeeded", () => {
-  it("правка engine-опции — false, правка gateway.* — true", () => {
+  it("an engine option is false, a gateway.* edit is true", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     draft.set("maxConcurrentUnits", 3)
     expect(draft.restartNeeded()).toBe(false)
@@ -214,13 +234,13 @@ describe("restartNeeded", () => {
     expect(draft.restartNeeded()).toBe(false)
   })
 
-  it("удаление gateway-ключа тоже требует рестарта", () => {
+  it("removing a gateway key needs a restart too", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     draft.reset("gateway.enabled")
     expect(draft.restartNeeded()).toBe(true)
   })
 
-  it("перенос без правок: gateway-ключи действующей записи — true при targetHasEntry: false", () => {
+  it("a transfer without edits: gateway keys of the effective entry — true at targetHasEntry: false", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     expect(draft.patch()).toEqual({})
     expect(draft.restartNeeded()).toBe(false)
@@ -229,14 +249,14 @@ describe("restartNeeded", () => {
 })
 
 describe("patchFor", () => {
-  it("файл уже с записью: patchFor(true) = patch()", () => {
+  it("the file already carries the entry: patchFor(true) = patch()", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     draft.set("notify", true)
     expect(draft.patchFor(true)).toEqual(draft.patch())
     expect(draft.patchFor(true)).toEqual({ notify: true })
   })
 
-  it("файла с записью нет: перенос — все ключи saved плюс правки, reset-ключи не попадают", () => {
+  it("no entry in the file: the transfer — every saved key plus edits, reset keys stay out", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     draft.set("notify", true)
     draft.reset("gateway.port")
@@ -251,13 +271,13 @@ describe("patchFor", () => {
     })
   })
 
-  it("перенос при пустой записи — только правки", () => {
+  it("a transfer onto an empty entry — only the edits", () => {
     const draft = new SettingsDraft({})
     draft.set("gateway.port", 6000)
     expect(draft.patchFor(false)).toEqual({ "gateway.port": 6000 })
   })
 
-  it("dirty(false) считает перенос изменением, dirty() — только правки", () => {
+  it("dirty(false) counts a transfer as a change, dirty() — only edits", () => {
     const draft = new SettingsDraft(PKG_ENTRY)
     expect(draft.dirty()).toBe(false)
     expect(draft.dirty(false)).toBe(true)

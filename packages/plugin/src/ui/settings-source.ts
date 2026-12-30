@@ -41,12 +41,18 @@ export interface ConfigSource {
   envContent: boolean
 }
 
-/** Lexical path normalization: no `file://`, no trailing slash, resolved `.`/`..`, single slashes. */
+/** A Windows drive prefix (`C:`) — a drive path is absolute even though it does not start with a slash. */
+const DRIVE = /^([a-zA-Z]):(?=\/|$)/
+
+/** Lexical path normalization: no `file://`, no trailing slash, resolved `.`/`..`, single slashes; a Windows drive path (`C:\x`, `file:///C:/x`) is absolute and its drive letter folds to upper case, so the spellings a config file, a realpath and this module builds all compare equal. */
 function normalize(target: string, baseDir?: string): string {
   let value = target.replaceAll("\\", "/")
-  if (value.startsWith("file://")) value = value.slice("file://".length)
-  if (!value.startsWith("/") && baseDir !== undefined) value = `${baseDir}/${value}`
-  const absolute = value.startsWith("/") // computed after the base is joined — a relative path resolved against it is absolute
+  if (value.startsWith("file://")) value = value.slice("file://".length).replace(/^\/(?=[a-zA-Z]:)/, "")
+  if (!value.startsWith("/") && !DRIVE.test(value) && baseDir !== undefined) value = `${baseDir}/${value}`
+  // computed after the base is joined — a relative path resolved against it is absolute
+  const drive = DRIVE.exec(value)?.[1]?.toUpperCase() ?? null
+  if (drive !== null) value = value.slice(drive.length + 1) // the walk below is separator-driven
+  const absolute = drive !== null || value.startsWith("/")
   const segments: string[] = []
   for (const segment of value.split("/")) {
     if (segment === "" || segment === ".") continue
@@ -57,7 +63,17 @@ function normalize(target: string, baseDir?: string): string {
     }
     segments.push(segment)
   }
-  return (absolute ? "/" : "") + segments.join("/")
+  const body = segments.join("/")
+  return drive !== null ? `${drive}:/${body}` : absolute ? `/${body}` : body
+}
+
+/** Equal after normalization; two Windows drive paths also compare case-insensitively (NTFS paths are case-insensitive), POSIX ones stay exact. */
+export function samePath(a: string, b: string): boolean {
+  const left = normalize(a)
+  const right = normalize(b)
+  if (left === right) return true
+  const drivePath = /^[A-Z]:\//
+  return drivePath.test(left) && drivePath.test(right) && left.toLowerCase() === right.toLowerCase()
 }
 
 function joinPath(dir: string, ...segments: string[]): string {
@@ -107,7 +123,7 @@ function mentionsPlugin(
         ? (plugin as { package?: unknown }).package
         : undefined
   if (typeof name !== "string" || name.length === 0 || name.startsWith("-")) return false
-  return name === ctx.package || normalize(name, baseDir) === normalize(ctx.packageDir)
+  return name === ctx.package || samePath(normalize(name, baseDir), ctx.packageDir)
 }
 
 function optionsOf(plugin: string | { options?: Record<string, unknown> }): Record<string, unknown> {
@@ -179,12 +195,15 @@ function lastEntryFile(entries: ConfigEntry[], ctx: MatchContext, where: (file: 
   return found
 }
 
-/** Files the page may write: `opencode.json(c)` under the global dir, under `$OPENCODE_CONFIG_DIR`, or in the project chain. Anything else (system config, an explicit `OPENCODE_CONFIG`) is a source to show, not to edit. */
+/** Files the page may write: `opencode.json(c)` under the global dir, under `$OPENCODE_CONFIG_DIR`, or in the project chain. Anything else — the per-project overlay (`<root>/project/<id>/`, which the server refuses to write), a system config, an explicit `OPENCODE_CONFIG` — is a source to show, not to edit. */
 function editableFile(file: string, input: { globalDir: string; configDir?: string; directory: string }): boolean {
   const normalized = normalize(file)
   const roots = [input.globalDir, input.configDir].filter(
     (root): root is string => root !== undefined && root.length > 0,
   )
+  // `ConfigDiscovery.overlay` layers `<root>/project/<id>/` above every repo config — a file there wins over
+  // anything the page could write, so it must show as uneditable instead of inviting a `forbidden` save.
+  if (roots.some((root) => inside(joinPath(root, "project"), normalized))) return false
   return roots.some((root) => inside(root, normalized)) || isProjectFile(normalized, input.directory)
 }
 

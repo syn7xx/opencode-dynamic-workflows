@@ -38,6 +38,8 @@ export const SettingsOutput = z.object({
   /** The global config file OpenCode itself would edit, else the one it would create. */
   defaultFile: z.string(),
   globalDir: z.string(),
+  /** `$OPENCODE_CONFIG_DIR`, when set — a second editable global root for the page (and its `project/` a second overlay root). */
+  configDir: z.string().optional(),
   /** The canonical (realpath) location this answer came from — config entry paths arrive realpath'd, so the page's scope compares must use it (`/tmp` vs `/private/tmp`). */
   location: z.string(),
   /** False when project configs are disabled (`OPENCODE_DISABLE_PROJECT_CONFIG` / `…_PROJECT_DISABLE`). */

@@ -16,6 +16,7 @@ import { errorText } from "../ui/api"
 import { isIp, isValidValue, sameValue, SettingsDraft, type OptionPatch, type OptionValue } from "../ui/settings-draft"
 import {
   configSource,
+  samePath,
   settingsTarget,
   type ConfigEntry,
   type MatchContext,
@@ -176,6 +177,8 @@ export class SettingsController {
   scope: "global" | "project" = "global"
   /** The scope the page loaded with — what Discard returns the picker to (a scope flip counts as an edit). */
   loadedScope: "global" | "project" = "global"
+  /** The person moved the scope switch by hand: loads keep the choice (an unrelated reload must not snap the picker back), until a save settles the real source or Discard rewinds it. */
+  private scopeChosen = false
   draft: SettingsDraft | null = null
   /** The provider picked in the add-a-limit row. */
   addProvider: string | null = null
@@ -238,9 +241,9 @@ export class SettingsController {
     }
   }
 
-  /** A config file the entries list loads exists — the only existence signal the sandboxed GUI has. */
+  /** A config file the entries list loads exists — the only existence signal the sandboxed GUI has. Path-insensitive compare: the host lists paths in native form (`\` on Windows, a different drive-letter case), while `settingsTarget` builds forward-slash ones. */
   private exists = (file: string): boolean =>
-    this.entries.some((entry) => entry.type === "document" && entry.path === file)
+    this.entries.some((entry) => entry.type === "document" && entry.path !== undefined && samePath(entry.path, file))
 
   /** Whether the project scope is offered at all: project configs on, and a directory to root the file in. */
   canProject(): boolean {
@@ -255,6 +258,7 @@ export class SettingsController {
       ...this.match(this.info, out),
       entries: this.entries,
       globalDir: out.globalDir,
+      configDir: out.configDir,
       defaultFile: out.defaultFile,
       exists: this.exists,
     })
@@ -262,7 +266,8 @@ export class SettingsController {
 
   /** Whether the target file already carries our entry: it decides diff vs transfer in the draft. */
   private targetHasEntry(): boolean {
-    return this.source !== null && this.source?.path === this.target()?.file
+    const file = this.target()?.file
+    return file !== undefined && this.source !== null && samePath(this.source.path, file)
   }
 
   /**
@@ -299,7 +304,9 @@ export class SettingsController {
       this.source = src.source
       this.envContent = src.envContent
       this.providers = providersOf(this.deps.ctx)
-      this.scope = src.source?.scope ?? "global"
+      // A hand-picked scope survives unrelated loads (the routed session changed, a save is settling); only a
+      // settled state without one derives the picker from where the entry lives.
+      if (!this.scopeChosen) this.scope = src.source?.scope ?? "global"
       if (!this.canProject()) this.scope = "global"
       this.loadedScope = this.scope
       this.draft = new SettingsDraft(src.source?.options ?? {})
@@ -334,6 +341,7 @@ export class SettingsController {
   setScope(scope: "global" | "project"): void {
     if (scope === this.scope || (scope === "project" && !this.canProject())) return
     this.scope = scope
+    this.scopeChosen = true
     this.changed()
   }
 
@@ -388,6 +396,7 @@ export class SettingsController {
     // A scope flip counts as an edit (a save would transfer the keys) — Discard undoes it as well, otherwise the
     // transfer-dirty state has no way to clear and the button stays active while doing nothing visible.
     this.scope = this.loadedScope
+    this.scopeChosen = false
     this.changed()
   }
 
@@ -416,6 +425,8 @@ export class SettingsController {
       "success",
     )
     // Reads right after the write can still answer the pre-save config (the reload is debounced) — gate them.
+    // The write settled where the entry lives: the re-read derives the picker from the source again.
+    this.scopeChosen = false
     this.expectation = { file: target.file, patch, removeEntry: false }
     await this.reloadRetrying()
     this.expectation = null
@@ -465,6 +476,7 @@ export class SettingsController {
       return
     }
     this.toast(t(ctx, "settings.returned"), undefined, "success")
+    this.scopeChosen = false
     this.expectation = { file: source.path, patch: {}, removeEntry: true }
     await this.reloadRetrying()
     this.expectation = null
@@ -782,6 +794,17 @@ export class SettingsController {
     ])
   }
 
+  /** One of the two scope buttons: the active scope is primary, the other an outline. Plain buttons render their
+   * text on every desktop ≥2.6.0 — a `ui.segmented` draws labels only from 2.6.4 (`showLabels` is contract 1.22;
+   * older hosts render icon-less items as empty 40×28 tiles). */
+  private scopeButton(scope: "global" | "project"): UiNode {
+    return ui.button({
+      text: t(this.deps.ctx, scope === "global" ? "settings.scope.global" : "settings.scope.project"),
+      variant: this.scope === scope ? "primary" : "outline",
+      onPress: () => this.setScope(scope),
+    })
+  }
+
   private header(target: SaveTarget | null): UiNode {
     const ctx = this.deps.ctx
     const saved =
@@ -793,14 +816,7 @@ export class SettingsController {
         : t(ctx, "settings.outsideEditable", { file: target.file }))
     return ui.col({ w: "full", gap: 6 }, [
       this.canProject()
-        ? ui.segmented({
-            items: [
-              { id: "global", label: t(ctx, "settings.scope.global") },
-              { id: "project", label: t(ctx, "settings.scope.project") },
-            ],
-            value: this.scope,
-            onChange: (event) => this.setScope(event.value === "project" ? "project" : "global"),
-          })
+        ? ui.row({ gap: 8 }, [this.scopeButton("global"), this.scopeButton("project")])
         : ui.text(
             this.out?.projectConfig ? t(ctx, "settings.scope.noDirectory") : t(ctx, "settings.scope.projectDisabled"),
             MUTED,

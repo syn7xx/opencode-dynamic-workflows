@@ -264,7 +264,7 @@ keep working.
   finished Runs, pair a browser), and the panel's own actions (stop, resume, save, delete Unit sessions, open a
   Unit's or the Run's session).
 - **A settings page.** Open **Workflows** in Settings (or run the **Workflows: open settings** command): the Gateway
-  status, the plugin versions and every option of the plugin with Save/Discard, written to the plugin's entry in the
+  status and every option of the plugin with Save/Discard, written to the plugin's entry in the
   global or the project's `opencode.json(c)`, the rest of the file left as is. The scope switch (**Global** /
   **This project**) follows where the options live; a project entry replaces the global one entirely, so the page
   carries the keys already set over when saving to a project file. `gateway.*` options apply after an OpenCode
