@@ -179,6 +179,8 @@ export class SettingsController {
   loadedScope: "global" | "project" = "global"
   /** The person moved the scope switch by hand: loads keep the choice (an unrelated reload must not snap the picker back), until a save settles the real source or Discard rewinds it. */
   private scopeChosen = false
+  /** The directory the last applied load served — detects the routed session moving to another project: a hand-picked scope must not hop projects with it. */
+  private loadedDirectory: string | undefined
   draft: SettingsDraft | null = null
   /** The provider picked in the add-a-limit row. */
   addProvider: string | null = null
@@ -304,6 +306,11 @@ export class SettingsController {
       this.source = src.source
       this.envContent = src.envContent
       this.providers = providersOf(this.deps.ctx)
+      // A hand-picked scope belongs to the project it was picked for: when the routed session has moved to
+      // another directory, the choice must not hop over — only same-project reloads keep it.
+      if (this.loadedDirectory !== undefined && this.loadedDirectory !== (this.directory ?? ""))
+        this.scopeChosen = false
+      this.loadedDirectory = this.directory
       // A hand-picked scope survives unrelated loads (the routed session changed, a save is settling); only a
       // settled state without one derives the picker from where the entry lives.
       if (!this.scopeChosen) this.scope = src.source?.scope ?? "global"

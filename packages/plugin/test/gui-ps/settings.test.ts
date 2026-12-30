@@ -91,6 +91,8 @@ function harness(
     packageDir: "/plugins/dir",
     defaultFile: "/g/opencode.jsonc",
     globalDir: "/g",
+    // The tests move the routed session by rewriting this — the config entry below derives from it,
+    // the way both move together when the host answers from a new location.
     location: "/proj",
     projectConfig: true,
   }
@@ -145,7 +147,7 @@ function harness(
           data: [
             {
               type: "document",
-              path: "/proj/opencode.json",
+              path: `${out.location}/opencode.json`,
               info: { plugins: [{ package: "@syn7xx/opencode-dynamic-workflows", options: nextOptions() }] },
             },
           ],
@@ -177,7 +179,7 @@ function harness(
     controller.render(view)
     await Bun.sleep(1)
   }
-  return { controller, saves, toasts, editors, view, type, configReads }
+  return { controller, saves, toasts, editors, view, type, configReads, out }
 }
 
 describe("SettingsController", () => {
@@ -340,6 +342,23 @@ describe("SettingsController", () => {
     expect(controller.scope).toBe("project")
     expect(controller.canDiscard).toBe(false)
     expect(controller.canSave).toBe(false)
+  })
+
+  test("a hand-picked scope survives a same-project reload but re-derives on a project change", async () => {
+    const { controller, out, type } = harness()
+    await controller.load()
+    expect(controller.scope).toBe("project") // derived: the entry lives in the project file
+    controller.setScope("global")
+    await controller.load() // an unrelated same-project reload keeps the hand-picked scope…
+    expect(controller.scope).toBe("global")
+    // …but the routed session moving to another project must not carry the choice over: the picker
+    // describes the new source again.
+    controller.directory = "/other"
+    out.location = "/other"
+    await controller.load()
+    expect(controller.scope).toBe("project")
+    expect(controller.loadedScope).toBe("project")
+    void type
   })
 
   test("discarding an unsaved provider removal restores its editor", async () => {
