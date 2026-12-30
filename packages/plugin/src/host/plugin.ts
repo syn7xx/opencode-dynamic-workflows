@@ -26,7 +26,7 @@ import type { ToolContext } from "@opencode/plugin/promise/tool"
 import { createBroker } from "../broker"
 import { confine } from "../capabilities"
 import { configureLimits, engineGlobal, locationSlot } from "../engine-global"
-import { ensureGateway, type GatewayHandle } from "../gateway/server"
+import { ensureGateway, stopGateway, type GatewayHandle } from "../gateway/server"
 import type { EngineHost, HostSessionInfo } from "../host"
 import { isHiddenMcpTool } from "../isolation"
 import { createJournal, journalRoot, subscribeJournal } from "../journal"
@@ -968,12 +968,15 @@ export async function setup(ctx: Context): Promise<() => Promise<void>> {
   // Gateway
   // --------------------------------------------------------------------------------------------------------------
 
+  // Enabled: start the Gateway, or reconcile a live one with this config — a saved `gateway.*` option re-runs this
+  // setup (through a location reload) in the same process, and the listener is a process-wide singleton that must
+  // follow the new port/bind/auth/allow-lists. Disabled: stop it, or a toggle would leave an orphaned listener.
   const gateway = config.gateway.enabled
     ? await ensureGateway(config.gateway).catch((error: unknown) => {
         console.warn(`[workflow] gateway did not start: ${error instanceof Error ? error.message : String(error)}`)
         return null
       })
-    : null
+    : (await stopGateway().catch(() => {}), null)
   const unregisterGateway = gateway?.register(location, service) ?? (() => {})
 
   return async () => {

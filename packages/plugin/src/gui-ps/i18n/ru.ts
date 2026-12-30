@@ -133,6 +133,7 @@ export default {
   "settings.saved": "Опции сохранены.",
   "settings.saveFailed": "Не сохранено: {{error}}",
   "settings.saveBlocked": "Сохранение заблокировано: {{keys}}.",
+  "settings.savedCancelled": "Ожидающие подтверждения и вопросы отменены перезагрузкой.",
   "settings.restartToast": "Опции Gateway применятся после перезапуска OpenCode.",
   "settings.approvalReset": "Следующий встроенный воркфлоу снова спросит.",
   "settings.returned": "Возвращены глобальные опции.",

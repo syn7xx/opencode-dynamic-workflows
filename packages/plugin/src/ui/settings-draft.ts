@@ -110,9 +110,53 @@ export function sameValue(a: unknown, b: unknown): boolean {
   return a === b
 }
 
-const TOP_KEYS = ["inline", "inlineCapabilities", "notify", "retention", "maxConcurrentUnits", "maxConcurrentRuns"]
-const LIMIT_KEYS = ["maxUnits", "maxItemsPerCall", "maxUnitSteps"]
-const GATEWAY_KEYS = ["enabled", "bind", "port", "allowedOrigins", "auth", "web"]
+/** The structural slice of a `settings-source` {@link SourceRef} the expectation check reads (kept local: the draft module knows nothing about config files beyond this). */
+export interface ExpectationSource {
+  readonly path: string
+  readonly options: Record<string, unknown>
+}
+
+/**
+ * Whether a freshly read source reflects an in-flight save: the target file carries our entry (or no longer does
+ * after a removal) and every patched key shows its new value. The plugin's config update is debounced, so a read
+ * right after a write can still answer the PRE-save config — applying it would flip the controls back mid-save.
+ */
+export function matchesExpectation(
+  source: ExpectationSource | null,
+  e: { file: string; patch: OptionPatch; removeEntry: boolean },
+): boolean {
+  if (e.removeEntry) return source?.path !== e.file
+  if (source === null || source.path !== e.file) return false
+  const saved = new SettingsDraft(source.options).saved
+  for (const [key, value] of Object.entries(e.patch)) {
+    if (value === null) {
+      if (key in saved) return false
+    } else if (!sameValue(saved[key], value)) return false
+  }
+  return true
+}
+
+/** The options the page edits, flat, with no nesting — the keys a text field or a picker can own. */
+const TOP_KEYS: readonly string[] = [
+  "inline",
+  "inlineCapabilities",
+  "notify",
+  "retention",
+  "maxConcurrentUnits",
+  "maxConcurrentRuns",
+]
+const LIMIT_KEYS: readonly string[] = ["maxUnits", "maxItemsPerCall", "maxUnitSteps"]
+const GATEWAY_KEYS: readonly string[] = ["enabled", "bind", "port", "allowedOrigins", "auth", "web"]
+
+/** The keys whose value a text field carries (a number typed as digits), as opposed to a switch or a picker. */
+export const NUMBER_KEYS = [
+  "maxConcurrentUnits",
+  "maxConcurrentRuns",
+  "limits.maxUnits",
+  "limits.maxItemsPerCall",
+  "limits.maxUnitSteps",
+  "gateway.port",
+] as const
 
 /**
  * The entry's options → flat dotted keys: the 15 fixed options plus `providerConcurrency.<id>`. Unknown keys are
@@ -130,6 +174,30 @@ function flatten(options: Record<string, unknown>): Record<string, OptionValue> 
   for (const [id, value] of Object.entries(providers))
     if (id.length > 0 && value !== undefined) out[`providerConcurrency.${id}`] = value as OptionValue
   return out
+}
+
+/**
+ * The value a text field's text carries: empty resets the key (`null`); a number key (or a provider limit) takes
+ * plain decimal digits and anything else stays a string, so `isValidValue` marks the field and Save stays off
+ * (`Number` alone would take "0x10" or "1e2" as a valid integer); a list key splits on lines and commas.
+ */
+export function parseText(key: string, text: string): OptionValue | null {
+  const trimmed = text.trim()
+  if (trimmed === "") return null
+  if ((NUMBER_KEYS as readonly string[]).includes(key) || key.startsWith("providerConcurrency."))
+    return /^\d+$/.test(trimmed) ? Number(trimmed) : text
+  if (key === "gateway.allowedOrigins")
+    return text
+      .split(/[\n,]/)
+      .map((item) => item.trim())
+      .filter((item) => item !== "")
+  return text
+}
+
+/** A value as a text field would show it: an array one item per line, everything else `String(value)`. */
+export function formatValue(value: unknown): string {
+  if (value === undefined) return ""
+  return Array.isArray(value) ? value.join("\n") : String(value)
 }
 
 /** The working copy of the active entry's options: `saved` is what the file holds, `draft` is what a save would write. */

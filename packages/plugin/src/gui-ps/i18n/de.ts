@@ -133,6 +133,7 @@ export default {
   "settings.saved": "Optionen gespeichert.",
   "settings.saveFailed": "Nicht gespeichert: {{error}}",
   "settings.saveBlocked": "Speichern ist blockiert: {{keys}}.",
+  "settings.savedCancelled": "Ausstehende Genehmigungen und Fragen wurden durch das Neuladen verworfen.",
   "settings.restartToast": "Gateway-Optionen gelten nach einem Neustart von OpenCode.",
   "settings.approvalReset": "Der nächste Inline-Workflow fragt wieder.",
   "settings.returned": "Zurück zu den globalen Optionen.",

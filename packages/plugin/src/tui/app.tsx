@@ -15,6 +15,7 @@ import { formAnswer, findForm } from "../ui/answer"
 import { bindApi, errorText } from "../ui/api"
 import { cleanupPending, cleanupRun, cleanupTargets } from "../ui/cleanup"
 import { savedArgs, savedCommand, shortId, workflowName } from "../ui/format"
+import type { ConfigEntry } from "../ui/settings-source"
 import {
   anyLive,
   emptyState,
@@ -25,6 +26,8 @@ import {
   type SyncState,
 } from "../ui/state"
 import { WorkflowSync } from "../ui/sync"
+import { SettingsPage } from "./settings"
+import { SettingsScreen } from "./settings-view"
 import { LibraryPage, PANEL, RunPanel, SidebarRuns, Strip, type Actions, type Wf } from "./views"
 
 export const ROUTE = "workflows"
@@ -42,7 +45,11 @@ export function setupWorkflowsTui(context: Context): () => void {
   const [panelTarget, setPanelTarget] = createSignal<{ runId?: string; answer?: boolean } | undefined>(undefined)
   const [panelFocus, setPanelFocus] = createSignal(false)
   const [savedWorkflows, setSavedWorkflows] = createSignal<readonly WorkflowListing[]>([])
-  let returnTo: ReturnType<Context["ui"]["router"]["current"]> | null = null
+  type Route = ReturnType<Context["ui"]["router"]["current"]>
+  /** Where "back" goes, one frame per plugin route entered: the session or library you came from. A stack, so
+   * session → library → back → session unwinds in order. (Settings is a dialog, not a route: it never touches it.) */
+  const returnStack: Route[] = []
+  const returnTo = () => returnStack.at(-1) ?? null
 
   const toast = (
     message: string,
@@ -105,7 +112,10 @@ export function setupWorkflowsTui(context: Context): () => void {
     return route.type === "session" ? route.sessionID : undefined
   }
   /** The session the user came from: the one in view, or the one `/workflows` was opened over. */
-  const originSession = () => sessionInView() ?? (returnTo?.type === "session" ? returnTo.sessionID : undefined)
+  const originSession = () => {
+    const back = returnTo()
+    return sessionInView() ?? (back?.type === "session" ? back.sessionID : undefined)
+  }
 
   // Loads can overlap (start, page open, refresh, save): only the newest one's answer is kept.
   let savedLoads = 0
@@ -166,16 +176,33 @@ export function setupWorkflowsTui(context: Context): () => void {
     await context.client.session.remove({ sessionID }, at)
   }
 
-  const openRoute = (target: { runId?: string; unitId?: string; answer?: boolean } = {}) => {
+  /** Push the current route as the "back" target when it differs from the plugin route we are entering. */
+  const rememberReturn = (name: string, stack: Route[]) => {
     const route = context.ui.router.current()
-    if (route.type !== "plugin") returnTo = route
+    if (route.type === "plugin" && route.name === name) return
+    stack.push(route)
+  }
+
+  const openRoute = (target: { runId?: string; unitId?: string; answer?: boolean } = {}) => {
+    rememberReturn(ROUTE, returnStack)
     context.ui.router.navigate({ type: "plugin", name: ROUTE, data: { ...target, at: Date.now() } })
   }
 
   const leaveRoute = () => {
-    const target = returnTo
-    returnTo = null
-    if (target && target.type !== "plugin") context.ui.router.navigate(target)
+    const target = returnStack.pop() ?? null
+    if (!target) {
+      context.ui.router.navigate({ type: "home" })
+      return
+    }
+    // The library is a plugin route: go back to it in place.
+    if (target.type === "plugin" && target.name === ROUTE) {
+      context.ui.router.navigate({ type: "plugin", name: ROUTE })
+      return
+    }
+    // A session: focus its existing window/tab instead of opening a new one (`router.navigate` would create a
+    // second view of the same session). Fall back to the route only when tabs are unavailable.
+    if (target.type === "session" && context.ui.tabs.enabled() && context.ui.tabs.focus(target.sessionID)) return
+    if (target.type !== "plugin") context.ui.router.navigate(target)
     else context.ui.router.navigate({ type: "home" })
   }
 
@@ -382,7 +409,7 @@ export function setupWorkflowsTui(context: Context): () => void {
         context.client.session.command({ sessionID, ...command, delivery: "queue" } as never),
       )
       if (sent === null) return
-      returnTo = null
+      returnStack.length = 0
       context.ui.router.navigate({ type: "session", sessionID })
       toast(`Sent /${command.name} to the session.`, "success")
     },
@@ -413,6 +440,7 @@ export function setupWorkflowsTui(context: Context): () => void {
     },
     openPanel: (runId, sessionID) => openPanel(runId, sessionID),
     openRoute: (target) => openRoute(target),
+    openSettings: () => openSettings(),
   }
 
   const wf: Wf = {
@@ -424,6 +452,61 @@ export function setupWorkflowsTui(context: Context): () => void {
     open: (runId) => sync.open(runId),
     loadUnit: async (runId, unitId) => (await attempt("Load Unit", () => api.getUnit({ runId, unitId })))?.unit ?? null,
     actions,
+  }
+
+  // --- the settings page -----------------------------------------------------------------------------------------
+
+  const [settingsVersion, setSettingsVersion] = createSignal(0)
+  const settings = new SettingsPage({
+    api,
+    // The config documents of this location, lowest → highest — the same entries the desktop page reads
+    // (`GET /api/config`). The page only needs the plugin record of each, so its narrow `ConfigEntry` fits.
+    config: async () =>
+      (await context.client.config.get(
+        location ? { location: { directory: location.directory } } : {},
+      )) as unknown as ConfigEntry[],
+    providers: async () => {
+      await context.data.location.provider.sync(location)
+      return (context.data.location.provider.list(location) ?? []).map((provider) => ({
+        id: provider.id,
+        name: provider.name ?? provider.id,
+      }))
+    },
+    directory: location?.directory,
+    toast: (message, variant = "info") => toast(message, variant),
+    changed: () => setSettingsVersion((version) => version + 1),
+    onSaved: () => context.ui.dialog.clear(),
+    // The host rebuilds every loaded location from the config on disk: the plugin's options are read once per setup,
+    // so this is what makes a saved `gateway.port`/`bind`/`auth` take effect without restarting OpenCode.
+    reloadLocations: () => context.client.location.reload(),
+  })
+
+  const openSettings = () => {
+    // A dialog, not a router page: the chat behind it stays in place, and closing it needs no route bookkeeping —
+    // Esc closes the dialog and the person is exactly where they were.
+    // Refresh a clean page (another surface may have written the file since); a page with unsaved edits keeps its
+    // draft, so closing the dialog and reopening it does not silently throw the draft away. The predicate is the pure
+    // dirty signal, not `canDiscard` (which folds `!loading` in and would read as "clean" mid-refresh).
+    if (!settings.loading && !settings.dirty) void settings.load()
+    // The dialog's overlay closes on mouse-up anywhere outside the dialog box: opening it from a mouse-down handler
+    // would make the same click's release land on the fresh overlay and shut it at once. Callers open on mouse-up.
+    context.ui.dialog.show(
+      () => (
+        <SettingsScreen
+          context={context}
+          page={settings}
+          version={settingsVersion}
+          active={() => true}
+          onExit={() => context.ui.dialog.clear()}
+        />
+      ),
+      // A host-side close (an overlay click) never runs `onExit`: abort whatever sub-mode is open, so a pending
+      // "return to global?" question is answered "no" instead of leaking its promise and resurfacing later.
+      () => settings.closeMode(),
+    )
+    // Centred, and only as tall as its content: `large` (88 columns) is a comfortable panel width for the rows, and
+    // `centered` puts it in the middle of the screen instead of hanging under the header.
+    context.ui.dialog.set({ size: "large", centered: true })
   }
 
   // --- the `/workflows` command ----------------------------------------------------------------------------------
@@ -447,6 +530,9 @@ export function setupWorkflowsTui(context: Context): () => void {
       case "pair":
         await actions.pair()
         return
+      case "settings":
+        openSettings()
+        return
       case "refresh":
         await actions.refresh()
         return
@@ -461,7 +547,7 @@ export function setupWorkflowsTui(context: Context): () => void {
         if (match) openRoute({ runId: match.runId })
         else
           toast(
-            `/workflows [panel | answer | cleanup | pair | refresh | <run id or workflow>] — no Run matches "${needle}".`,
+            `/workflows [panel | answer | cleanup | pair | settings | refresh | <run id or workflow>] — no Run matches "${needle}".`,
             "warning",
           )
       }
@@ -475,7 +561,7 @@ export function setupWorkflowsTui(context: Context): () => void {
         {
           id: "workflows.library",
           title: "Workflows: open the run library",
-          description: "/workflows [panel | answer | cleanup | pair | refresh | <run>]",
+          description: "/workflows [panel | answer | cleanup | pair | settings | refresh | <run>]",
           group: "Workflows",
           bind: "<leader>f",
           palette: true,
@@ -510,6 +596,14 @@ export function setupWorkflowsTui(context: Context): () => void {
           group: "Workflows",
           palette: true,
           run: () => void actions.pair(),
+        },
+        {
+          id: "workflows.settings",
+          title: "Workflows: open settings",
+          description: "Options of the plugin, written to the global or the project's opencode.json(c)",
+          group: "Workflows",
+          palette: true,
+          run: () => openSettings(),
         },
       ],
     }))

@@ -43,8 +43,13 @@ export interface GatewayHandle {
   register(location: string, service: WorkflowService): () => void
   /** Is a web client subscribed to this location's events right now? */
   attached(location: string): boolean
+  /** How many locations this listener is serving. A location turning `gateway.enabled` off must not take it down
+   * while any other location still relies on it. */
+  locations(): number
   createPairingCode(): { code: string; expiresAt: number; url: string }
   tokens: TokenStore
+  /** The config signature this listener was built from — `ensureGateway` restarts the server when it changes. */
+  signature?: string
   stop(): Promise<void>
 }
 
@@ -54,7 +59,14 @@ export interface GatewayOptions {
 }
 
 const GATEWAY_KEY = "gateway"
+/** The in-flight start, kept with the config signature it was started for: a second caller with a different config
+ * must not be handed a listener built from the first one's. */
 const GATEWAY_PROMISE_KEY = "gateway:starting"
+
+interface PendingStart {
+  signature: string
+  promise: Promise<GatewayHandle>
+}
 
 const STATUS: Record<ProtocolErrorCode, number> = {
   not_found: 404,
@@ -644,6 +656,9 @@ export async function startGateway(config: GatewayConfig, options: GatewayOption
     attached(location) {
       return (subscribers.get(location) ?? 0) > 0
     },
+    locations() {
+      return services.size
+    },
     createPairingCode() {
       return { ...tokens.createPairingCode(), url: baseUrl }
     },
@@ -654,19 +669,66 @@ export async function startGateway(config: GatewayConfig, options: GatewayOption
   return gateway
 }
 
-/** The process-wide Gateway: started once, shared by every location instance. */
+/** The config axes a live listener is built from: Bun's `serve` takes host and port at bind time, and the
+ * Host/Origin allow-lists and the auth mode are closed over when the routes are created. */
+function gatewaySignature(config: GatewayConfig): string {
+  return JSON.stringify([config.bind, config.port, config.auth, config.web, [...config.allowedOrigins].toSorted()])
+}
+
+/**
+ * The process-wide Gateway: started once, shared by every location instance — and reconciled with the config on every
+ * call, because a saved `gateway.*` option must take effect without restarting OpenCode. A location reload re-runs the
+ * plugin setup in the SAME process, so the singleton would otherwise keep serving the old port and allow-lists forever.
+ *
+ * The token store is file-backed and survives the restart, so paired clients keep working. A failed restart never
+ * leaves the process without a Gateway: the old handle is stopped first, and if the new bind fails the error reaches
+ * the caller, which logs it.
+ */
 export async function ensureGateway(config: GatewayConfig, options: GatewayOptions = {}): Promise<GatewayHandle> {
   const singletons = engineGlobal().singletons
+  const signature = gatewaySignature(config)
   const existing = singletons.get(GATEWAY_KEY) as GatewayHandle | undefined
-  if (existing) return existing
-  let starting = singletons.get(GATEWAY_PROMISE_KEY) as Promise<GatewayHandle> | undefined
-  if (!starting) {
-    starting = startGateway(config, options).then((handle) => {
-      singletons.set(GATEWAY_KEY, handle)
-      return handle
-    })
-    singletons.set(GATEWAY_PROMISE_KEY, starting)
-    starting.catch(() => singletons.delete(GATEWAY_PROMISE_KEY))
+  if (existing && existing.signature === signature) return existing
+  if (existing) {
+    // A different config: stop the old listener first, or the same port would refuse the new bind.
+    singletons.delete(GATEWAY_KEY)
+    await existing.stop().catch(() => {})
   }
-  return starting
+  const pending = singletons.get(GATEWAY_PROMISE_KEY) as PendingStart | undefined
+  if (pending && pending.signature === signature) return pending.promise
+  // A start for a different config is still in flight: let it settle, then reconcile its result against this config
+  // — otherwise the second caller would silently be handed the first one's listener.
+  if (pending) await pending.promise.catch(() => {})
+  const started = singletons.get(GATEWAY_KEY) as GatewayHandle | undefined
+  if (started && started.signature === signature) return started
+  if (started) {
+    singletons.delete(GATEWAY_KEY)
+    await started.stop().catch(() => {})
+  }
+  const promise = startGateway(config, options).then((handle) => {
+    handle.signature = signature
+    singletons.set(GATEWAY_KEY, handle)
+    return handle
+  })
+  const pendingStart: PendingStart = { signature, promise }
+  singletons.set(GATEWAY_PROMISE_KEY, pendingStart)
+  promise.then(() => singletons.delete(GATEWAY_PROMISE_KEY)).catch(() => singletons.delete(GATEWAY_PROMISE_KEY))
+  return promise
+}
+
+/**
+ * Take the process-wide Gateway down when a location turns `gateway.enabled` off — but only if no other location is
+ * still being served: the listener is shared (`register(location, service)`), and one project's `gateway.enabled:
+ * false` must not stop the HTTP surface another project is using. The last location to leave takes it down; a
+ * location that never had it simply does nothing.
+ */
+export async function stopGateway(): Promise<void> {
+  const singletons = engineGlobal().singletons
+  const existing = singletons.get(GATEWAY_KEY) as GatewayHandle | undefined
+  if (!existing) return
+  // Locations still registered belong to other plugin instances (this one has not registered yet — the stop runs
+  // before `register` in the setup). One left means only the caller is not accounted for.
+  if (existing.locations() > 0) return
+  singletons.delete(GATEWAY_KEY)
+  await existing.stop().catch(() => {})
 }

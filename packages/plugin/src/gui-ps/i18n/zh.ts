@@ -127,6 +127,7 @@ export default {
   "settings.saved": "选项已保存。",
   "settings.saveFailed": "未保存：{{error}}",
   "settings.saveBlocked": "保存已被阻止：{{keys}}。",
+  "settings.savedCancelled": "重新加载已取消待处理的批准和问题。",
   "settings.restartToast": "Gateway 选项将在 OpenCode 重启后生效。",
   "settings.approvalReset": "下一个内联工作流会再次询问。",
   "settings.returned": "已恢复全局选项。",

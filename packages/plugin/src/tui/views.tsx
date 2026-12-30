@@ -108,6 +108,8 @@ export interface Actions {
   startSaved(listing: WorkflowListing): Promise<string | null>
   openPanel(runId?: string, sessionID?: string): void
   openRoute(target?: { runId?: string; answer?: boolean }): void
+  /** Open the Workflows settings page (`/workflows settings`). */
+  openSettings(): void
   /** Open a web app page in the system browser. */
   openInBrowser(url: string): void
 }
@@ -1640,30 +1642,37 @@ export function Strip(props: { wf: Wf; sessionID: string }) {
   )
 }
 
-/** Sidebar block: two lines per Run of this session (most recent four). Click opens the panel on that Run. */
+/** Sidebar block: a header with Settings on the right of the "Workflows" title, then two lines per Run of this
+ * session (most recent four). A Run's click opens the panel on that Run; Settings opens the settings dialog. */
 export function SidebarRuns(props: { wf: Wf; sessionID: string }) {
   const th = () => props.wf.context.theme
   const entries = () => sessionEntries(props.wf.state(), props.sessionID).slice(0, 4)
   const measured = useWidth(36)
   return (
-    <Show when={entries().length > 0}>
-      <box flexDirection="column" width="100%" ref={measured.ref} onSizeChange={measured.onSizeChange}>
+    <box flexDirection="column" width="100%" ref={measured.ref} onSizeChange={measured.onSizeChange}>
+      {/* The title and Settings share one line: Settings is a page-level action, not a Run, and sitting opposite
+          the title keeps it out of the list's reading order while staying one click away. */}
+      <box flexDirection="row" justifyContent="space-between" alignItems="center" width="100%">
         <text fg={th().text.base}>
           <b>Workflows</b>
         </text>
-        <For each={entries()}>
-          {(entry) => {
-            const lines = () => sidebarLines(entry, props.wf.now(), Math.max(12, measured.width()))
-            return (
-              <box flexDirection="column" onMouseDown={() => props.wf.actions.openPanel(entry.runId, props.sessionID)}>
-                <text fg={toneColor(props.wf.context, runStatus(entry).tone)}>{lines()[0]}</text>
-                <text fg={th().text.muted}>{lines()[1]}</text>
-              </box>
-            )
-          }}
-        </For>
+        <box flexDirection="row" gap={1} flexShrink={0} onMouseUp={() => props.wf.actions.openSettings()}>
+          <text fg={th().text.muted}>⚙</text>
+          <text fg={th().text.muted}>Settings</text>
+        </box>
       </box>
-    </Show>
+      <For each={entries()}>
+        {(entry) => {
+          const lines = () => sidebarLines(entry, props.wf.now(), Math.max(12, measured.width()))
+          return (
+            <box flexDirection="column" onMouseDown={() => props.wf.actions.openPanel(entry.runId, props.sessionID)}>
+              <text fg={toneColor(props.wf.context, runStatus(entry).tone)}>{lines()[0]}</text>
+              <text fg={th().text.muted}>{lines()[1]}</text>
+            </box>
+          )
+        }}
+      </For>
+    </box>
   )
 }
 

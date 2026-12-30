@@ -198,6 +198,23 @@ export class WorkflowSync {
   async poll(): Promise<void> {
     if (this.busy || !this.state.ready) return
     await this.catchup(this.state.seq)
+    // The Gateway is a process-wide listener that a saved `gateway.*` option moves to another port without a restart
+    // (`POST /api/location/reload` + the reconcile in `ensureGateway`). A resync is what carries the new URL into the
+    // state, and nothing else asks for it, so the links built from `webUrl` would keep the old address — quite possibly
+    // pointing at nothing. Cheap enough for the heartbeat it already runs on.
+    await this.refreshGateway()
+  }
+
+  /** Re-read the Gateway's address (`info.gateway`) and keep the state's `webUrl` in step. */
+  private async refreshGateway(): Promise<void> {
+    try {
+      const info = await this.options.api.info()
+      const webUrl = info.gateway.web === false ? undefined : (info.gateway.url ?? undefined)
+      if (this.state.webUrl === webUrl) return
+      this.set({ ...this.state, webUrl })
+    } catch {
+      // A heartbeat read failing is not worth an error banner: the next beat retries.
+    }
   }
 
   /** Read one Run in full (an event needed its Units, or a view opened it). */

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "bun:test"
 
-import { SettingsDraft, type OptionValue } from "../src/ui/settings-draft"
+import { formatValue, matchesExpectation, parseText, SettingsDraft, type OptionValue } from "../src/ui/settings-draft"
 
 /** An object-form entry's options, as a real config file would hold them. */
 const PKG_ENTRY = {
@@ -282,5 +282,59 @@ describe("patchFor", () => {
     expect(draft.dirty()).toBe(false)
     expect(draft.dirty(false)).toBe(true)
     expect(draft.dirty(true)).toBe(false)
+  })
+})
+
+describe("parseText / formatValue", () => {
+  it("empty text resets the key; digits become a number; junk stays a string so validation blocks it", () => {
+    expect(parseText("maxConcurrentUnits", "   ")).toBeNull()
+    expect(parseText("maxConcurrentUnits", "12")).toBe(12)
+    expect(parseText("maxConcurrentUnits", "1e3")).toBe("1e3")
+    expect(parseText("gateway.port", "0x10")).toBe("0x10")
+    expect(parseText("providerConcurrency.github-copilot", "4")).toBe(4)
+    expect(parseText("gateway.bind", "lan")).toBe("lan")
+  })
+
+  it("allowedOrigins split on lines and commas, trimming and dropping empties", () => {
+    expect(parseText("gateway.allowedOrigins", "https://a.example\n https://b.example ,\n\nhttps://c.example")).toEqual(
+      ["https://a.example", "https://b.example", "https://c.example"],
+    )
+    expect(parseText("gateway.allowedOrigins", "  ")).toBeNull()
+  })
+
+  it("formatValue shows an array one item per line", () => {
+    expect(formatValue(undefined)).toBe("")
+    expect(formatValue(5)).toBe("5")
+    expect(formatValue(["a", "b"])).toBe("a\nb")
+  })
+})
+
+describe("matchesExpectation", () => {
+  it("a removal is settled when the source no longer points at the file", () => {
+    const file = "/g/opencode.json"
+    expect(matchesExpectation({ path: file, options: {} }, { file, patch: {}, removeEntry: true })).toBe(false)
+    expect(matchesExpectation(null, { file, patch: {}, removeEntry: true })).toBe(true)
+    expect(matchesExpectation({ path: "/other", options: {} }, { file, patch: {}, removeEntry: true })).toBe(true)
+  })
+
+  it("a write is settled only when the entry carries every patched value", () => {
+    const file = "/g/opencode.json"
+    const patch = { notify: true, "limits.maxUnits": 900 }
+    const expectation = { file, patch, removeEntry: false }
+    expect(matchesExpectation(null, expectation)).toBe(false)
+    expect(matchesExpectation({ path: "/other", options: {} }, expectation)).toBe(false)
+    // The pre-save options still answer: not settled.
+    expect(matchesExpectation({ path: file, options: { notify: false, limits: { maxUnits: 900 } } }, expectation)).toBe(
+      false,
+    )
+    expect(matchesExpectation({ path: file, options: { notify: true, limits: { maxUnits: 900 } } }, expectation)).toBe(
+      true,
+    )
+    // A `null` in the patch must be gone from the file.
+    const removal = { file, patch: { notify: null }, removeEntry: false }
+    expect(matchesExpectation({ path: file, options: { notify: true, limits: { maxUnits: 900 } } }, removal)).toBe(
+      false,
+    )
+    expect(matchesExpectation({ path: file, options: { limits: { maxUnits: 900 } } }, removal)).toBe(true)
   })
 })

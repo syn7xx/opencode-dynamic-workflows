@@ -132,6 +132,7 @@ export default {
   "settings.saved": "Opciones guardadas.",
   "settings.saveFailed": "No guardado: {{error}}",
   "settings.saveBlocked": "Guardado bloqueado: {{keys}}.",
+  "settings.savedCancelled": "Las aprobaciones y preguntas pendientes se cancelaron al recargar.",
   "settings.restartToast": "Las opciones del Gateway se aplican tras reiniciar OpenCode.",
   "settings.approvalReset": "El próximo Workflow inline vuelve a preguntar.",
   "settings.returned": "Se volvieron a las opciones globales.",

@@ -131,6 +131,7 @@ export default {
   "settings.saved": "Seçenekler kaydedildi.",
   "settings.saveFailed": "Kaydedilmedi: {{error}}",
   "settings.saveBlocked": "Kaydetme engellendi: {{keys}}.",
+  "settings.savedCancelled": "Bekleyen onaylar ve sorular yeniden yükleme ile iptal edildi.",
   "settings.restartToast": "Gateway seçenekleri OpenCode yeniden başlayınca uygulanır.",
   "settings.approvalReset": "Bir sonraki inline Workflow yine sorar.",
   "settings.returned": "Global seçeneklere dönüldü.",
