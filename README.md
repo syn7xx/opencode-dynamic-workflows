@@ -216,7 +216,15 @@ builds the args and runs it. <kbd>s</kbd> starts a Workflow that needs no args a
 | Approval | <kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>PgUp</kbd>/<kbd>PgDn</kbd>, <kbd>Home</kbd>/<kbd>End</kbd> scroll the script · <kbd>←</kbd>/<kbd>→</kbd> choose · <kbd>↵</kbd> confirm |
 | Anywhere | <kbd>j</kbd>/<kbd>k</kbd> or arrows to move · <kbd>⌫</kbd> back |
 
-`/workflows` also takes `panel`, `answer`, `cleanup`, `pair`, `refresh`, or a Run id or Workflow name to open.
+`/workflows` also takes `panel`, `answer`, `cleanup`, `pair`, `settings`, `refresh`, or a Run id or Workflow name
+to open.
+
+`/workflows settings` (or **Workflows: open settings** in the palette) is the TUI's own settings page: the same
+options as the desktop page below, written to the plugin's entry in the global or the project's `opencode.json(c)`
+with the rest of the file left as is. <kbd>↵</kbd> flips a switch, cycles a picker or opens a text field,
+<kbd>←</kbd>/<kbd>→</kbd> change a picker, <kbd>s</kbd> saves, <kbd>u</kbd> discards, <kbd>r</kbd> reloads, and
+<kbd>d</kbd> removes a provider limit. An empty field resets the option to its default; invalid values keep Save off
+and are named above the list. `gateway.*` options apply after an OpenCode restart.
 
 ### In the browser
 
