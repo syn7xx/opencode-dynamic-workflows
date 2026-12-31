@@ -6,6 +6,8 @@
  *  - forks and pre-convention orphans carry the marker in their title: the full `runId` after `wf/`, then a
  *    space, then a purpose. A fork cannot take a title at creation (`SessionForkInput = { sessionID, before? }`)
  *    and inherits "<title> (fork #N)", so the marker is set by renaming the fork right after `session.fork`.
+ * The mechanics are for the Unit's own opencode client (the SDK session API): the model-facing session tools
+ * cannot follow them — `opencode.session.create` has no `parentID` parameter and there is no `session.fork` tool.
  * The strings live here so the prompt directive and the cleanup discovery cannot drift apart.
  */
 
@@ -26,10 +28,10 @@ export function isHelperSession(title: string | null | undefined, runId: string)
  */
 export function helperPromptDirective(runId: string, sessionID: string): string {
   return (
-    `Helper sessions: create them with \`session.create\` passing \`parentID\` = "${sessionID}" — this Unit ` +
-    `session's id; they are then removed with it by the cascade. To fork your own session (\`session.fork\` ` +
-    `with \`sessionID\` = "${sessionID}"), rename the fork immediately afterwards to "${helperMarker(runId)}<purpose>" ` +
-    `via \`opencode.session.rename\`, passing the fork's id from the \`session.fork\` result as \`sessionID\` — ` +
-    `without that argument rename renames your own session and the fork stays unmarked.`
+    `Helper sessions: via your own opencode client (the SDK session API — the session model-tools cannot do ` +
+    `this). Create them with \`session.create\` and \`parentID\` = "${sessionID}"; they are removed with this ` +
+    `Unit by the cascade. To fork your session (\`session.fork\` with \`sessionID\` = "${sessionID}"), rename ` +
+    `the fork at once (\`session.update\`) to "${helperMarker(runId)}<purpose>", passing the fork's id — ` +
+    `renaming without it marks your own session, not the fork.`
   )
 }
