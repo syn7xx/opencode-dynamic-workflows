@@ -260,9 +260,37 @@ describe("audit regressions — permission decisions and native forms", () => {
     const first = broker.reply("r1", id, [["Allow once"]])
     const second = broker.cancel("r1", id)
     expect(await second).toBe(false)
+    expect(await broker.reply("r1", id, [["Reject"]])).toBe("undeliverable")
     release()
     expect(await first).toBe("answered")
     expect(replies).toEqual([{ requestID: "per_9", decision: "once" }])
+  })
+
+  it("a permission reply whose delivery throws reports undeliverable and keeps the interaction pending", async () => {
+    const store = createRunStore("/p")
+    store.create(
+      newRun({
+        runId: "r1",
+        workflow: { key: null, name: "wf", description: "", provenance: "inline" },
+        location: "/p",
+        parentSessionID: "ses_p",
+      }),
+    )
+    const broker = createBroker({
+      store,
+      attached: () => true,
+      replyPermission: async () => {
+        throw new Error("no plugin instance is serving this location")
+      },
+    })
+    broker.permission({ runId: "r1", unitId: "u", sessionID: "su", detail })
+    const id = store.get("r1")!.interactions[0]!.interactionId
+    expect(await broker.reply("r1", id, [["Allow once"]])).toBe("undeliverable")
+    // The waiter survived: the interaction is still on the Run and an answer is still possible.
+    expect(store.get("r1")!.waiting).toBe(true)
+    expect(store.get("r1")!.interactions).toHaveLength(1)
+    expect(await broker.reply("r1", id, [["Allow once"]])).toBe("undeliverable")
+    expect(store.get("r1")!.interactions).toHaveLength(1)
   })
 
   it("a delivered decision succeeds even when the host's own event filed the record first", async () => {

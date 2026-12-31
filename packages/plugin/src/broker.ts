@@ -37,8 +37,12 @@ import type { AskOptions, AskQuestion } from "./workflow"
 
 export type PermissionDecision = "once" | "always" | "reject"
 
-/** The outcome of a reply attempt: answered, or why the surface's reply was refused. */
-export type ReplyOutcome = "answered" | "not_pending" | "bad_answers"
+/**
+ * The outcome of a reply attempt: answered, or why the surface's reply was refused. `not_pending` means the
+ * interaction no longer accepts an answer; `undeliverable` means it is still pending but this attempt could not
+ * reach the host (a decision already in flight, no host hook, the hook threw) — a retry can go through.
+ */
+export type ReplyOutcome = "answered" | "not_pending" | "bad_answers" | "undeliverable"
 
 export interface BrokerOptions {
   store: RunStore
@@ -486,7 +490,8 @@ export function createBroker(options: BrokerOptions): Broker {
 
     async reply(runId, interactionId, answers): Promise<ReplyOutcome> {
       const waiter = waiters.get(interactionId)
-      if (!waiter || waiter.runId !== runId || waiter.sending) return "not_pending"
+      if (!waiter || waiter.runId !== runId) return "not_pending"
+      if (waiter.sending) return "undeliverable" // a decision is in flight; the interaction itself is fine
       if (waiter.interaction.form) return "not_pending" // native forms are answered through OpenCode's form API (the TUI)
       const accepted = waiter.accept(answers)
       if (!accepted) return "bad_answers"
@@ -494,9 +499,9 @@ export function createBroker(options: BrokerOptions): Broker {
         const label = accepted[0]?.[0]
         const decision: PermissionDecision =
           label === "Allow once" ? "once" : label === "Always allow" ? "always" : "reject"
-        // No host hook (or the send failed): the waiter stays pending, yet the answer is undeliverable —
-        // reported as "not_pending"; sendPermission's console.warn carries the real reason.
-        return (await sendPermission(interactionId, waiter, decision, accepted)) ? "answered" : "not_pending"
+        // No host hook, or the hook threw (e.g. the plugin is reloading): the waiter stays pending and a retry
+        // can go through — "undeliverable", not "not pending". sendPermission's console.warn carries the reason.
+        return (await sendPermission(interactionId, waiter, decision, accepted)) ? "answered" : "undeliverable"
       }
       return finish(interactionId, { answers: accepted, by: "human", outcome: "answered" }) ? "answered" : "not_pending"
     },

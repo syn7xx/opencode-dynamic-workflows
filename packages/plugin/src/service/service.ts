@@ -1077,6 +1077,12 @@ export class WorkflowService {
     if (outcome === "bad_answers") {
       throw new WorkflowProtocolError("conflict", "The answer does not fit this interaction's options.")
     }
+    if (outcome === "undeliverable") {
+      throw new WorkflowProtocolError(
+        "conflict",
+        "The answer could not be delivered; the question is still pending — try again.",
+      )
+    }
   }
 
   async cancelInteraction(runId: string, interactionId: string): Promise<void> {
