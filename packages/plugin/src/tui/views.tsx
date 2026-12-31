@@ -22,6 +22,7 @@ import {
   move,
   pick,
   rows,
+  settledElsewhere,
   startAnswer,
   submitText,
   toggle,
@@ -277,7 +278,8 @@ export function WorkflowsScreen(props: ScreenProps) {
   // Leave answer mode if the interaction was settled elsewhere (another TUI, the web app, a timeout).
   createEffect(() => {
     const state = answer()
-    if (state && run() && !pendingInteraction() && !sending()) {
+    const shown = run()
+    if (state && shown && settledElsewhere(state, shown) && !sending()) {
       setAnswer(null)
       setNote({ text: "That question was settled elsewhere.", tone: "muted" })
     }
