@@ -80,9 +80,9 @@ export default {
   "ask.noResource": "(리소스 없음)",
   "ask.progress": "({{current}} / {{total}})",
 
-  "confirm.deleteTitle": "Unit 세션을 삭제할까요?",
+  "confirm.deleteTitle": "Unit과 헬퍼 세션을 삭제할까요?",
   "confirm.deleteBody":
-    "{{name}}의 Unit 세션 {{count}}개를 삭제할까요? 기록은 OpenCode에서 사라지지만 실행 기록은 남습니다.",
+    "{{name}}의 Unit 세션 {{count}}개와 헬퍼 세션 {{helpers}}개를 삭제할까요? 헬퍼: 마커 있는 {{marked}}개 + Unit 하위 {{cascade}}개(캐스케이드로 함께 삭제). 기록은 OpenCode에서 사라지지만 실행 기록은 남습니다.",
   "confirm.delete": "삭제",
 
   "toast.started": "{{name}}을(를) 시작했습니다.",

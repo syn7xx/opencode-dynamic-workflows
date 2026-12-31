@@ -18,13 +18,14 @@ import { entry, run, unit } from "../tui/fixtures"
 const RUN_LOCATION = "/tmp/run-location"
 const WINDOW_DIRECTORY = "/window/routed"
 
-type ServerReply = { ok: boolean; status: number; text?: string; error?: string }
+type ServerReply = { ok: boolean; status: number; text?: string; error?: string; json?: unknown }
 type RecordedRequest = { method: string; path: string; directory?: string }
 
 /** A fake `PluginContext`: only the services the cleanup flows call. */
 function fakeCtx(respond: (req: { method: string; path: string }) => ServerReply) {
   const requests: RecordedRequest[] = []
   const toasts: Array<{ title: string; description?: string; variant?: string }> = []
+  const confirms: Array<{ title: string; body: string }> = []
   const ctx = {
     GetService(name: string): unknown {
       switch (name) {
@@ -40,7 +41,9 @@ function fakeCtx(respond: (req: { method: string; path: string }) => ServerReply
         case "Toast":
           return { Show: (toast: { title: string; description?: string; variant?: string }) => toasts.push(toast) }
         case "Dialog":
-          return { ConfirmAsync: async () => true }
+          return {
+            ConfirmAsync: async (call: { title: string; body: string }) => (confirms.push(call), true),
+          }
         case "I18n":
           return {
             T: (key: string, args?: Record<string, string | number>) => (args ? `${key} ${JSON.stringify(args)}` : key),
@@ -50,8 +53,11 @@ function fakeCtx(respond: (req: { method: string; path: string }) => ServerReply
       }
     },
   }
-  return { ctx: ctx as unknown as PluginContext, requests, toasts }
+  return { ctx: ctx as unknown as PluginContext, requests, toasts, confirms }
 }
+
+/** The surfaces' `list`: no sessions anywhere. */
+const emptyList = async () => ({ data: [] })
 
 /** A fake workflow RPC server holding full Runs at `directory` (the same accounting `service.cleanupRun` does). */
 function fakeServer(directory: string, runs: ReturnType<typeof run>[]) {
@@ -159,25 +165,28 @@ describe("removeSession", () => {
 })
 
 describe("cleanup through the controller", () => {
-  test("cleanupRun records only successes, reports the failure, and deletes at the Run's location", async () => {
+  test("cleanupRun records nothing on a failure, reports it, and deletes at the Run's location", async () => {
     const target = pendingRun()
     const { controller, calls } = await startedController([target])
     const { ctx, requests } = fakeCtx(({ path }) =>
       path.endsWith("/locked") ? { ok: false, status: 500, error: "session is busy" } : { ok: true, status: 204 },
     )
-    const outcome = await controller.cleanupRun(target, (id, directory) => removeSession(ctx, id, directory))
+    const outcome = await controller.cleanupRun(target, {
+      remove: (id, directory) => removeSession(ctx, id, directory),
+      list: emptyList,
+    })
     expect(outcome).toMatchObject({
       runId: target.runId,
       deleted: 1,
-      pending: 1,
+      pending: 2,
       failures: [{ sessionID: "locked", error: "session is busy" }],
     })
-    expect(requests.map((r) => [r.path, r.directory])).toEqual([
+    expect(requests.filter((r) => r.method === "DELETE").map((r) => [r.path, r.directory])).toEqual([
       ["/api/session/s1", RUN_LOCATION],
       ["/api/session/locked", RUN_LOCATION],
     ])
-    // Only the success is recorded on the Run, so the service keeps it `cleanup: "pending"` for a retry.
-    expect(calls.find((c) => c.method === "cleanupRun")?.input).toEqual({ runId: target.runId, deleted: ["s1"] })
+    // A failure records nothing, so the service keeps the Run `cleanup: "pending"` for a retry.
+    expect(calls.find((c) => c.method === "cleanupRun")?.input).toEqual({ runId: target.runId, deleted: [] })
   })
 
   test("a worktree Unit is deleted at its own location, not the Run's", async () => {
@@ -185,9 +194,12 @@ describe("cleanup through the controller", () => {
     target.units = [...target.units, unit({ runId: target.runId, unitId: "u3", sessionID: "wt", location: "/tmp/wt" })]
     const { controller } = await startedController([target])
     const { ctx, requests } = fakeCtx(() => ({ ok: true, status: 204 }))
-    const outcome = await controller.cleanupRun(target, (id, directory) => removeSession(ctx, id, directory))
+    const outcome = await controller.cleanupRun(target, {
+      remove: (id, directory) => removeSession(ctx, id, directory),
+      list: emptyList,
+    })
     expect(outcome).toMatchObject({ deleted: 3, pending: 0, failures: [] })
-    expect(requests.map((r) => [r.path, r.directory])).toEqual([
+    expect(requests.filter((r) => r.method === "DELETE").map((r) => [r.path, r.directory])).toEqual([
       ["/api/session/s1", RUN_LOCATION],
       ["/api/session/locked", RUN_LOCATION],
       ["/api/session/wt", "/tmp/wt"],
@@ -198,7 +210,10 @@ describe("cleanup through the controller", () => {
     const target = pendingRun()
     const { controller } = await startedController([target])
     const { ctx, requests } = fakeCtx(() => ({ ok: true, status: 204 }))
-    const outcomes = await controller.cleanupPending((id, directory) => removeSession(ctx, id, directory))
+    const outcomes = await controller.cleanupPending({
+      remove: (id, directory) => removeSession(ctx, id, directory),
+      list: emptyList,
+    })
     expect(outcomes?.map((o) => o.runId)).toEqual([target.runId])
     expect(outcomes?.[0]).toMatchObject({ deleted: 2, pending: 0, failures: [] })
     expect(requests.length).toBeGreaterThan(0)
@@ -239,6 +254,49 @@ describe("cleanup toasts", () => {
     const { ctx, toasts } = fakeCtx(() => ({ ok: true, status: 204 }))
     await deleteUnits(ctx, controller, target)
     expect(toasts.at(-1)?.title).toContain("toast.cleaned")
+  })
+
+  test("deleteUnits confirms the discovered volume and deletes the marker helper at its directory", async () => {
+    const target = pendingRun()
+    const { controller } = await startedController([target])
+    const { ctx, requests, confirms } = fakeCtx(({ method, path }) =>
+      method === "GET" && path.startsWith("/api/session")
+        ? { ok: true, status: 200, json: { data: [{ id: "h1", title: `wf/${target.runId} fork` }], cursor: null } }
+        : { ok: true, status: 204 },
+    )
+    await deleteUnits(ctx, controller, target)
+    // Units + the marker helper in the confirm's counts; the cascade child count rides along (0 here).
+    const body = confirms.at(-1)?.body ?? ""
+    expect(body).toContain('"count":2')
+    expect(body).toContain('"marked":1')
+    expect(body).toContain('"helpers":1')
+    expect(body).toContain('"cascade":0')
+    // The helper is deleted after the Units, at the Run's location.
+    const deletes = requests.filter((r) => r.method === "DELETE").map((r) => [r.path, r.directory])
+    expect(deletes).toEqual([
+      ["/api/session/s1", RUN_LOCATION],
+      ["/api/session/locked", RUN_LOCATION],
+      ["/api/session/h1", RUN_LOCATION],
+    ])
+  })
+
+  test("a failed helper listing falls back to Unit sessions only and still deletes them", async () => {
+    const target = pendingRun()
+    const { controller } = await startedController([target])
+    const { ctx, requests, confirms } = fakeCtx(({ method }) =>
+      method === "GET" ? { ok: false, status: 500, error: "listing broke" } : { ok: true, status: 204 },
+    )
+    await deleteUnits(ctx, controller, target)
+    // The confirm states the Unit sessions only — nothing is promised about helpers it could not see.
+    const body = confirms.at(-1)?.body ?? ""
+    expect(body).toContain('"count":2')
+    expect(body).toContain('"helpers":0')
+    expect(body).toContain('"marked":0')
+    expect(body).toContain('"cascade":0')
+    expect(requests.filter((r) => r.method === "DELETE").map((r) => r.path)).toEqual([
+      "/api/session/s1",
+      "/api/session/locked",
+    ])
   })
 })
 

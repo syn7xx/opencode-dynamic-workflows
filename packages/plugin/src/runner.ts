@@ -16,6 +16,7 @@
  */
 import type { z } from "zod"
 
+import { helperPromptDirective, RESTART_TURN_PREFIX } from "./helper-marker"
 import {
   finalAssistant,
   type EngineHost,
@@ -639,7 +640,9 @@ async function runUnitUnsafe(
 
   try {
     const retries = spec.schema ? Math.max(0, spec.retries ?? DEFAULT_RETRIES) : 0
-    let text = spec.prompt
+    // The helper-session convention rides on every prompt (see helper-marker.ts): this is the only place the
+    // Unit's own session id and the Run's id are known together.
+    let text = `${spec.prompt}\n\n${helperPromptDirective(spec.runId, sessionID)}`
     let lastText: string | undefined
     let lastError: string | undefined
 
@@ -685,7 +688,8 @@ async function runUnitUnsafe(
         binding.result = undefined
         binding.lastError = undefined
         binding.restarts += 1
-        text = `The workflow operator restarted this task. Start again from the beginning:\n\n${spec.prompt}`
+        // The restart text is built from the raw prompt, so the directive goes here too.
+        text = `${RESTART_TURN_PREFIX}${spec.prompt}\n\n${helperPromptDirective(spec.runId, sessionID)}`
         turn -= 1
         continue
       }

@@ -81,9 +81,9 @@ export default {
   "ask.noResource": "(немає ресурсу)",
   "ask.progress": "({{current}} з {{total}})",
 
-  "confirm.deleteTitle": "Видалити сесії юнітів?",
+  "confirm.deleteTitle": "Видалити сесії юнітів і помічників?",
   "confirm.deleteBody":
-    "Видалити {{count}} сесій юнітів для {{name}}? Їхні транскрипти зникнуть з OpenCode; запис запуску залишиться.",
+    "Видалити {{count}} сесій юнітів і {{helpers}} сесій помічників для {{name}}? Помічники: {{marked}} з маркером запуску + {{cascade}} дітей юнітів, видаляються каскадом. Їхні транскрипти зникнуть з OpenCode; запис запуску залишиться.",
   "confirm.delete": "Видалити",
 
   "toast.started": "Запущено {{name}}.",

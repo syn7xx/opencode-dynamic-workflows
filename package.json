@@ -21,7 +21,7 @@
     "build:web": "bun run --cwd packages/web build",
     "schemas": "bun run packages/plugin/script/protocol-schemas.ts",
     "schemas:check": "bun run packages/plugin/script/protocol-schemas.ts --check",
-    "verify:live": "bun test ./packages/plugin/test/live/core.live.ts ./packages/plugin/test/live/interactions.live.ts ./packages/plugin/test/live/features.live.ts ./packages/plugin/test/live/acceptance.live.ts --timeout 600000",
+    "verify:live": "bun test ./packages/plugin/test/live/core.live.ts ./packages/plugin/test/live/interactions.live.ts ./packages/plugin/test/live/features.live.ts ./packages/plugin/test/live/acceptance.live.ts ./packages/plugin/test/live/cleanup.live.ts --timeout 600000",
     "pack": "bun run build && cd packages/plugin && bun pm pack"
   },
   "devDependencies": {

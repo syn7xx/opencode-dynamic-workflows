@@ -15,6 +15,7 @@
   "files": ["./node_modules/@opencode/plugin/gui-experimental/opencode.d.ts"],
   "include": [
     "src/gui-ps",
+    "src/helper-marker.ts",
     "src/protocol",
     "src/ui",
     "src/progress.ts",

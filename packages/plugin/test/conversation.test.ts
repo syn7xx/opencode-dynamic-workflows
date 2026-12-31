@@ -14,7 +14,7 @@ import { makeCtx } from "./helpers"
 
 describe("agent({ keepSession }) — a conversation", () => {
   test("a continuation is a new Unit that runs in the SAME session, with no second create", async () => {
-    const { ctx, state } = makeCtx({ reply: (call) => ({ text: `about ${call.text}` }) })
+    const { ctx, state } = makeCtx({ reply: (call) => ({ text: `about ${call.prompt}` }) })
     const first = await ctx.agent("review", { label: "reviewer", keepSession: true })
     expect(first.value).toBe("about review")
     expect(first.sessionID).toBe("ses_fake_1")
@@ -118,7 +118,7 @@ describe("agent({ keepSession }) — a conversation", () => {
     // would be billed for turn 1's tokens as well, and a review loop would look quadratic in cost.
     const units: Unit[] = []
     const { ctx, state } = makeCtx(
-      { reply: (call) => ({ text: `r:${call.text}` }), outputTokens: 100 },
+      { reply: (call) => ({ text: `r:${call.prompt}` }), outputTokens: 100 },
       { events: { onUnit: (unit) => units.push(unit) } },
     )
     const first = await ctx.agent("t1", { label: "t1", keepSession: true })
@@ -173,13 +173,14 @@ describe("agent({ keepSession }) — a conversation", () => {
   })
 
   test("the transcript accumulates across turns: the second turn sees the first one's messages", async () => {
-    const { ctx, host } = makeCtx({ reply: (call) => ({ text: `reply to ${call.text}` }) })
+    const { ctx, host } = makeCtx({ reply: (call) => ({ text: `reply to ${call.prompt}` }) })
     const first = await ctx.agent("one", { keepSession: true })
     await first.ask("two")
     const transcript = (await host.session.context({ sessionID: first.sessionID! })) as HostMessage[]
     expect(transcript.map((message) => message.type)).toEqual(["user", "assistant", "user", "assistant"])
-    expect(transcript[0]!.content?.[0]?.text).toBe("one")
-    expect(transcript[2]!.content?.[0]?.text).toBe("two")
+    // The sent user message carries the engine's helper-session directive after the authoring text.
+    expect(transcript[0]!.content?.[0]?.text).toEqual(expect.stringContaining("one"))
+    expect(transcript[2]!.content?.[0]?.text).toEqual(expect.stringContaining("two"))
   })
 
   test("a continuation's answer is its OWN turn, never the previous turn's text", async () => {
@@ -370,7 +371,7 @@ describe("agent({ keepSession }) — a conversation", () => {
     // upsert by `unitId`, and nothing there groups by `sessionID`.
     const seen: Unit[] = []
     const { ctx } = makeCtx(
-      { reply: (call) => ({ text: `r:${call.text}` }), delayMs: 5 },
+      { reply: (call) => ({ text: `r:${call.prompt}` }), delayMs: 5 },
       { events: { onUnit: (unit) => seen.push(unit) } },
     )
     const first = await ctx.agent("review1", { label: "review", keepSession: true })
@@ -393,7 +394,7 @@ describe("agent({ keepSession }) — a conversation", () => {
   test("an in-flight turn does not re-open an earlier turn on the same session", async () => {
     const statuses: Array<{ prompt: string; status: string }> = []
     const { ctx } = makeCtx(
-      { reply: (call) => ({ text: `r:${call.text}` }), delayMs: 5 },
+      { reply: (call) => ({ text: `r:${call.prompt}` }), delayMs: 5 },
       { events: { onUnit: (unit) => statuses.push({ prompt: unit.prompt, status: unit.status }) } },
     )
     const first = await ctx.agent("review1", { label: "review", keepSession: true })
@@ -463,7 +464,8 @@ describe("a conversation across a resume — replay", () => {
     expect(first.sessionID).toBe("ses_fake_old")
     const second = await first.ask("re-check")
     expect(second.value).toBe("live answer")
-    expect(host.prompts).toEqual([{ sessionID: "ses_fake_old", text: "re-check", turn: 0 }])
+    expect(host.prompts).toHaveLength(1)
+    expect(host.prompts[0]).toMatchObject({ sessionID: "ses_fake_old", prompt: "re-check", turn: 0 })
   })
 
   test("a divergence inside a conversation runs live from there, not from the start", async () => {

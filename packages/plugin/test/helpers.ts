@@ -1,6 +1,12 @@
 import { createEngineState, createWorkflowContext, type CreateContextInput } from "../src/context"
+import { helperPromptDirective } from "../src/helper-marker"
 import { createUnitIndex, type UnitIndex } from "../src/units"
 import { createFakeHost, type FakeHost, type FakeHostOptions } from "./fake-host"
+
+/** The exact text the engine sends for a Unit prompt: the authoring text with the helper-session directive. */
+export function sentPrompt(prompt: string, sessionID: string, runId = "run-test"): string {
+  return `${prompt}\n\n${helperPromptDirective(runId, sessionID)}`
+}
 
 export interface TestCtx {
   ctx: ReturnType<typeof createWorkflowContext<unknown>>

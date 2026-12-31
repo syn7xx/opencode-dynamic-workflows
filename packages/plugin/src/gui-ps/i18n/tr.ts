@@ -81,9 +81,9 @@ export default {
   "ask.noResource": "(kaynak yok)",
   "ask.progress": "({{current}} / {{total}})",
 
-  "confirm.deleteTitle": "Unit oturumları silinsin mi?",
+  "confirm.deleteTitle": "Unit ve yardımcı oturumları silinsin mi?",
   "confirm.deleteBody":
-    "{{name}} için {{count}} Unit oturumu silinsin mi? Dökümleri OpenCode'dan çıkar; çalıştırmanın kaydı kalır.",
+    "{{name}} için {{count}} Unit oturumu ve {{helpers}} yardımcı oturumu silinsin mi? Yardımcılar: {{marked}} işaretli + {{cascade}} Unit alt oturumu, kaskadla silinir. Dökümleri OpenCode'dan çıkar; çalıştırmanın kaydı kalır.",
   "confirm.delete": "Sil",
 
   "toast.started": "{{name}} başlatıldı.",

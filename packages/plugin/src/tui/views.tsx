@@ -622,7 +622,7 @@ export function WorkflowsScreen(props: ScreenProps) {
         run: withRun((t) => wf.actions.saveRun(t)),
       },
       {
-        title: "Delete Unit sessions",
+        title: "Delete Unit and helper sessions",
         group: "Workflows",
         bind: "d",
         // Mirror the desktop panel: nothing left to delete once the Run's Units are cleaned up.

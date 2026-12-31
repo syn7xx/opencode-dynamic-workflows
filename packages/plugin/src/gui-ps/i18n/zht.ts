@@ -81,8 +81,9 @@ export default {
   "ask.noResource": "（無資源）",
   "ask.progress": "（{{current}} / {{total}}）",
 
-  "confirm.deleteTitle": "刪除單元工作階段？",
-  "confirm.deleteBody": "刪除 {{name}} 的 {{count}} 個單元工作階段？它們的紀錄將從 OpenCode 中移除；執行的紀錄會保留。",
+  "confirm.deleteTitle": "刪除單元與輔助工作階段？",
+  "confirm.deleteBody":
+    "刪除 {{name}} 的 {{count}} 個單元工作階段與 {{helpers}} 個輔助工作階段？輔助：{{marked}} 個帶執行標記 + {{cascade}} 個單元子階段（隨級聯刪除）。它們的紀錄將從 OpenCode 中移除；執行的紀錄會保留。",
   "confirm.delete": "刪除",
 
   "toast.started": "已啟動 {{name}}。",
