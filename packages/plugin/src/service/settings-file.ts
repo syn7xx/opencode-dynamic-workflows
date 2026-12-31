@@ -58,6 +58,7 @@ const KEY_SCHEMAS: Record<string, z.ZodType> = {
   inline: z.enum(["ask", "allow", "deny"]),
   inlineCapabilities: z.boolean(),
   notify: z.boolean(),
+  startMode: z.enum(["background", "sync"]),
   retention: z.enum(["keep", "delete-on-success"]),
   maxConcurrentUnits: concurrency,
   maxConcurrentRuns: concurrency,

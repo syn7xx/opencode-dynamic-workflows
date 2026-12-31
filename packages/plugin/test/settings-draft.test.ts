@@ -4,11 +4,19 @@
  */
 import { describe, expect, it } from "bun:test"
 
-import { formatValue, matchesExpectation, parseText, SettingsDraft, type OptionValue } from "../src/ui/settings-draft"
+import {
+  formatValue,
+  isValidValue,
+  matchesExpectation,
+  parseText,
+  SettingsDraft,
+  type OptionValue,
+} from "../src/ui/settings-draft"
 
 /** An object-form entry's options, as a real config file would hold them. */
 const PKG_ENTRY = {
   inline: "allow",
+  startMode: "sync",
   notify: false,
   maxConcurrentUnits: 2,
   limits: { maxUnits: 500 },
@@ -19,6 +27,7 @@ const PKG_ENTRY = {
 /** The same options under the model's flat dotted keys. */
 const SAVED_FLAT: Record<string, OptionValue> = {
   inline: "allow",
+  startMode: "sync",
   notify: false,
   maxConcurrentUnits: 2,
   "limits.maxUnits": 500,
@@ -207,6 +216,18 @@ describe("isValid", () => {
   })
 })
 
+describe("isValidValue: startMode", () => {
+  it("background and sync pass", () => {
+    expect(isValidValue("startMode", "background")).toBe(true)
+    expect(isValidValue("startMode", "sync")).toBe(true)
+  })
+
+  it("anything else is rejected", () => {
+    for (const value of ["later", "SYNC", "", 1, true, null, undefined])
+      expect(isValidValue("startMode", value)).toBe(false)
+  })
+})
+
 describe("invalidKeys", () => {
   it("names the draft keys that fail validation", () => {
     const draft = new SettingsDraft({ maxConcurrentUnits: "many" })
@@ -262,6 +283,7 @@ describe("patchFor", () => {
     draft.reset("gateway.port")
     expect(draft.patchFor(false)).toEqual({
       inline: "allow",
+      startMode: "sync",
       notify: true,
       maxConcurrentUnits: 2,
       "limits.maxUnits": 500,
@@ -330,6 +352,10 @@ describe("matchesExpectation", () => {
     expect(matchesExpectation({ path: file, options: { notify: true, limits: { maxUnits: 900 } } }, expectation)).toBe(
       true,
     )
+    // A top-level key the flatten must carry (startMode) gates the same way.
+    const start = { file, patch: { startMode: "sync" }, removeEntry: false }
+    expect(matchesExpectation({ path: file, options: { startMode: "background" } }, start)).toBe(false)
+    expect(matchesExpectation({ path: file, options: { startMode: "sync" } }, start)).toBe(true)
     // A `null` in the patch must be gone from the file.
     const removal = { file, patch: { notify: null }, removeEntry: false }
     expect(matchesExpectation({ path: file, options: { notify: true, limits: { maxUnits: 900 } } }, removal)).toBe(

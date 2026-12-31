@@ -44,6 +44,8 @@ export const ROW_HELP: Record<string, string> = {
   inline: "Model-written Workflows: ask a person each time, allow, or deny.",
   inlineCapabilities: "Give inline Runs ctx.$, ctx.file and ctx.fetch. Durable Runs always have them.",
   notify: "When a background Run ends, post a notification into its session.",
+  startMode:
+    "Background — a tool call returns the runId at once and a notification arrives when the Run ends. Wait — the call waits for the Workflow to finish.",
   retention: "What happens to Unit sessions of a Run that succeeded.",
   maxConcurrentUnits: "Units in flight per Run (a Workflow's concurrency can only lower it).",
   maxConcurrentRuns: "Runs executing at once; further Runs wait, queued.",
@@ -187,6 +189,10 @@ function runsGroup(state: SettingsState): SettingsGroup {
       { value: "deny", label: "Deny" },
     ]),
     switchRow(state, "inlineCapabilities"),
+    selectRow(state, "startMode", [
+      { value: "background", label: "Background" },
+      { value: "sync", label: "Wait for completion" },
+    ]),
     switchRow(state, "notify"),
     selectRow(state, "retention", [
       { value: "keep", label: "Keep Unit sessions" },

@@ -153,7 +153,7 @@ installed package are two plugins to OpenCode, so do not load both in one place.
 
 | Tool | What it does |
 | --- | --- |
-| `workflow` | `list` the saved Workflows; run one by `name` (with `args`, optionally `background: true`); `status`, `result`, `stop` or `resume` (alias `resumeFromRunId`) a Run by id; `save_run` to keep an inline Run's script. |
+| `workflow` | `list` the saved Workflows; run one by `name` (with `args`; omitting `background` follows the plugin's `startMode` option); `status`, `result`, `stop` or `resume` (alias `resumeFromRunId`) a Run by id; `save_run` to keep an inline Run's script. |
 | `workflow_inline` | Run model-written `source` (or a project file via `scriptPath`) after approval, or `save` it as a durable Workflow instead of running it. |
 | `workflow_result`, `workflow_question` | Inside Units only: the typed-result tool, and a broker-routed question tool a person answers from any surface. |
 
@@ -162,7 +162,9 @@ Units, questions, resume, quality patterns and worked examples. The tool descrip
 writing a Workflow. Source: [`packages/plugin/skill/dynamic-workflows/SKILL.md`](https://github.com/syn7xx/opencode-dynamic-workflows/blob/main/packages/plugin/skill/dynamic-workflows/SKILL.md).
 
 A Run started with `background: true` returns its id at once. When it ends, a notification with a summary and a result
-preview arrives in the session that started it (plugin option `notify`).
+preview arrives in the session that started it (plugin option `notify`). When `background` is omitted, it follows the
+plugin's `startMode` option (`background` by default); an explicit `background: false` waits for the Run to end in the
+tool call.
 
 ### Commands
 
@@ -336,6 +338,7 @@ its default.
 | `inline` | `"ask"` | Inline (model-written) Workflows: `ask` a person each time (or "always for this project"), `allow`, or `deny`. With `ask` and nobody attached, the Run is refused. |
 | `inlineCapabilities` | `true` | Give inline Runs `ctx.$`, `ctx.file` and `ctx.fetch`. Durable Runs always have them. |
 | `notify` | `true` | When a background Run started by the model ends, post a notification (summary and result preview) into that session. |
+| `startMode` | `"background"` | Default for the tools' `background` argument when it is omitted: `background` returns the runId at once (a notification arrives when the Run ends), `sync` waits for the Run to end in the tool call. An explicit `background` in the call wins. |
 | `maxConcurrentUnits` | `5` | Units in flight per Run. A Workflow's `meta.concurrency` can lower it, not raise it. |
 | `maxConcurrentRuns` | `5` | Runs executing at once in the OpenCode process. Further Runs wait, queued, until one ends. |
 | `providerConcurrency` | `{}` | Caps per provider id across all Runs, e.g. `{ "github-copilot": 4 }` for a rate-limited subscription. |

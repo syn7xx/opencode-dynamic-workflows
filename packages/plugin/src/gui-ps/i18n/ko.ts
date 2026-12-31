@@ -145,6 +145,11 @@ export default {
   "settings.inline.deny": "거부",
   "settings.inlineCapabilities.title": "인라인 기능",
   "settings.inlineCapabilities.help": "인라인 실행에 ctx.$, ctx.file, ctx.fetch를 줍니다. 영구 실행에는 항상 있습니다.",
+  "settings.startMode.title": "워크플로 시작 모드",
+  "settings.startMode.help":
+    "백그라운드 — 호출이 즉시 runId를 반환하고 Run이 끝나면 알림이 옵니다. 완료까지 대기 — 호출은 워크플로가 끝날 때까지 기다립니다.",
+  "settings.startMode.background": "백그라운드",
+  "settings.startMode.sync": "완료까지 대기",
   "settings.notify.title": "알림",
   "settings.notify.help": "백그라운드 실행이 끝나면 그 세션에 알림을 보냅니다.",
   "settings.retention.title": "성공 후",

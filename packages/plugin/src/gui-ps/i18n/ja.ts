@@ -151,6 +151,11 @@ export default {
   "settings.inlineCapabilities.title": "インラインのケイパビリティ",
   "settings.inlineCapabilities.help":
     "インライン実行に ctx.$、ctx.file、ctx.fetch を与えます。永続的な実行は常に持っています。",
+  "settings.startMode.title": "Workflow の起動モード",
+  "settings.startMode.help":
+    "バックグラウンド — 呼び出しはすぐに runId を返し、Run の終了時に通知が届きます。完了を待つ — 呼び出しは Workflow の終了を待ちます。",
+  "settings.startMode.background": "バックグラウンド",
+  "settings.startMode.sync": "完了を待つ",
   "settings.notify.title": "通知",
   "settings.notify.help": "バックグラウンドの実行が終わったら、そのセッションに通知を送ります。",
   "settings.retention.title": "成功後",

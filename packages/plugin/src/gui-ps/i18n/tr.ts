@@ -149,6 +149,11 @@ export default {
   "settings.inlineCapabilities.title": "Inline yetkiler",
   "settings.inlineCapabilities.help":
     "Inline çalıştırmalara ctx.$, ctx.file ve ctx.fetch verir. Kalıcı çalıştırmalar bunlara her zaman sahiptir.",
+  "settings.startMode.title": "İş akışı başlatma modu",
+  "settings.startMode.help":
+    "Arka plan — çağrı hemen runId'yi döndürür ve Run bitince bir bildirim gelir. Bekle — çağrı iş akışının bitmesini bekler.",
+  "settings.startMode.background": "Arka plan",
+  "settings.startMode.sync": "Tamamlanmayı bekle",
   "settings.notify.title": "Bildirimler",
   "settings.notify.help": "Arka plan çalıştırması bittiğinde oturumuna bildirim gönderir.",
   "settings.retention.title": "Başarıdan sonra",

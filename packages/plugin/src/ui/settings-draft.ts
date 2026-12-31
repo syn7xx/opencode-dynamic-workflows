@@ -79,6 +79,8 @@ export function isValidValue(key: string, value: unknown): boolean {
       return typeof value === "boolean"
     case "retention":
       return value === "keep" || value === "delete-on-success"
+    case "startMode":
+      return value === "background" || value === "sync"
     case "maxConcurrentUnits":
     case "maxConcurrentRuns":
       return isCappedInt(value, 64)
@@ -140,6 +142,7 @@ export function matchesExpectation(
 const TOP_KEYS: readonly string[] = [
   "inline",
   "inlineCapabilities",
+  "startMode",
   "notify",
   "retention",
   "maxConcurrentUnits",

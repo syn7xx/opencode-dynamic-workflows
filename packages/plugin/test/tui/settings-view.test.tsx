@@ -23,6 +23,7 @@ const PLUGIN_CONFIG = {
   inline: "ask",
   inlineCapabilities: true,
   notify: true,
+  startMode: "background",
   maxConcurrentUnits: 5,
   maxConcurrentRuns: 5,
   providerConcurrency: {},
