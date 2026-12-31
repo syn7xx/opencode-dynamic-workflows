@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.13.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.12.0...v0.13.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **plugin:** with the startMode option absent, workflow/workflow_inline calls return the runId at once instead of blocking until the Run ends; set startMode to "sync" (or pass background: false) to keep the old blocking behaviour.
+
+### Features
+
+* **plugin:** add startMode option for how workflow runs start ([#69](https://github.com/syn7xx/opencode-dynamic-workflows/issues/69)) ([8f74ec0](https://github.com/syn7xx/opencode-dynamic-workflows/commit/8f74ec0d07de4220a1efe986287ef0c07c9a5746))
+* **plugin:** delete helper sessions in cleanup ([#70](https://github.com/syn7xx/opencode-dynamic-workflows/issues/70)) ([f633996](https://github.com/syn7xx/opencode-dynamic-workflows/commit/f633996ae43bb9d0f15ac5eb4aab22e42dd6cb53))
+
+
+### Bug fixes
+
+* **plugin:** fit web form answers to the server contract and close questions resolved elsewhere ([#72](https://github.com/syn7xx/opencode-dynamic-workflows/issues/72)) ([21d3023](https://github.com/syn7xx/opencode-dynamic-workflows/commit/21d302340d683b0064124dafafd24464e0fc7a41))
+
 ## [0.12.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.11.0...v0.12.0) (2026-12-30)
 
 
