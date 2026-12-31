@@ -37,6 +37,9 @@ import type { AskOptions, AskQuestion } from "./workflow"
 
 export type PermissionDecision = "once" | "always" | "reject"
 
+/** The outcome of a reply attempt: answered, or why the surface's reply was refused. */
+export type ReplyOutcome = "answered" | "not_pending" | "bad_answers"
+
 export interface BrokerOptions {
   store: RunStore
   /** Is a person watching right now? Read at the moment of asking, because surfaces come and go. */
@@ -92,8 +95,8 @@ export interface Broker {
     detail: ApprovalDetail
     signal: AbortSignal
   }): Promise<"once" | "project" | "reject" | null>
-  /** A surface's answer. `false` when the interaction is unknown, settled, or the answer is not acceptable. */
-  reply(runId: string, interactionId: string, answers: string[][]): Promise<boolean>
+  /** A surface's answer, with the refusal reason so the service can tell "not pending" from "does not fit". */
+  reply(runId: string, interactionId: string, answers: string[][]): Promise<ReplyOutcome>
   /** A surface hands the interaction back: fallback for script asks, dismissal for questions, reject for asks. */
   cancel(runId: string, interactionId: string): Promise<boolean>
   /** Release everything a Run is waiting on (the Run ended or stopped). */
@@ -481,19 +484,21 @@ export function createBroker(options: BrokerOptions): Broker {
       return null
     },
 
-    async reply(runId, interactionId, answers) {
+    async reply(runId, interactionId, answers): Promise<ReplyOutcome> {
       const waiter = waiters.get(interactionId)
-      if (!waiter || waiter.runId !== runId || waiter.sending) return false
-      if (waiter.interaction.form) return false // native forms are answered through OpenCode's form API (the TUI)
+      if (!waiter || waiter.runId !== runId || waiter.sending) return "not_pending"
+      if (waiter.interaction.form) return "not_pending" // native forms are answered through OpenCode's form API (the TUI)
       const accepted = waiter.accept(answers)
-      if (!accepted) return false
+      if (!accepted) return "bad_answers"
       if (waiter.interaction.kind === "permission" && waiter.interaction.permission) {
         const label = accepted[0]?.[0]
         const decision: PermissionDecision =
           label === "Allow once" ? "once" : label === "Always allow" ? "always" : "reject"
-        return sendPermission(interactionId, waiter, decision, accepted)
+        // No host hook (or the send failed): the waiter stays pending, yet the answer is undeliverable —
+        // reported as "not_pending"; sendPermission's console.warn carries the real reason.
+        return (await sendPermission(interactionId, waiter, decision, accepted)) ? "answered" : "not_pending"
       }
-      return finish(interactionId, { answers: accepted, by: "human", outcome: "answered" })
+      return finish(interactionId, { answers: accepted, by: "human", outcome: "answered" }) ? "answered" : "not_pending"
     },
 
     async cancel(runId, interactionId) {

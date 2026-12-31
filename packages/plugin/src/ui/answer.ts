@@ -9,7 +9,7 @@
  */
 import type { FormField, FormInfo } from "@opencode/client"
 
-import type { InteractionQuestion, PendingInteraction } from "../protocol"
+import type { InteractionQuestion, PendingInteraction, Run } from "../protocol"
 
 export interface AnswerState {
   readonly interactionId: string
@@ -149,6 +149,15 @@ export function back(state: AnswerState): AnswerState | null {
   if (state.typing) return { ...state, typing: false }
   if (state.index > 0) return { ...state, index: state.index - 1, cursor: 0 }
   return null
+}
+
+/**
+ * True when the answer mode's interaction is no longer pending on the Run: it was answered or dismissed elsewhere
+ * (the web form, another surface, a timeout). The holder must then leave answer mode instead of rendering a held
+ * question nobody waits on — the TUI prunes with this rule (src/tui/views.tsx "settled elsewhere").
+ */
+export function settledElsewhere(state: Pick<AnswerState, "interactionId">, run: Pick<Run, "interactions">): boolean {
+  return !run.interactions.some((candidate) => candidate.interactionId === state.interactionId)
 }
 
 // ---------------------------------------------------------------------------------------------------------------

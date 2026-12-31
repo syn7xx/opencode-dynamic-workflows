@@ -994,6 +994,106 @@ describe("settings — what the desktop settings page reads and writes", () => {
   })
 })
 
+/**
+ * Stage 3 of plan web-interactions-form-answer-fit: the "service → store" link of the chain that must carry an
+ * answer given outside the desktop (web form via the Gateway route, or any RPC) to the desktop panel. The call
+ * lands in `service.replyInteraction` → `broker.reply` → `store.apply("interaction.resolved")` →
+ * `store.subscribe`. The Gateway hooks exactly this seam (`gateway/server.ts`) and that is all the web needs.
+ * The only bridge that re-emits protocol events onto the OpenCode bus `rpc.workflow.event` — the stream the
+ * desktop panel reads (`gui-ps/host.ts` `subscribeEvents` over `Server.OnEvent`) — is the plugin's rpc bridge
+ * (`host/plugin.ts`, `unsubscribeRpc`), subscribed to its OWN location's `service.deps.store`.
+ *
+ * Stage-3 verdict: THIS link is intact — the test below is green: a store subscriber receives
+ * `interaction.resolved` with the correct `data.interactionId`/`answers`, and the pending card leaves
+ * `run.interactions`. The rest of the chain, by code: the reducer applies the event correctly
+ * (`ui/state.ts` `applyToRun` case "interaction.resolved" removes the card); the panel renders the card from
+ * the live state (`gui-ps/views.ts` `run.interactions[0]`) and `onNotice` (`gui-ps/model.ts`) only raises
+ * toasts; the catch-up is structurally sound — the heartbeat every 20 s (`HEARTBEAT_SECONDS`) calls
+ * `sync.poll()` → `catchup(state.seq)` → RPC `eventsSince` (window `EVENT_WINDOW = 5000`, `runs.ts`;
+ * `ATTACH_TTL_MS` only bounds the attach surface).
+ *
+ * THE GAP (stage 4's target) is DELIVERY inside the desktop host VM: `rpc.events.emit("event", …)`
+ * (`host/plugin.ts`, failures swallowed) → OpenCode bus → `Server.OnEvent("rpc.workflow.event",
+ * { allServers: true })` in the sandbox (`gui-ps/host.ts`, which expects a `{ data: ProtocolEvent }`
+ * envelope). Bun fixtures cannot cover it — there is no VM host here. Two suspects in order: (1) the bus
+ * events never reach the VM, or reach it in a different envelope (if the host delivers the ProtocolEvent
+ * itself, `event.data` is the inner payload and the reducer silently drops it as a foreign event at
+ * `ui/state.ts` `applyEvent` because `event.location` is undefined); (2) if a stuck card outlives the 20 s
+ * heartbeat in practice, the VM heartbeat itself (`task.delay`) or the busy-queue (`GuiSync.receive` while
+ * `busy`) is also suspect — instrument `subscribeEvents` and `poll()` in the VM first. Note the
+ * multi-location asymmetry seen along the way: run-scoped RPC methods resolve the owning instance
+ * (`serviceForRun`), but `listRuns`/`eventsSince`/`attach` and the bridge subscription serve the instance's
+ * own location only, so a Run of another location is neither listed nor catch-up-able from a panel bound to
+ * its own directory (the observed stuck-card repro must be the same-location case).
+ *
+ * Stage-4 verdict: suspect (1) is refuted by the installed host types (`@opencode/plugin` 2.6.7): `Server.OnEvent`
+ * fires `ServerEvent<T> = { type, data: T, … }` and the RPC runtime publishes the emitted payload as `data`
+ * verbatim (`rpc-runtime`'s `event()` validates `event.data` against the event schema), so `gui-ps/host.ts`
+ * unwraps it correctly; suspect (2) is VM-runtime behavior unverifiable from bun. The actual in-repo gap was the
+ * state that HOLDS the card: the desktop's answer mode (`PanelState.answer`) was never pruned when the
+ * interaction settled elsewhere — the TUI has that prune (`src/tui/views.tsx`), the Psychoscript port lost it
+ * (its `ask.settledElsewhere` copy existed in every locale catalog with no user). Stage 4 restored it:
+ * `settledElsewhere` (`src/ui/answer.ts`, regression-tested in `test/tui/answer.test.ts`) wired into the run
+ * pane (`gui-ps/views.ts`), so any state refresh — live event or heartbeat catch-up — clears the held form.
+ */
+describe("an API answer reaches store subscribers as interaction.resolved", () => {
+  it("replyInteraction publishes the resolved record with the answered interactionId, and the pending card leaves", async () => {
+    const { service: svc, store } = service({ attached: true })
+    const resolved: Array<{ seq: number; runId: string; data: { interactionId: string; answers?: string[][] } }> = []
+    const off = store.subscribe((event) => {
+      if (event.type === "interaction.resolved")
+        resolved.push({
+          seq: event.seq,
+          runId: event.runId,
+          data: event.data as { interactionId: string; answers?: string[][] },
+        })
+    })
+
+    const started = await svc.startRun({ source: sideEffect("wfAnswerEvent"), parentSessionID: "p" })
+    let pending = store.get(started.runId)?.interactions[0]
+    for (let tries = 0; !pending && tries < 50; tries++) {
+      await Bun.sleep(10)
+      pending = store.get(started.runId)?.interactions[0]
+    }
+    expect(pending?.approval?.action).toBe("run")
+
+    // The web form / RPC path: the same call the Gateway route and the rpc bridge make.
+    await svc.replyInteraction(started.runId, pending!.interactionId, [["Run once"]])
+    await started.done
+
+    const record = resolved.find((entry) => entry.runId === started.runId)
+    expect(record).toBeDefined()
+    expect(record!.data.interactionId).toBe(pending!.interactionId)
+    expect(record!.data.answers).toEqual([["Run once"]])
+    // The reducer's input is correct: the card is out of the live state the panel renders from.
+    expect(store.get(started.runId)?.interactions).toEqual([])
+    off()
+  })
+
+  it("replyInteraction tells an unknown or settled interaction from an answer that does not fit", async () => {
+    const { service: svc, store } = service({ attached: true })
+    const started = await svc.startRun({ source: sideEffect("wfAnswerFit"), parentSessionID: "p" })
+    let pending = store.get(started.runId)?.interactions[0]
+    for (let tries = 0; !pending && tries < 50; tries++) {
+      await Bun.sleep(10)
+      pending = store.get(started.runId)?.interactions[0]
+    }
+    expect(pending?.approval?.action).toBe("run")
+
+    // Distinct conflict texts over the same error kind: already-answered/absent vs mismatched answer.
+    await expect(svc.replyInteraction(started.runId, "no-such-interaction", [["Run once"]])).rejects.toThrow(
+      "That interaction is not pending.",
+    )
+    await expect(svc.replyInteraction(started.runId, pending!.interactionId, [["Bogus"]])).rejects.toThrow(
+      "The answer does not fit this interaction's options.",
+    )
+
+    // Clean up: the bad answer left the approval pending.
+    await svc.replyInteraction(started.runId, pending!.interactionId, [["Run once"]])
+    await started.done
+  })
+})
+
 describe("parseConfig — startMode", () => {
   it("defaults to background when the option is absent", () => {
     expect(parseConfig(undefined).startMode).toBe("background")

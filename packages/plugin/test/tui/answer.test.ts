@@ -2,8 +2,19 @@ import { describe, expect, test } from "bun:test"
 
 import type { FormField } from "@opencode/client"
 
-import { back, confirm, formAnswer, move, pick, rows, startAnswer, submitText, toggle } from "../../src/ui/answer"
-import { question } from "./fixtures"
+import {
+  back,
+  confirm,
+  formAnswer,
+  move,
+  pick,
+  rows,
+  settledElsewhere,
+  startAnswer,
+  submitText,
+  toggle,
+} from "../../src/ui/answer"
+import { question, run } from "./fixtures"
 
 const PERMISSION = question({
   kind: "permission",
@@ -104,6 +115,20 @@ describe("answer mode", () => {
     state = move(first.state, 1)
     expect(confirm(state).submit).toEqual([["x"], ["z"]])
     expect(back(first.state)!.index).toBe(0)
+  })
+
+  // Stage 4 of plan web-interactions-form-answer-fit — the found link: the desktop panel held answer mode past the
+  // interaction's resolution (the TUI pruned it at src/tui/views.tsx "settled elsewhere", the Psychoscript port did
+  // not — `answerView` renders the held snapshot, so a question answered from the web kept its form on screen).
+  // The rule lives here so both surfaces share it.
+  test("an interaction settled elsewhere leaves answer mode", () => {
+    const state = startAnswer(question())
+    const waiting = run({ interactions: [question()] })
+    expect(settledElsewhere(state, waiting)).toBe(false)
+    // The answer from the web/RPC removed the card (the `interaction.resolved` event the reducer applies).
+    expect(settledElsewhere(state, run({ interactions: [] }))).toBe(true)
+    // A newer question appearing does not keep the old one's answer mode alive.
+    expect(settledElsewhere(state, run({ interactions: [question({ interactionId: "i2" })] }))).toBe(true)
   })
 })
 
