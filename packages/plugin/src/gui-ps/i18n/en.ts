@@ -77,9 +77,9 @@ export default {
   "ask.noResource": "(no resource)",
   "ask.progress": "({{current}} of {{total}})",
 
-  "confirm.deleteTitle": "Delete Unit sessions?",
+  "confirm.deleteTitle": "Delete Unit and helper sessions?",
   "confirm.deleteBody":
-    "Delete the {{count}} Unit sessions of {{name}}? Their transcripts leave OpenCode; the Run's record stays.",
+    "Delete the {{count}} Unit session(s) and {{helpers}} helper session(s) of {{name}}? Helpers: {{marked}} carry the Run's marker, {{cascade}} more are Unit children removed by the cascade. Their transcripts leave OpenCode; the Run's record stays.",
   "confirm.delete": "Delete",
 
   "toast.started": "Started {{name}}.",

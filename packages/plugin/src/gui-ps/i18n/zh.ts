@@ -81,8 +81,9 @@ export default {
   "ask.noResource": "（无资源）",
   "ask.progress": "（{{current}} / {{total}}）",
 
-  "confirm.deleteTitle": "删除单元会话？",
-  "confirm.deleteBody": "删除 {{name}} 的 {{count}} 个单元会话？它们的记录将从 OpenCode 中移除；运行的记录会保留。",
+  "confirm.deleteTitle": "删除单元会话和助手会话？",
+  "confirm.deleteBody":
+    "删除 {{name}} 的 {{count}} 个单元会话和 {{helpers}} 个助手会话？助手：{{marked}} 个带运行标记 + {{cascade}} 个单元子会话（随级联删除）。它们的记录将从 OpenCode 中移除；运行的记录会保留。",
   "confirm.delete": "删除",
 
   "toast.started": "已启动 {{name}}。",

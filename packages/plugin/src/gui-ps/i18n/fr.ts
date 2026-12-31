@@ -81,9 +81,9 @@ export default {
   "ask.noResource": "(aucune ressource)",
   "ask.progress": "({{current}} sur {{total}})",
 
-  "confirm.deleteTitle": "Supprimer les sessions d'Unit ?",
+  "confirm.deleteTitle": "Supprimer les sessions d'Unit et d'assistance ?",
   "confirm.deleteBody":
-    "Supprimer les {{count}} sessions d'Unit de {{name}} ? Leurs transcriptions quittent OpenCode ; l'enregistrement de l'exécution reste.",
+    "Supprimer les {{count}} sessions d'Unit et {{helpers}} sessions d'assistance de {{name}} ? Assistance : {{marked}} avec le marqueur de l'exécution + {{cascade}} enfants d'Unit, supprimés en cascade. Leurs transcriptions quittent OpenCode ; l'enregistrement de l'exécution reste.",
   "confirm.delete": "Supprimer",
 
   "toast.started": "{{name}} démarré.",

@@ -4,6 +4,7 @@ import os from "node:os"
 import path from "node:path"
 
 import { createBroker } from "../src/broker"
+import { helperPromptDirective } from "../src/helper-marker"
 import { createJournal, journalRoot, subscribeJournal } from "../src/journal"
 import { loadWorkflow } from "../src/loader"
 import {
@@ -190,6 +191,48 @@ describe("audit round 3 — a Run owns every Unit it started", () => {
     const ended = events.find((e) => e.type === "run.ended")!.seq
     expect(events.filter((e) => e.type === "unit.updated").every((e) => e.seq < ended)).toBe(true)
     expect(run.logs.join("\n")).toContain("stopping 1 Unit(s) the script did not await")
+  })
+})
+
+describe("unit restart", () => {
+  it("the restart prompt re-carries the helper-session directive", async () => {
+    const index = createUnitIndex()
+    let flipped = false
+    const host = createFakeHost(index, {
+      reply: (call) => {
+        // An operator's restartUnit flips the flag mid-turn; the runner must rebuild the text from the raw prompt
+        // with the directive again — helpers created after the restart would otherwise stay unmarked orphans.
+        if (!flipped) {
+          flipped = true
+          const binding = index.all().find((candidate) => candidate.sessionID === call.sessionID)
+          if (binding) binding.restart = true
+        }
+        return { result: flipped ? "second" : "first" }
+      },
+    })
+    const store = createRunStore(project)
+    const broker = createBroker({ store, attached: () => false })
+    const source = wf(`return await ctx.agent("do it")`)
+    const { config } = await loadWorkflow(source, { cacheDir })
+    const runId = crypto.randomUUID()
+    const out = await runWorkflow({
+      config,
+      source,
+      identity: { key: null, name: config.meta.name, description: config.meta.description, provenance: "inline" },
+      host,
+      index,
+      broker,
+      store,
+      runId,
+      parentSessionID: "ses_parent",
+      location: project,
+    })
+    expect(out.result).toBe("second")
+    expect(host.prompts).toHaveLength(2)
+    const [first, second] = host.prompts
+    expect(second!.sessionID).toBe(first!.sessionID)
+    expect(second!.text).toContain("The workflow operator restarted this task. Start again from the beginning")
+    expect(second!.text).toContain(helperPromptDirective(runId, first!.sessionID))
   })
 })
 

@@ -81,9 +81,9 @@ export default {
   "ask.noResource": "（リソースなし）",
   "ask.progress": "（{{current}} / {{total}}）",
 
-  "confirm.deleteTitle": "Unit セッションを削除しますか？",
+  "confirm.deleteTitle": "Unit とヘルパーのセッションを削除しますか？",
   "confirm.deleteBody":
-    "{{name}} の {{count}} 個の Unit セッションを削除しますか？トランスクリプトは OpenCode から削除されますが、実行の記録は残ります。",
+    "{{name}} の {{count}} 個の Unit セッションと {{helpers}} 個のヘルパーセッションを削除しますか？ヘルパー: マーカー付き {{marked}} 件 + Unit の子 {{cascade}} 件（カスケードで削除）。トランスクリプトは OpenCode から削除されますが、実行の記録は残ります。",
   "confirm.delete": "削除",
 
   "toast.started": "{{name}} を開始しました。",

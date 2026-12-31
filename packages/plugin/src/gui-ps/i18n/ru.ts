@@ -81,9 +81,9 @@ export default {
   "ask.noResource": "(нет ресурса)",
   "ask.progress": "({{current}} из {{total}})",
 
-  "confirm.deleteTitle": "Удалить сессии юнитов?",
+  "confirm.deleteTitle": "Удалить сессии юнитов и помощников?",
   "confirm.deleteBody":
-    "Удалить {{count}} сессий юнитов для {{name}}? Их транскрипты исчезнут из OpenCode; запись запуска останется.",
+    "Удалить {{count}} сессий юнитов и {{helpers}} сессий помощников для {{name}}? Помощники: {{marked}} с маркером запуска + {{cascade}} детей юнитов, удаляются каскадом. Их транскрипты исчезнут из OpenCode; запись запуска останется.",
   "confirm.delete": "Удалить",
 
   "toast.started": "Запущен {{name}}.",

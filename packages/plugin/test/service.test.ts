@@ -303,7 +303,7 @@ describe("durable resume — a decomposed Workflow resumes from its own journal"
       host: {
         model: caller,
         seedSessions: [{ id: "p" }],
-        reply: (call) => (call.text.includes("b") ? { error: "boom" } : { text: "ok" }),
+        reply: (call) => (call.prompt.includes("b") ? { error: "boom" } : { text: "ok" }),
       },
     })
     const started = await first.service.startRun({ name: "inherit", args: {}, parentSessionID: "p" })
@@ -721,6 +721,42 @@ describe("transcripts", () => {
     expect(bounds.has(2)).toBe(false)
   })
 
+  it("matches the prompt a helper-session directive rides on: the sent text carries it as a suffix", async () => {
+    const { turnBoundaries, toTranscript } = await import("../src/service/service")
+    const out = toTranscript("ses_x", [
+      {
+        type: "user",
+        content: [{ type: "text", text: "review\n\nHelper sessions: create them with `session.create` …" }],
+      },
+      { type: "assistant", content: [{ type: "text", text: "a1" }] },
+    ])
+    const bounds = turnBoundaries(out.messages, [{ ordinal: 1, prompt: "review" }])
+    expect([...bounds.entries()]).toEqual([[1, 0]])
+  })
+
+  it("a user reply that merely starts with a prompt is not that turn's opening", async () => {
+    const { turnBoundaries, toTranscript } = await import("../src/service/service")
+    const prompt = "continue\n\nHelper sessions: create them with `session.create` …"
+    const out = toTranscript("ses_x", [
+      { type: "user", content: [{ type: "text", text: prompt }] },
+      { type: "assistant", content: [{ type: "text", text: "a1" }] },
+      // An ask answer in the shared session that happens to begin with the next turn's prompt.
+      { type: "user", content: [{ type: "text", text: "continue with option B" }] },
+      { type: "assistant", content: [{ type: "text", text: "a2" }] },
+      { type: "user", content: [{ type: "text", text: prompt }] },
+      { type: "assistant", content: [{ type: "text", text: "a3" }] },
+    ])
+    const bounds = turnBoundaries(out.messages, [
+      { ordinal: 1, prompt: "continue" },
+      { ordinal: 2, prompt: "continue" },
+    ])
+    // The bare-prefix reply is skipped; turn 2 opens at the real directed prompt.
+    expect([...bounds.entries()]).toEqual([
+      [1, 0],
+      [2, 4],
+    ])
+  })
+
   it("a continued Unit's transcript is its own turn; `whole` returns the conversation", async () => {
     const { service: svc } = service({ approved: true })
     const started = await svc.startRun({
@@ -746,7 +782,7 @@ export default defineWorkflow({
     expect(own.earlier).toBe(2)
     // Only the second turn: its prompt and its answer, nothing from the first.
     expect(own.messages.map((message) => message.role)).toEqual(["user", "assistant"])
-    expect(own.messages[0]!.parts[0]).toMatchObject({ text: "second turn" })
+    expect(own.messages[0]!.parts[0]).toMatchObject({ text: expect.stringContaining("second turn") })
 
     const whole = await svc.getTranscript(run.runId, second.unitId, { whole: true })
     expect(whole.turns).toBe(2)
@@ -757,7 +793,7 @@ export default defineWorkflow({
     const firstTurn = await svc.getTranscript(run.runId, units[0]!.unitId)
     expect(firstTurn.earlier).toBeUndefined()
     expect(firstTurn.messages.map((message) => message.role)).toEqual(["user", "assistant"])
-    expect(firstTurn.messages[0]!.parts[0]).toMatchObject({ text: "first turn" })
+    expect(firstTurn.messages[0]!.parts[0]).toMatchObject({ text: expect.stringContaining("first turn") })
   })
 })
 

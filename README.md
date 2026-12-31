@@ -300,9 +300,15 @@ returns. A Run started from the desktop panel or the TUI has no turn of its own 
 new turn in the launching session, which then runs on its own.
 
 Cleaning a Run up — the desktop panel's **Delete Unit sessions** action or the TUI's `/workflows cleanup` — deletes
-each Unit's session in the directory it lives in and reports honestly: a session that is already gone counts as
-deleted, and a failed delete says how many sessions were not deleted and why. After a cleanup, the "go to subagent"
-links in the parent's history stop working (the sessions are gone) — that is expected.
+each Unit's session in the directory it lives in, plus that Unit's helper sessions: sessions carrying the Run's
+`wf/<runId> ` title marker are deletion targets, sessions created with `parentID` = the Unit's session are removed
+by the server's cascade with their Unit. The confirm states the exact volume ("N Unit sessions + M helper sessions
+(K marker + C cascade children)") from the discovery run just before it, and the delete reports honestly: a session
+that is already gone counts as deleted, and a failed delete says how many sessions were not deleted and why. The
+discovery only sees what the convention marks: helpers a Unit created without `parentID` and without the
+`wf/<runId> ` title marker — typically Runs from before this change — are invisible to cleanup, delete those by
+hand. After a cleanup, the "go to subagent" links in the parent's history stop working (the sessions are gone) —
+that is expected.
 
 ### Where Workflows live
 
@@ -340,7 +346,7 @@ its default.
 | `maxConcurrentUnits` | `5` | Units in flight per Run. A Workflow's `meta.concurrency` can lower it, not raise it. |
 | `maxConcurrentRuns` | `5` | Runs executing at once in the OpenCode process. Further Runs wait, queued, until one ends. |
 | `providerConcurrency` | `{}` | Caps per provider id across all Runs, e.g. `{ "github-copilot": 4 }` for a rate-limited subscription. |
-| `retention` | `"keep"` | `delete-on-success` marks Runs that succeed for cleanup; `/workflows cleanup` in the TUI then deletes their Unit sessions. |
+| `retention` | `"keep"` | `delete-on-success` marks Runs that succeed for cleanup; `/workflows cleanup` in the TUI then deletes their Unit and helper sessions. |
 | `limits` | `{ maxUnits: 1000, maxItemsPerCall: 4096, maxUnitSteps: 250 }` | Hard limits per Run, per `parallel`/`pipeline` call and per Unit (model requests). |
 | `gateway` | see below | The HTTP + SSE Gateway that serves the protocol and the web app. |
 

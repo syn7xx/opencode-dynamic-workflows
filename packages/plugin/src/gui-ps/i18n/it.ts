@@ -81,9 +81,9 @@ export default {
   "ask.noResource": "(nessuna risorsa)",
   "ask.progress": "({{current}} di {{total}})",
 
-  "confirm.deleteTitle": "Eliminare le sessioni Unit?",
+  "confirm.deleteTitle": "Eliminare le sessioni Unit e ausiliarie?",
   "confirm.deleteBody":
-    "Eliminare le {{count}} sessioni Unit di {{name}}? Le loro trascrizioni escono da OpenCode; il registro dell'esecuzione resta.",
+    "Eliminare le {{count}} sessioni Unit e {{helpers}} sessioni ausiliarie di {{name}}? Ausiliarie: {{marked}} con il marcatore dell'esecuzione + {{cascade}} figli Unit, rimossi a cascata. Le loro trascrizioni escono da OpenCode; il registro dell'esecuzione resta.",
   "confirm.delete": "Elimina",
 
   "toast.started": "{{name}} avviato.",

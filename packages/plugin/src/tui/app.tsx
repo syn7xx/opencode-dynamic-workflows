@@ -13,7 +13,15 @@ import { isTerminal } from "../runs"
 import { WorkflowRpc } from "../service/rpc"
 import { formAnswer, findForm } from "../ui/answer"
 import { bindApi, errorText } from "../ui/api"
-import { cleanupPending, cleanupRun, cleanupTargets } from "../ui/cleanup"
+import {
+  cleanupPending,
+  cleanupRun,
+  cleanupTargets,
+  fetchHelperSessions,
+  pendingVolume,
+  unitOnlyDiscovery,
+  type ListSessions,
+} from "../ui/cleanup"
 import { savedArgs, savedCommand, shortId, workflowName } from "../ui/format"
 import type { ConfigEntry } from "../ui/settings-source"
 import {
@@ -169,12 +177,25 @@ export function setupWorkflowsTui(context: Context): () => void {
   const ask = async (title: string, message: string, confirmLabel: string) =>
     (await context.ui.dialog.confirm({ title, message, label: { confirm: confirmLabel, cancel: "Cancel" } })) === true
 
+  // The honest volume both confirm texts state: only helpers discovery found — marker-matched forks and orphans as
+  // targets, plus parentID children removed by the cascade with their Unit. Found by neither = not promised.
+  const volumeClause = (units: number, marked: number, cascade: number) => {
+    const helpers = marked + cascade
+    return (
+      `${units} Unit session${units === 1 ? "" : "s"} and ${helpers} helper session${helpers === 1 ? "" : "s"}` +
+      ` (${marked} marker-matched + ${cascade} Unit children removed by the cascade)`
+    )
+  }
+
   // The shared cleanupRun passes where the session lives (unit.location ?? run.location); a worktree Unit's
   // session must be deleted there, not in the window's routed directory.
   const removeSession = async (sessionID: string, directory?: string) => {
     const at = directory ? { headers: { "x-opencode-directory": encodeURIComponent(directory) } } : undefined
     await context.client.session.remove({ sessionID }, at)
   }
+
+  // The listing half of cleanup discovery: the same client the removal half uses, scoped per directory.
+  const listSessions: ListSessions = (input) => context.client.session.list(input)
 
   /** Push the current route as the "back" target when it differs from the plugin route we are entering. */
   const rememberReturn = (name: string, stack: Route[]) => {
@@ -301,23 +322,29 @@ export function setupWorkflowsTui(context: Context): () => void {
         toast("Stop the Run before deleting its Unit sessions.", "warning")
         return
       }
-      const targets = cleanupTargets(run)
-      if (targets.length === 0) {
+      // Discovery before the confirm: the text's numbers are exactly what cleanupRun then deletes (passed through).
+      // A failed listing falls back to Unit sessions only — a broken listing must not block what is reachable.
+      const discovery =
+        (await attempt("Clean up", () => fetchHelperSessions(run, listSessions))) ?? unitOnlyDiscovery(run)
+      if (discovery.targets.length === 0) {
         toast("This Run has no Unit sessions to delete.")
         return
       }
+      const marked = discovery.targets.length - cleanupTargets(run).length
       if (
         !(await ask(
-          "Delete Unit sessions?",
-          `Delete the ${targets.length} Unit session${targets.length === 1 ? "" : "s"} of ${workflowName(run)}? Their transcripts leave OpenCode; the Run's record stays.`,
+          "Delete Unit and helper sessions?",
+          `Delete ${volumeClause(cleanupTargets(run).length, marked, discovery.cascadeCount)} of ${workflowName(run)}? Their transcripts leave OpenCode; the Run's record stays.`,
           "Delete",
         ))
       )
         return
-      const outcome = await attempt("Clean up", () => cleanupRun(run, { api, remove: removeSession }))
+      const outcome = await attempt("Clean up", () =>
+        cleanupRun(run, { api, remove: removeSession, list: listSessions }, discovery),
+      )
       if (!outcome) return
       toast(
-        `Deleted ${outcome.deleted} Unit session${outcome.deleted === 1 ? "" : "s"}${outcome.failures.length ? `; ${outcome.failures.length} failed (${outcome.failures[0]!.error})` : ""}.`,
+        `Deleted ${outcome.deleted} session${outcome.deleted === 1 ? "" : "s"}${outcome.failures.length ? `; ${outcome.failures.length} failed (${outcome.failures[0]!.error})` : ""}.`,
         outcome.failures.length ? "warning" : "success",
       )
       await sync.hydrate(run.runId)
@@ -328,15 +355,25 @@ export function setupWorkflowsTui(context: Context): () => void {
         toast("No finished Runs.")
         return
       }
+      // Discovery over every terminal pending Run, summed — the bulk confirm states the same total, and the
+      // discoveries are reused by the deletion below so the bulk action lists each Run once.
+      const volume = await attempt("Clean up", () => pendingVolume(finished, { api, list: listSessions }))
+      if (!volume) return
+      if (volume.runs === 0 || volume.units + volume.marked + volume.cascade === 0) {
+        toast("No finished Run is marked for cleanup.")
+        return
+      }
       if (
         !(await ask(
           "Clean up finished Runs?",
-          "Delete the Unit sessions of finished Runs marked for cleanup (retention: pending). Runs not marked are left alone.",
+          `Delete ${volumeClause(volume.units, volume.marked, volume.cascade)} of ${volume.runs} finished Run${volume.runs === 1 ? "" : "s"} marked for cleanup (retention: pending)? Runs not marked are left alone; their transcripts leave OpenCode.`,
           "Clean up",
         ))
       )
         return
-      const outcomes = await attempt("Clean up", () => cleanupPending(finished, { api, remove: removeSession }))
+      const outcomes = await attempt("Clean up", () =>
+        cleanupPending(finished, { api, remove: removeSession, list: listSessions }, volume.discoveries),
+      )
       if (!outcomes) return
       const deleted = outcomes.reduce((sum, outcome) => sum + outcome.deleted, 0)
       const failed = outcomes.reduce((sum, outcome) => sum + outcome.failures.length, 0)
@@ -585,7 +622,7 @@ export function setupWorkflowsTui(context: Context): () => void {
         },
         {
           id: "workflows.cleanup",
-          title: "Workflows: delete Unit sessions of finished runs",
+          title: "Workflows: delete Unit and helper sessions of finished runs",
           group: "Workflows",
           palette: true,
           run: () => void actions.cleanupPending(),

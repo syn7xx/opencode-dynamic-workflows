@@ -9,6 +9,7 @@
  */
 import type { PendingInteraction, Run, WorkflowListing } from "../protocol"
 import { findForm, formAnswer } from "../ui/answer"
+import { cleanupTargets, type ListSessions, unitOnlyDiscovery } from "../ui/cleanup"
 import { savedArgs, workflowName } from "../ui/format"
 import { prettyJson } from "./format"
 import { t } from "./i18n"
@@ -48,6 +49,27 @@ export async function removeSession(ctx: PluginContext, sessionID: string, direc
   if (res.status === 404) return
   // `ok` is the host's 2xx verdict; the status check is belt-and-braces for a host that sets `ok` on an error.
   if (!res.ok || res.status >= 400) throw new Error(res.error || res.text || `HTTP ${res.status}`)
+}
+
+/**
+ * The listing half of helper discovery: `GET /api/session` scoped to a directory (the same routing as
+ * `removeSession`), `parentID` narrowing to a Unit's exact children, `cursor` walking the pages.
+ */
+function listSessions(ctx: PluginContext): ListSessions {
+  return async ({ parentID, directory, cursor }) => {
+    const query = [
+      parentID && `parentID=${encodeURIComponent(parentID)}`,
+      cursor && `cursor=${encodeURIComponent(cursor)}`,
+    ]
+      .filter(Boolean)
+      .join("&")
+    const res = await serverOf(ctx).RequestAsync<{
+      data?: Array<{ id: string; title?: string | null }>
+      cursor?: { next?: string | null }
+    }>("GET", `/api/session${query ? `?${query}` : ""}`, undefined, { directory: directory ?? directoryOf(ctx) })
+    if (!res.ok || res.status >= 400) throw new Error(res.error || res.text || `HTTP ${res.status}`)
+    return { data: res.json?.data ?? [], cursor: { next: res.json?.cursor?.next ?? null } }
+  }
 }
 
 /**
@@ -101,9 +123,12 @@ export async function replyInteraction(
   }
 }
 
-/** Delete the Unit sessions of every finished Run marked for cleanup, and report the outcome. */
+/** Delete the Unit and helper sessions of every finished Run marked for cleanup, and report the outcome. */
 export async function cleanupPending(ctx: PluginContext, controller: WorkflowController): Promise<void> {
-  const outcomes = await controller.cleanupPending((id, directory) => removeSession(ctx, id, directory))
+  const outcomes = await controller.cleanupPending({
+    remove: (id, directory) => removeSession(ctx, id, directory),
+    list: listSessions(ctx),
+  })
   if (!outcomes) return
   const deleted = outcomes.reduce((sum, outcome) => sum + outcome.deleted, 0)
   const failures = outcomes.flatMap((outcome) => outcome.failures)
@@ -225,21 +250,35 @@ export async function saveRun(
   if (saved) ctx.GetService("Toast").Show({ title: t(ctx, "toast.saved", { key: saved.key }), variant: "success" })
 }
 
-/** Delete a terminal Run's Unit sessions, after a confirmation. */
+/** Delete a terminal Run's Unit and helper sessions, after a confirmation that states the volume honestly. */
 export async function deleteUnits(ctx: PluginContext, controller: WorkflowController, run: Run): Promise<void> {
-  const targets = [...new Set(run.units.map((unit) => unit.sessionID).filter((id): id is string => !!id))]
-  if (targets.length === 0) {
+  const io = {
+    remove: (id: string, directory: string | undefined) => removeSession(ctx, id, directory),
+    list: listSessions(ctx),
+  }
+  // Discovery before the confirm: the text's numbers are exactly what cleanupRun then deletes (passed through).
+  // A failed listing falls back to Unit sessions only — a broken listing must not block what is reachable.
+  const discovery = (await controller.discoverCleanup(run, io.list)) ?? unitOnlyDiscovery(run)
+  if (discovery.targets.length === 0) {
     ctx.GetService("Toast").Show({ title: t(ctx, "toast.noSessions") })
     return
   }
+  const units = cleanupTargets(run).length
+  const marked = discovery.targets.length - units
   const ok = await ctx.GetService("Dialog").ConfirmAsync({
     title: t(ctx, "confirm.deleteTitle"),
-    body: t(ctx, "confirm.deleteBody", { count: targets.length, name: workflowName(run) }),
+    body: t(ctx, "confirm.deleteBody", {
+      count: units,
+      name: workflowName(run),
+      helpers: marked + discovery.cascadeCount,
+      marked,
+      cascade: discovery.cascadeCount,
+    }),
     confirmLabel: t(ctx, "confirm.delete"),
     destructive: true,
   })
   if (!ok) return
-  const outcome = await controller.cleanupRun(run, (id, directory) => removeSession(ctx, id, directory))
+  const outcome = await controller.cleanupRun(run, io, discovery)
   if (!outcome) return
   if (outcome.failures.length)
     ctx.GetService("Toast").Show({

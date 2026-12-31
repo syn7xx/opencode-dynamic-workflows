@@ -81,9 +81,9 @@ export default {
   "ask.noResource": "(sem recurso)",
   "ask.progress": "({{current}} de {{total}})",
 
-  "confirm.deleteTitle": "Excluir as sessões de Unit?",
+  "confirm.deleteTitle": "Excluir as sessões de Unit e ajudantes?",
   "confirm.deleteBody":
-    "Excluir as {{count}} sessões de Unit de {{name}}? As transcrições saem do OpenCode; o registro da execução permanece.",
+    "Excluir as {{count}} sessões de Unit e {{helpers}} sessões de ajudantes de {{name}}? Ajudantes: {{marked}} com a marca da execução + {{cascade}} filhos de Unit, removidos em cascata. As transcrições saem do OpenCode; o registro da execução permanece.",
   "confirm.delete": "Excluir",
 
   "toast.started": "{{name}} iniciado.",

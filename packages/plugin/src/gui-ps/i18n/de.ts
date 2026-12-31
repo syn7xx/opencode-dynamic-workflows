@@ -81,9 +81,9 @@ export default {
   "ask.noResource": "(keine Ressource)",
   "ask.progress": "({{current}} von {{total}})",
 
-  "confirm.deleteTitle": "Unit-Sitzungen löschen?",
+  "confirm.deleteTitle": "Unit- und Hilfssitzungen löschen?",
   "confirm.deleteBody":
-    "Die {{count}} Unit-Sitzungen von {{name}} löschen? Ihre Transkripte verlassen OpenCode; der Datensatz des Runs bleibt.",
+    "Die {{count}} Unit-Sitzungen und {{helpers}} Hilfssitzungen von {{name}} löschen? Hilfen: {{marked}} mit der Run-Markierung + {{cascade}} Unit-Kinder, per Kaskade entfernt. Ihre Transkripte verlassen OpenCode; der Datensatz des Runs bleibt.",
   "confirm.delete": "Löschen",
 
   "toast.started": "{{name}} gestartet.",

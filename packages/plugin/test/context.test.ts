@@ -8,7 +8,7 @@ import type { ReplayPlan, ReplayUnit } from "../src/context"
 import type { HostMessage } from "../src/host"
 import type { Unit } from "../src/protocol"
 import { z } from "../src/workflow"
-import { makeCtx } from "./helpers"
+import { makeCtx, sentPrompt } from "./helpers"
 
 describe("ctx.agent — text Units", () => {
   test("creates one titled Unit session with create-time identity and engine rules, returns the final text", async () => {
@@ -29,7 +29,9 @@ describe("ctx.agent — text Units", () => {
       "workflow:deny",
       "workflow_inline:deny",
     ])
-    expect(host.prompts).toEqual([{ sessionID: "ses_fake_1", text: "hello", turn: 0 }])
+    expect(host.prompts).toEqual([
+      { sessionID: "ses_fake_1", text: sentPrompt("hello", "ses_fake_1"), prompt: "hello", turn: 0 },
+    ])
   })
 
   test("model strings, effort and agentType are aliases the host understands", async () => {
@@ -262,7 +264,7 @@ describe("ctx.agent — stopping and limits", () => {
     const units: Unit[] = []
     const stops = new Map<string, () => void>()
     const { ctx } = makeCtx(
-      { reply: (call) => (call.text === "hang" ? { hang: true } : { text: "fine" }) },
+      { reply: (call) => (call.prompt === "hang" ? { hang: true } : { text: "fine" }) },
       { events: { onUnit: (u) => units.push(u), onUnitSession: (unitId, _sid, stop) => stops.set(unitId, stop) } },
     )
     const hanging = ctx.agent("hang", { label: "H" })
@@ -313,7 +315,7 @@ describe("ctx.agent — resume replay", () => {
     expect(await ctx.agent("first")).toBe("one")
     expect(await ctx.agent("second", { schema: z.object({ n: z.number() }) })).toEqual({ n: 2 })
     expect(await ctx.agent("third")).toBe("live")
-    expect(host.prompts.map((p) => p.text)).toEqual(["third"])
+    expect(host.prompts.map((p) => p.prompt)).toEqual(["third"])
     expect(units.filter((u) => u.status === "replayed")).toHaveLength(2)
   })
 
@@ -346,7 +348,7 @@ describe("ctx.agent — resume replay", () => {
     expect(await ctx.agent("CHANGED")).toBe("live")
     expect(await ctx.agent("second")).toBe("live")
     expect(diverged[0]).toContain("resume diverged at Unit 1")
-    expect(host.prompts.map((p) => p.text)).toEqual(["CHANGED", "second"])
+    expect(host.prompts.map((p) => p.prompt)).toEqual(["CHANGED", "second"])
   })
 
   test("recorded ctx.ask answers replay in order", async () => {
@@ -1062,8 +1064,8 @@ describe("agent receipts — what a Unit's session actually did", () => {
   test("receipts flow through pipeline, parallel and collect as the receipt object", async () => {
     const { ctx } = makeCtx({
       reply: (call) => ({
-        tools: [{ name: "bash", input: { command: call.text }, content: "ok" }],
-        text: `did ${call.text}`,
+        tools: [{ name: "bash", input: { command: call.prompt }, content: "ok" }],
+        text: `did ${call.prompt}`,
       }),
     })
     const reviewed = await ctx.pipeline(

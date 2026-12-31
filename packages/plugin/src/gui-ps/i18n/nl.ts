@@ -80,9 +80,9 @@ export default {
   "ask.noResource": "(geen resource)",
   "ask.progress": "({{current}} van {{total}})",
 
-  "confirm.deleteTitle": "Unit-sessies verwijderen?",
+  "confirm.deleteTitle": "Unit- en helpersessies verwijderen?",
   "confirm.deleteBody":
-    "De {{count}} Unit-sessies van {{name}} verwijderen? Hun transcripten verlaten OpenCode; het record van de run blijft.",
+    "De {{count}} Unit-sessies en {{helpers}} helpersessies van {{name}} verwijderen? Helpers: {{marked}} met de markering van de run + {{cascade}} Unit-kinderen, via de cascade verwijderd. Hun transcripten verlaten OpenCode; het record van de run blijft.",
   "confirm.delete": "Verwijderen",
 
   "toast.started": "{{name}} gestart.",

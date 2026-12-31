@@ -81,9 +81,9 @@ export default {
   "ask.noResource": "(brak zasobu)",
   "ask.progress": "({{current}} z {{total}})",
 
-  "confirm.deleteTitle": "Usunąć sesje Unitów?",
+  "confirm.deleteTitle": "Usunąć sesje Unitów i pomocników?",
   "confirm.deleteBody":
-    "Usunąć {{count}} sesji Unitów dla {{name}}? Ich transkrypcje znikną z OpenCode; zapis uruchomienia pozostanie.",
+    "Usunąć {{count}} sesji Unitów i {{helpers}} sesji pomocników dla {{name}}? Pomocnicy: {{marked}} z markerem uruchomienia + {{cascade}} dzieci Unitów, usuwane kaskadowo. Ich transkrypcje znikną z OpenCode; zapis uruchomienia pozostanie.",
   "confirm.delete": "Usuń",
 
   "toast.started": "Uruchomiono {{name}}.",
