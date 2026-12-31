@@ -16,6 +16,7 @@ import manifest from "../../package.json" with { type: "json" }
 import type { Broker } from "../broker"
 import type { ReplayPlan, ReplayUnit } from "../context"
 import { runSlot, runSlotsFull, unitSlot } from "../engine-global"
+import { RESTART_TURN_PREFIX } from "../helper-marker"
 import { formatModel, toHostModel, type EngineHost, type HostMessage, type HostModelRef } from "../host"
 import { sessionGoneMessage } from "../interaction-text"
 import { intersectIsolation } from "../isolation"
@@ -263,9 +264,15 @@ export function turnBoundaries(
       if (message.role !== "user") continue
       const text = message.parts.map((part) => ("text" in part ? (part.text ?? "") : "")).join("")
       // The sent message is the prompt either verbatim (Runs started before the helper-session directive
-      // existed) or with that directive as a suffix joined by a blank line (runner.ts). A bare prefix — a
-      // user reply that merely starts with the prompt text — is not a turn opening.
-      if (text !== turn.prompt && !text.startsWith(`${turn.prompt}\n\n`)) continue
+      // existed), with that directive as a suffix joined by a blank line (runner.ts), or with the restart
+      // prefix before it (a restarted Unit re-opens with "The workflow operator restarted this task…"). A
+      // bare prefix — a user reply that merely starts with the prompt text — is not a turn opening.
+      if (
+        text !== turn.prompt &&
+        !text.startsWith(`${turn.prompt}\n\n`) &&
+        !text.startsWith(`${RESTART_TURN_PREFIX}${turn.prompt}\n\n`)
+      )
+        continue
       starts.set(turn.ordinal, cursor)
       from = cursor + 1
       break

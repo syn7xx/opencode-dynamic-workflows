@@ -21,6 +21,9 @@ export function isHelperSession(title: string | null | undefined, runId: string)
   return !!title && title.startsWith(helperMarker(runId))
 }
 
+/** A restarted Unit's turn opens with this text before the raw prompt; `turnBoundaries` matches it too. */
+export const RESTART_TURN_PREFIX = "The workflow operator restarted this task. Start again from the beginning:\n\n"
+
 /**
  * The one unconditional directive appended to every Unit prompt (first prompt and every restart — the restart
  * text is re-built from the raw prompt). A Unit cannot know its own ids (neither the system prompt nor the

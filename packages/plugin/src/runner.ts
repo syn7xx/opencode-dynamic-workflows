@@ -16,7 +16,7 @@
  */
 import type { z } from "zod"
 
-import { helperPromptDirective } from "./helper-marker"
+import { helperPromptDirective, RESTART_TURN_PREFIX } from "./helper-marker"
 import {
   finalAssistant,
   type EngineHost,
@@ -689,9 +689,7 @@ async function runUnitUnsafe(
         binding.lastError = undefined
         binding.restarts += 1
         // The restart text is built from the raw prompt, so the directive goes here too.
-        text =
-          `The workflow operator restarted this task. Start again from the beginning:\n\n${spec.prompt}` +
-          `\n\n${helperPromptDirective(spec.runId, sessionID)}`
+        text = `${RESTART_TURN_PREFIX}${spec.prompt}\n\n${helperPromptDirective(spec.runId, sessionID)}`
         turn -= 1
         continue
       }

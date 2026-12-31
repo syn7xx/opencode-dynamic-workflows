@@ -734,6 +734,33 @@ describe("transcripts", () => {
     expect([...bounds.entries()]).toEqual([[1, 0]])
   })
 
+  it("matches a restarted Unit's turn: the opening carries the restart prefix before the prompt", async () => {
+    const { turnBoundaries, toTranscript } = await import("../src/service/service")
+    const { RESTART_TURN_PREFIX } = await import("../src/helper-marker")
+    const out = toTranscript("ses_x", [
+      { type: "user", content: [{ type: "text", text: "review" }] },
+      { type: "assistant", content: [{ type: "text", text: "a1" }] },
+      {
+        type: "user",
+        content: [
+          {
+            type: "text",
+            text: `${RESTART_TURN_PREFIX}review\n\nHelper sessions: create them with \`session.create\` …`,
+          },
+        ],
+      },
+      { type: "assistant", content: [{ type: "text", text: "a2" }] },
+    ])
+    const bounds = turnBoundaries(out.messages, [
+      { ordinal: 1, prompt: "review" },
+      { ordinal: 2, prompt: "review" },
+    ])
+    expect([...bounds.entries()]).toEqual([
+      [1, 0],
+      [2, 2],
+    ])
+  })
+
   it("a user reply that merely starts with a prompt is not that turn's opening", async () => {
     const { turnBoundaries, toTranscript } = await import("../src/service/service")
     const prompt = "continue\n\nHelper sessions: create them with `session.create` …"
