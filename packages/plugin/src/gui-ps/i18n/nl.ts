@@ -150,6 +150,11 @@ export default {
   "settings.inline.deny": "Weigeren",
   "settings.inlineCapabilities.title": "Inline-mogelijkheden",
   "settings.inlineCapabilities.help": "Geeft inline runs ctx.$, ctx.file en ctx.fetch. Duurzame runs hebben ze altijd.",
+  "settings.startMode.title": "Startmodus voor workflows",
+  "settings.startMode.help":
+    "Achtergrond — de aanroep geeft meteen de runId terug en een melding volgt wanneer de Run eindigt. Wachten — de aanroep wacht tot de workflow klaar is.",
+  "settings.startMode.background": "Achtergrond",
+  "settings.startMode.sync": "Wachten op voltooiing",
   "settings.notify.title": "Meldingen",
   "settings.notify.help": "Als een achtergrondrun eindigt, een melding in zijn sessie plaatsen.",
   "settings.retention.title": "Na succes",

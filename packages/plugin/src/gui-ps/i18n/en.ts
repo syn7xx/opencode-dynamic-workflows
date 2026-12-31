@@ -144,6 +144,11 @@ export default {
   "settings.inline.deny": "Deny",
   "settings.inlineCapabilities.title": "Inline capabilities",
   "settings.inlineCapabilities.help": "Give inline Runs ctx.$, ctx.file and ctx.fetch. Durable Runs always have them.",
+  "settings.startMode.title": "Workflow start mode",
+  "settings.startMode.help":
+    "Background — a tool call returns the runId at once and a notification arrives when the Run ends. Wait — the call waits for the Workflow to finish.",
+  "settings.startMode.background": "Background",
+  "settings.startMode.sync": "Wait for completion",
   "settings.notify.title": "Notifications",
   "settings.notify.help": "When a background Run ends, post a notification into its session.",
   "settings.retention.title": "After success",

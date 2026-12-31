@@ -76,6 +76,7 @@ function harness(
   const config = {
     inline: "ask",
     inlineCapabilities: true,
+    startMode: "background",
     notify: true,
     maxConcurrentUnits: 3,
     maxConcurrentRuns: 2,
@@ -267,6 +268,24 @@ describe("SettingsController", () => {
     expect(controller.draft?.draft["notify"]).toBe(false)
     expect(controller.loading).toBe(false)
     expect(controller.error).toBeNull()
+  })
+
+  test("the runs card offers startMode: the row renders and picking sync saves the patch", async () => {
+    const { controller, saves, view } = harness()
+    await controller.load()
+    const rowIds = (rendered: unknown): string[] => {
+      const col = rendered as { args: [unknown, { node: string; args: unknown[] }[]] }
+      const runs = col.args[1].find(
+        (child) => child.node === "settingsList" && (child.args[0] as { title: string }).title === "settings.runs",
+      ) as unknown as { args: [unknown, { args: [{ id: string }] }[]] }
+      return runs.args[1].map((row) => row.args[0].id)
+    }
+    expect(rowIds(controller.render(view))).toContain("startMode")
+    controller.setOption("startMode", "sync")
+    expect(controller.draft?.draft["startMode"]).toBe("sync")
+    expect(controller.canSave).toBe(true)
+    await controller.save()
+    expect(saves[0]).toEqual({ file: "/proj/opencode.json", patch: { startMode: "sync" } })
   })
 
   test("a provider limit edits inline: typing reaches the draft as a number", async () => {

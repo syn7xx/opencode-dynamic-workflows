@@ -151,6 +151,11 @@ export default {
   "settings.inlineCapabilities.title": "Inline-Fähigkeiten",
   "settings.inlineCapabilities.help":
     "Inline-Runs bekommen ctx.$, ctx.file und ctx.fetch. Dauerhafte Runs haben sie immer.",
+  "settings.startMode.title": "Workflow-Startmodus",
+  "settings.startMode.help":
+    "Hintergrund — der Aufruf gibt sofort die runId zurück und eine Benachrichtigung kommt, wenn der Run endet. Warten — der Aufruf wartet auf das Ende des Workflows.",
+  "settings.startMode.background": "Hintergrund",
+  "settings.startMode.sync": "Auf Abschluss warten",
   "settings.notify.title": "Benachrichtigungen",
   "settings.notify.help": "Wenn ein Hintergrund-Run endet, in seine Sitzung benachrichtigen.",
   "settings.retention.title": "Nach Erfolg",

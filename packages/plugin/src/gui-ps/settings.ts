@@ -90,6 +90,7 @@ export function settingsEntries(ctx: PluginContext, inlineApproval: boolean, gat
   return [
     entry("inline", "inline", "inline model-written ask allow deny"),
     entry("inlineCapabilities", "inlineCapabilities", "inline capabilities ctx fetch file shell"),
+    entry("startMode", "startMode", "start mode background sync wait"),
     entry("notify", "notify", "notify notification background run"),
     entry("retention", "retention", "retention cleanup unit sessions delete keep"),
     ...(inlineApproval
@@ -644,6 +645,10 @@ export class SettingsController extends SettingsState {
       { value: "deny", label: t(ctx, "settings.inline.deny") },
     ])
     this.switchRow(rows, "inlineCapabilities", "inlineCapabilities")
+    this.selectRow(rows, "startMode", "startMode", [
+      { value: "background", label: t(ctx, "settings.startMode.background") },
+      { value: "sync", label: t(ctx, "settings.startMode.sync") },
+    ])
     this.switchRow(rows, "notify", "notify")
     this.selectRow(rows, "retention", "retention", [
       { value: "keep", label: t(ctx, "settings.retention.keep") },

@@ -151,6 +151,11 @@ export default {
   "settings.inlineCapabilities.title": "Capacités inline",
   "settings.inlineCapabilities.help":
     "Donne aux exécutions inline ctx.$, ctx.file et ctx.fetch. Les exécutions durables les ont toujours.",
+  "settings.startMode.title": "Mode de démarrage des workflows",
+  "settings.startMode.help":
+    "Arrière-plan — l'appel renvoie le runId immédiatement et une notification arrive quand le Run se termine. Attendre — l'appel attend la fin du workflow.",
+  "settings.startMode.background": "Arrière-plan",
+  "settings.startMode.sync": "Attendre la fin",
   "settings.notify.title": "Notifications",
   "settings.notify.help": "Quand une exécution en arrière-plan se termine, notifier dans sa session.",
   "settings.retention.title": "Après un succès",

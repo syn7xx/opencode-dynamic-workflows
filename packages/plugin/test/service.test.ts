@@ -930,3 +930,20 @@ describe("settings — what the desktop settings page reads and writes", () => {
     expect(await codeOf(() => svc.saveSettings({ file, patch: { notify: false } }))).toBe("invalid_state")
   })
 })
+
+describe("parseConfig — startMode", () => {
+  it("defaults to background when the option is absent", () => {
+    expect(parseConfig(undefined).startMode).toBe("background")
+    expect(parseConfig({}).startMode).toBe("background")
+  })
+  it("keeps startMode: sync", () => {
+    expect(parseConfig({ startMode: "sync" }).startMode).toBe("sync")
+  })
+  it("keeps startMode: background", () => {
+    expect(parseConfig({ startMode: "background" }).startMode).toBe("background")
+  })
+  it("falls back to background for any other value", () => {
+    expect(parseConfig({ startMode: "bogus" }).startMode).toBe("background")
+    expect(parseConfig({ startMode: 1 }).startMode).toBe("background")
+  })
+})

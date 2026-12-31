@@ -454,9 +454,11 @@ finder pool, 3–5 verifiers per finding, a synthesis stage.
 - `workflow_inline({ source, save: "team/review" })` saves it as a durable Workflow (`.opencode/workflows/team/review.ts`)
   instead; the person approves the save the same way. Its key is `team:<meta.name>`; `workflow({ name: key, args })` then runs it without approval, and the key
   (with `/` for `:`) becomes a command. `workflow({ list: true })` shows the saved ones.
-- `background: true` returns at once with a run id. When the Run ends, a notification with its summary and a
-  result preview arrives in your session — continue other work meanwhile instead of polling
-  (`workflow({ status })` / `workflow({ result })` are there when you need them earlier).
+- Omitting `background` follows the plugin's `startMode` option — background by default: the call returns at once
+  with a run id; when the Run ends, a notification with its summary and a result preview arrives in your session
+  (unless the notify option is off) — continue other work meanwhile instead of polling. An explicit
+  `background: true/false` overrides the option. (`workflow({ status })` / `workflow({ result })` are there when
+  you need them earlier.)
 - Durable Workflows can import their own relative files and are the right home for anything run twice.
 
 ## Resume

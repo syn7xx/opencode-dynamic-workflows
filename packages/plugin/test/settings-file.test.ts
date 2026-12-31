@@ -248,6 +248,16 @@ describe("applyOptionPatch", () => {
     for (const patch of patches) expect(applyOptionPatch(COMMENTED, patch as OptionPatch)).toBe(COMMENTED)
   })
 
+  it("startMode — background and sync apply, anything else is refused", () => {
+    for (const mode of ["background", "sync"]) {
+      const after = applyOptionPatch(COMMENTED, { startMode: mode })
+      expect(parseOptions(after)).toMatchObject({ startMode: mode, notify: true })
+    }
+    for (const junk of ["later", "SYNC", "", 1, true]) {
+      expect(applyOptionPatch(COMMENTED, { startMode: junk })).toBe(COMMENTED)
+    }
+  })
+
   it("an invalid bind — refused; loopback/lan/tailscale/IPv4/IPv6 pass", () => {
     expect(applyOptionPatch(COMMENTED, { "gateway.bind": "localhost" })).toBe(COMMENTED)
     expect(applyOptionPatch(COMMENTED, { "gateway.bind": "lan.example.com" })).toBe(COMMENTED)
@@ -553,6 +563,21 @@ describe("saveOptions", () => {
     writeFileSync(file, before)
     try {
       saveOptions(file, { patch: { "gateway.port": 99_999 } })
+      expect.unreachable()
+    } catch (error) {
+      expect(error).toBeInstanceOf(SettingsFileError)
+      expect((error as SettingsFileError).code).toBe("invalid_args")
+      expect(readFileSync(file, "utf8")).toBe(before)
+    }
+  })
+
+  it("a non-enum startMode — SettingsFileError(invalid_args), file untouched", () => {
+    temp = makeTemp()
+    const file = path.join(temp, "opencode.json")
+    const before = `{\n  "plugins": [{ "package": "${PKG}", "options": { "notify": true } }],\n}\n`
+    writeFileSync(file, before)
+    try {
+      saveOptions(file, { patch: { startMode: "later" } })
       expect.unreachable()
     } catch (error) {
       expect(error).toBeInstanceOf(SettingsFileError)

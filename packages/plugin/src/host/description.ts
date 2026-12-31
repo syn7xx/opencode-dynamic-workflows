@@ -48,8 +48,10 @@ export const WORKFLOW_TOOL_DESCRIPTION = `Run and inspect Workflows: determinist
 
 MODES (pick one):
   - list: true — the saved (durable) Workflows: key, description, args JSON Schema.
-  - name: "<key>" (+ args) — run a saved Workflow. background: true returns at once with a runId; a notification
-    arrives in this session when the Run ends, so continue other work instead of polling.
+  - name: "<key>" (+ args) — run a saved Workflow. Omitting background follows the plugin's startMode option
+    (background by default: return at once with a runId; a notification arrives in this session when the Run ends
+    unless the notify option is off, so continue other work instead of polling); background: true/false overrides
+    the option.
   - status / result / stop / resume (alias resumeFromRunId): "<runId>" — inspect, fetch, stop or resume a Run.
     Resume replays the Units a Run already finished (matched by start order and prompt) and runs the rest live.
   - save_run: "<runId>" — keep an inline Run's script as a saved Workflow.
@@ -68,8 +70,10 @@ ${EXAMPLE}`
 export const WORKFLOW_INLINE_DESCRIPTION = `Run a Workflow script you write now (inline). The person approves inline code before it runs.
 
 Arguments: source (the module), or scriptPath (a project file holding it); args (validated against meta.args);
-background (return at once with a runId); save: "<folder/name>" — save it under .opencode/workflows/ instead of
-running it (the person approves the save the same way), after which workflow({ name }) runs it by key.
+background (omit to follow the plugin's startMode option — background by default: return at once with a runId, a
+notification arrives when the Run ends unless the notify option is off; true/false overrides); save:
+"<folder/name>" — save it under .opencode/workflows/ instead of running it (the person approves the save the same
+way), after which workflow({ name }) runs it by key.
 
 ${SKILL_POINTER}
 

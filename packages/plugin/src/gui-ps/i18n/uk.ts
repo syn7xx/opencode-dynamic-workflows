@@ -151,6 +151,11 @@ export default {
   "settings.inlineCapabilities.title": "Можливості вбудованих запусків",
   "settings.inlineCapabilities.help":
     "Дати вбудованим запускам ctx.$, ctx.file і ctx.fetch. Довговічні запуски мають їх завжди.",
+  "settings.startMode.title": "Спосіб запуску воркфлоу",
+  "settings.startMode.help":
+    "У фоні — виклик одразу поверне runId, а по завершенні запуску прийде повідомлення. Дочекатися завершення — виклик чекає кінця воркфлоу.",
+  "settings.startMode.background": "У фоні",
+  "settings.startMode.sync": "Дочекатися завершення",
   "settings.notify.title": "Сповіщення",
   "settings.notify.help": "Коли фоновий запуск завершиться, надіслати сповіщення в його сесію.",
   "settings.retention.title": "Після успіху",

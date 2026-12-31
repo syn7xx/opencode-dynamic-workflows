@@ -149,6 +149,11 @@ export default {
   "settings.inlineCapabilities.title": "Możliwości wbudowanych uruchomień",
   "settings.inlineCapabilities.help":
     "Daje wbudowanym uruchomieniom ctx.$, ctx.file i ctx.fetch. Trwałe uruchomienia mają je zawsze.",
+  "settings.startMode.title": "Tryb uruchamiania workflowów",
+  "settings.startMode.help":
+    "W tle — wywołanie od razu zwraca runId, a po zakończeniu Runu przychodzi powiadomienie. Poczekaj na zakończenie — wywołanie czeka na koniec workflowu.",
+  "settings.startMode.background": "W tle",
+  "settings.startMode.sync": "Poczekaj na zakończenie",
   "settings.notify.title": "Powiadomienia",
   "settings.notify.help": "Gdy uruchomienie w tle się skończy, wyślij powiadomienie do jego sesji.",
   "settings.retention.title": "Po sukcesie",

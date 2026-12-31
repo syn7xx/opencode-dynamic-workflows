@@ -182,6 +182,11 @@ function protocolErrorText(error: unknown, schema?: Record<string, unknown> | nu
   return `workflow failed: ${error instanceof Error ? error.message : String(error)}`
 }
 
+/** An explicit `background` argument wins; omission follows the plugin's `startMode` option at call time. */
+export function resolveBackground(input: { background?: unknown }, startMode: PluginConfig["startMode"]): boolean {
+  return input.background === undefined ? startMode === "background" : input.background === true
+}
+
 interface ServiceSlot {
   service: WorkflowService
   replyPermission: (input: {
@@ -393,10 +398,16 @@ export async function setup(ctx: Context): Promise<() => Promise<void>> {
             : undefined
       if (resumeTarget) {
         const resumeId = resumeTarget
+        const background = resolveBackground(input, service.deps.config.startMode)
         return runForeground(
-          () => service.resumeRun(resumeId, true, { surface: "the workflow tool" }),
+          () =>
+            service.resumeRun(resumeId, true, {
+              background,
+              surface: "the workflow tool",
+              ...(background ? {} : { signal: tc.signal }),
+            }),
           tc,
-          input.background === true,
+          background,
         )
       }
       if (typeof input.save_run === "string") {
@@ -410,19 +421,20 @@ export async function setup(ctx: Context): Promise<() => Promise<void>> {
         const listing = await service.listWorkflows()
         const schema = listing.workflows.find((entry) => entry.key === name)?.args ?? null
         const isolation = toIsolation(input.isolation)
+        const background = resolveBackground(input, service.deps.config.startMode)
         return runForeground(
           () =>
             service.startRun(
               { name, args: input.args, parentSessionID: tc.sessionID },
               {
-                background: input.background === true,
-                ...(input.background === true ? {} : { signal: tc.signal }),
+                background,
+                ...(background ? {} : { signal: tc.signal }),
                 ...(isolation ? { isolation } : {}),
                 surface: "the workflow tool",
               },
             ),
           tc,
-          input.background === true,
+          background,
           schema,
         )
       }
@@ -466,19 +478,20 @@ export async function setup(ctx: Context): Promise<() => Promise<void>> {
     } catch (error) {
       return { content: protocolErrorText(error) }
     }
+    const background = resolveBackground(input, service.deps.config.startMode)
     return runForeground(
       () =>
         service.startRun(
           { source, args: input.args, parentSessionID: tc.sessionID },
           {
-            background: input.background === true,
-            ...(input.background === true ? {} : { signal: tc.signal }),
+            background,
+            ...(background ? {} : { signal: tc.signal }),
             ...(toIsolation(input.isolation) ? { isolation: toIsolation(input.isolation) } : {}),
             surface: "workflow_inline",
           },
         ),
       tc,
-      input.background === true,
+      background,
     )
   }
 
@@ -491,7 +504,11 @@ export async function setup(ctx: Context): Promise<() => Promise<void>> {
         properties: {
           name: { type: "string", description: "Run a durable Workflow by its registry key (see `list`)." },
           args: { description: "JSON value passed to the Workflow as `args` (validated against meta.args)." },
-          background: { type: "boolean", description: "Return at once with the runId instead of waiting." },
+          background: {
+            type: "boolean",
+            description:
+              "Omit to follow the plugin's startMode option (background by default: return at once with the runId, a notification arrives when the Run ends unless the notify option is off); true/false overrides the option.",
+          },
           list: { type: "boolean", description: "List durable Workflows and return." },
           status: { type: "string", description: "runId: report where a Run is." },
           result: { type: "string", description: "runId: return a finished Run's result." },
@@ -518,7 +535,11 @@ export async function setup(ctx: Context): Promise<() => Promise<void>> {
             description: "Instead of `source`: a project file holding the module (still approved as inline).",
           },
           args: { description: "JSON value passed to the Workflow as `args`." },
-          background: { type: "boolean", description: "Return at once with the runId instead of waiting." },
+          background: {
+            type: "boolean",
+            description:
+              "Omit to follow the plugin's startMode option (background by default: return at once with the runId, a notification arrives when the Run ends unless the notify option is off); true/false overrides the option.",
+          },
           save: {
             type: "string",
             description: "Save the source as .opencode/workflows/<save>.ts instead of running it.",

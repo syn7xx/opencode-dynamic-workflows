@@ -33,6 +33,7 @@ const PLUGIN_CONFIG = {
   inline: "ask",
   inlineCapabilities: true,
   notify: true,
+  startMode: "background",
   maxConcurrentUnits: 5,
   maxConcurrentRuns: 5,
   providerConcurrency: {},
@@ -203,6 +204,24 @@ describe("SettingsPage", () => {
     await h.page.save()
     expect(h.saves).toEqual([{ file: GLOBAL_FILE, patch: { notify: true } }])
     expect(h.toasts.at(-1)?.variant).toBe("success")
+  })
+
+  test("the startMode select sits in Runs and saves a sync patch", async () => {
+    const h = harness()
+    await h.page.load()
+    // A select in the Runs group, titled like the desktop page, showing the effective default.
+    const runs = h.page.groups().find((group) => group.title === "Runs")
+    const startMode = runs?.rows.find((row) => row.id === "startMode")
+    expect(startMode?.kind).toBe("select")
+    expect(startMode?.title).toBe("Workflow start mode")
+    expect(startMode?.value).toBe("Background")
+    // Enter cycles to "sync": the edit lands in the draft, and Save writes it as a flat patch key.
+    h.page.activate(startMode)
+    expect(h.page.draft?.draft["startMode"]).toBe("sync")
+    expect(rowOf(h.page, "startMode").value).toBe("Wait for completion")
+    expect(h.page.canSave).toBe(true)
+    await h.page.save()
+    expect(h.saves.at(-1)?.patch).toEqual({ startMode: "sync" })
   })
 
   test("an edit that returns to the shown value leaves no phantom key", async () => {
