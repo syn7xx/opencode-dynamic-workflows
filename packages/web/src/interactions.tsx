@@ -10,6 +10,7 @@ import { ActionButton, CodeBlock, Link, Tag } from "./components"
 import { useApp } from "./context"
 import { clockTime, formatDuration, fullTime, relativeTime } from "./format"
 import { plural, t } from "./i18n/i18n"
+import { computeAnswers, isComplete } from "./interactions-form"
 import { unitPath } from "./router"
 import { answerLabel, ixHeader, ixPrompt, optionDescription } from "./server-text"
 
@@ -238,26 +239,23 @@ function QuestionForm(props: {
   const questions = () => props.interaction.questions
   const [chosen, setChosen] = createSignal<string[][]>(questions().map(() => []))
   const [custom, setCustom] = createSignal<string[]>(questions().map(() => ""))
-  const answers = createMemo(() =>
-    questions().map((question, index) => {
-      const labels = chosen()[index] ?? []
-      const text = (custom()[index] ?? "").trim()
-      return question.custom && text ? [...labels, text] : labels
-    }),
-  )
-  const complete = () => answers().every((row) => row.length > 0)
-  const toggle = (index: number, label: string, multiple: boolean) =>
+  const answers = createMemo(() => computeAnswers(questions(), chosen(), custom()))
+  const complete = () => isComplete(questions(), answers())
+  const toggle = (index: number, label: string, question: InteractionQuestion) => {
     setChosen((rows) =>
       rows.map((row, i) =>
         i !== index
           ? row
-          : multiple
+          : question.multiple
             ? row.includes(label)
               ? row.filter((l) => l !== label)
               : [...row, label]
             : [label],
       ),
     )
+    // Mirrors the textarea's onInput: picking an option clears the custom text of a single-choice question.
+    if (!question.multiple && question.custom) setCustom((rows) => rows.map((row, i) => (i === index ? "" : row)))
+  }
   const base = `q-${props.interaction.interactionId}`
 
   return (
@@ -289,7 +287,7 @@ function QuestionForm(props: {
                         type={question().multiple ? "checkbox" : "radio"}
                         name={`${base}-${index}`}
                         checked={(chosen()[index] ?? []).includes(option.label)}
-                        onChange={() => toggle(index, option.label, question().multiple)}
+                        onChange={() => toggle(index, option.label, question())}
                       />
                       <span>
                         <strong>{answerLabel(option.label)}</strong>

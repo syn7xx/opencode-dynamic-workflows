@@ -1070,10 +1070,17 @@ export class WorkflowService {
 
   async replyInteraction(runId: string, interactionId: string, answers: string[][]): Promise<void> {
     this.refuseNativeForm(runId, interactionId)
-    if (!(await this.deps.broker.reply(runId, interactionId, answers))) {
+    const outcome = await this.deps.broker.reply(runId, interactionId, answers)
+    if (outcome === "not_pending") {
+      throw new WorkflowProtocolError("conflict", "That interaction is not pending.")
+    }
+    if (outcome === "bad_answers") {
+      throw new WorkflowProtocolError("conflict", "The answer does not fit this interaction's options.")
+    }
+    if (outcome === "undeliverable") {
       throw new WorkflowProtocolError(
         "conflict",
-        "That interaction is not pending, or the answer does not fit its options.",
+        "The answer could not be delivered; the question is still pending — try again.",
       )
     }
   }

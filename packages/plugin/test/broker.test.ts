@@ -64,8 +64,9 @@ describe("broker — script asks", () => {
     })
     await Promise.resolve()
     expect(store.get("r1")!.waiting).toBe(true)
-    expect(await broker.reply("r1", pendingId(store), [["Mars"]])).toBe(false)
-    expect(await broker.reply("r1", pendingId(store), [["thorough"]])).toBe(true)
+    expect(await broker.reply("r1", "nope", [["Fast"]])).toBe("not_pending")
+    expect(await broker.reply("r1", pendingId(store), [["Mars"]])).toBe("bad_answers")
+    expect(await broker.reply("r1", pendingId(store), [["thorough"]])).toBe("answered")
     expect(await pending).toEqual([["Thorough"]])
     expect(store.get("r1")!.resolved[0]).toMatchObject({ by: "human", answers: [["Thorough"]], origin: "script" })
   })
@@ -155,7 +156,7 @@ describe("broker — Unit questions, permissions, approvals", () => {
     broker.permission({ runId: "r1", unitId: "u1", sessionID: "su", detail })
     broker.permission({ runId: "r1", unitId: "u1", sessionID: "su", detail })
     expect(store.get("r1")!.interactions).toHaveLength(1)
-    expect(await broker.reply("r1", pendingId(store), [["Allow once"]])).toBe(true)
+    expect(await broker.reply("r1", pendingId(store), [["Allow once"]])).toBe("answered")
     expect(replies).toEqual([{ requestID: "per_1", decision: "once" }])
     broker.permissionResolved("per_1", "once")
     expect(store.get("r1")!.resolved).toHaveLength(1)
@@ -259,9 +260,37 @@ describe("audit regressions — permission decisions and native forms", () => {
     const first = broker.reply("r1", id, [["Allow once"]])
     const second = broker.cancel("r1", id)
     expect(await second).toBe(false)
+    expect(await broker.reply("r1", id, [["Reject"]])).toBe("undeliverable")
     release()
-    expect(await first).toBe(true)
+    expect(await first).toBe("answered")
     expect(replies).toEqual([{ requestID: "per_9", decision: "once" }])
+  })
+
+  it("a permission reply whose delivery throws reports undeliverable and keeps the interaction pending", async () => {
+    const store = createRunStore("/p")
+    store.create(
+      newRun({
+        runId: "r1",
+        workflow: { key: null, name: "wf", description: "", provenance: "inline" },
+        location: "/p",
+        parentSessionID: "ses_p",
+      }),
+    )
+    const broker = createBroker({
+      store,
+      attached: () => true,
+      replyPermission: async () => {
+        throw new Error("no plugin instance is serving this location")
+      },
+    })
+    broker.permission({ runId: "r1", unitId: "u", sessionID: "su", detail })
+    const id = store.get("r1")!.interactions[0]!.interactionId
+    expect(await broker.reply("r1", id, [["Allow once"]])).toBe("undeliverable")
+    // The waiter survived: the interaction is still on the Run and an answer is still possible.
+    expect(store.get("r1")!.waiting).toBe(true)
+    expect(store.get("r1")!.interactions).toHaveLength(1)
+    expect(await broker.reply("r1", id, [["Allow once"]])).toBe("undeliverable")
+    expect(store.get("r1")!.interactions).toHaveLength(1)
   })
 
   it("a delivered decision succeeds even when the host's own event filed the record first", async () => {
@@ -271,7 +300,7 @@ describe("audit regressions — permission decisions and native forms", () => {
     const reply = broker.reply("r1", id, [["Reject"]])
     broker.permissionResolved("per_9", "reject")
     release()
-    expect(await reply).toBe(true)
+    expect(await reply).toBe("answered")
     expect(store.get("r1")!.resolved).toHaveLength(1)
   })
 
@@ -294,7 +323,7 @@ describe("audit regressions — permission decisions and native forms", () => {
       questions: [{ header: "h", prompt: "p", options: [], multiple: false, custom: true }],
     })
     const id = store.get("r1")!.interactions[0]!.interactionId
-    expect(await broker.reply("r1", id, [["x"]])).toBe(false)
+    expect(await broker.reply("r1", id, [["x"]])).toBe("not_pending")
     expect(await broker.cancel("r1", id)).toBe(false)
     expect(store.get("r1")!.interactions).toHaveLength(1)
   })
@@ -350,7 +379,7 @@ describe("audit round 2 — nothing answerable outlives its Unit", () => {
     const reply = broker.reply("r1", id, [["Allow once"]])
     broker.releaseUnit("r1", "u1")
     open()
-    expect(await reply).toBe(true)
+    expect(await reply).toBe("answered")
     await Promise.resolve()
     expect(replies.map((r) => r.decision)).toEqual(["once"])
   })

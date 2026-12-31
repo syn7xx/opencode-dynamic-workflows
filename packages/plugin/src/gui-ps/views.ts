@@ -12,7 +12,17 @@ import ui from "@opencode/ui"
 import { formatElapsed, formatTokens, meter, phasePosition, settledUnits } from "../progress"
 import type { LibraryEntry, PendingInteraction, Run, Unit, WorkflowListing } from "../protocol"
 import { isTerminal } from "../runs"
-import { confirm, currentQuestion, pick, rows, startAnswer, submitText, toggle, type AnswerState } from "../ui/answer"
+import {
+  confirm,
+  currentQuestion,
+  pick,
+  rows,
+  settledElsewhere,
+  startAnswer,
+  submitText,
+  toggle,
+  type AnswerState,
+} from "../ui/answer"
 import {
   elapsedOf,
   formatCost,
@@ -540,6 +550,15 @@ function runPane(
         : null,
     ]),
   )
+
+  // Leave answer mode when the interaction settled elsewhere (the web form, another surface, a timeout) — the same
+  // rule the TUI applies (src/tui/views.tsx). `answerView` renders the held snapshot, so without this a resolved
+  // question keeps its form on screen though the Run no longer waits; any state refresh re-renders this pane and
+  // prunes, so the form clears within the heartbeat even when no live event arrives.
+  if (ps.answer && !ps.sending && settledElsewhere(ps.answer, run)) {
+    ps.answer = null
+    ps.note = { text: t(ctx, "ask.settledElsewhere"), tone: "muted" }
+  }
 
   // Answer mode, or the waiting prompt.
   if (ps.answer) {

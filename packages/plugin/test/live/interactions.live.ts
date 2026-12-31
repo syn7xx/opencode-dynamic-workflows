@@ -95,6 +95,41 @@ beforeAll(async () => {
       "notes.txt": "secret-line-42\n",
     },
   })
+  // 2.7.0 serve loads config plugins lazily on the first session activity, not at boot: give it one warm-up
+  // turn (bounded — a stalled provider must not hang the hook), then wait for the workflow RPC to appear.
+  const settle = async (id: string, ms: number): Promise<void> => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      await Promise.race([
+        server.client.session.wait({ sessionID: id } as never),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`warm-up turn did not settle in ${ms}ms`)), ms)
+        }),
+      ])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  let warmed = false
+  for (let attempt = 0; attempt < 2 && !warmed; attempt++) {
+    const warm = await server.client.session.create({ title: "warmup", agent: "build" } as never)
+    try {
+      await server.client.session.prompt({ sessionID: warm.id, text: "Reply with exactly: OK" } as never)
+      await settle(warm.id, 90_000)
+      warmed = true
+    } catch (error) {
+      console.log(`warm-up attempt ${attempt + 1} failed: ${error}`)
+    }
+  }
+  if (!warmed) throw new Error("the warm-up turn failed twice — the model provider is not answering")
+  await until(async () => {
+    try {
+      await w().getRun({ runId: "00000000-0000-0000-0000-000000000000" })
+      return true
+    } catch (error) {
+      return !String(error).includes("unavailable")
+    }
+  }, 30_000)
 })
 afterAll(async () => {
   await server?.stop()
