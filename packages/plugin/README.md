@@ -239,6 +239,9 @@ its Run. A browser on the same machine pairs itself for control actions. For a b
 another device (with `gateway.bind` set to `lan` or `tailscale`), run `/workflows pair` in the TUI and enter the
 one-use code.
 
+The interface follows your operating system's light or dark scheme, and the switch in the rail pins one if the two
+disagree.
+
 <p align="center">
   <a href="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-library.webp"><img src="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-library.webp" alt="The web app's Run library: a rail of Runs, then a table of Runs with workflow, status, phase, Unit progress, tokens, cost, elapsed time, start time and location, with filters by status" width="100%"></a><br>
   <sub>The Run library — a rail of every Run beside the filterable table, kept live over Server-Sent Events.</sub>
