@@ -26,7 +26,8 @@ Take the steps in order; each feeds the next.
       ```
 
       `bun` — https://bun.sh; `gh` — https://cli.github.com. If anything printed "missing", stop and install it
-      first — without it the steps fail midway in confusing ways.
+      first — without it the steps fail midway in confusing ways. Working through a REST client with `GH_TOKEN`
+      instead of `gh`? Only `bun` is required — skip the `gh` checks.
 
 - [ ] 1. **Collect.** Pull the metadata, the checks and the whole diff. Save the diff to a file and read all of it,
       in ranges — tests and fixtures included.

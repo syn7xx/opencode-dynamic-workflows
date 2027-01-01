@@ -24,6 +24,17 @@ design. That material stays there — this skill does not duplicate it.
 
 Take the steps in order; each feeds the next.
 
+- [ ] 0. **Check the tools.** The gates and the helper script need `bun`; the collect/reply steps need a signed-in
+      `gh` (or any REST client with `GH_TOKEN`); step 2 re-reads cited lines with `git`:
+
+  ```sh
+  for t in bun gh git; do command -v "$t" >/dev/null || echo "missing: $t"; done; gh auth status
+  ```
+
+      `bun` — https://bun.sh; `gh` — https://cli.github.com. If anything printed "missing", stop and install it
+      first — without it the steps fail midway in confusing ways. Working through a REST client with `GH_TOKEN`
+      instead of `gh`? Only `bun` and `git` are required — skip the `gh` checks.
+
 - [ ] 1. **Collect.** Pull the review bodies and every inline comment, with their ids and line anchors:
 
   ```sh
