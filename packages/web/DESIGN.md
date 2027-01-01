@@ -2,31 +2,31 @@
 name: Workflows web
 description: The browser surface of opencode-dynamic-workflows — a quiet operational console for live Workflow Runs.
 colors:
-  paper: "#f6f7f9"
-  panel: "#ffffff"
-  panel-soft: "#fbfbfd"
-  sunken: "#f1f3f7"
-  hairline: "#e6e8ee"
-  hairline-strong: "#d3d7e0"
-  ink: "#0d1117"
-  ink-secondary: "#59616e"
-  ink-tertiary: "#626b77"
-  indigo: "#4f46e5"
-  indigo-hover: "#4338ca"
-  indigo-soft: "#eef0ff"
-  indigo-line: "#cfd3fb"
-  settled: "#0d7a46"
-  settled-soft: "#e8f7ef"
-  live: "#1f5ed8"
-  live-soft: "#eaf1ff"
-  caution: "#9a5b07"
-  caution-soft: "#fdf4e3"
-  failed: "#c02626"
-  failed-soft: "#fdeeee"
-  repair: "#7133d6"
-  repair-soft: "#f3edfd"
-  attention: "#b45309"
-  attention-soft: "#fdf3e5"
+  paper: "#e6e8ed"
+  panel: "#fbfbfc"
+  panel-soft: "#f2f3f6"
+  sunken: "#e2e5ea"
+  hairline: "#d4d8df"
+  hairline-strong: "#a8b0bc"
+  ink: "#141920"
+  ink-secondary: "#525a67"
+  ink-tertiary: "#5f6773"
+  indigo: "#4b45d4"
+  indigo-hover: "#3f39b6"
+  indigo-soft: "#e9eafc"
+  indigo-line: "#cbcbf7"
+  settled: "#0e6f42"
+  settled-soft: "#e4f3eb"
+  live: "#1c57c2"
+  live-soft: "#e6eeff"
+  caution: "#8d5305"
+  caution-soft: "#faf0dc"
+  failed: "#b22323"
+  failed-soft: "#fae9e9"
+  repair: "#682ec7"
+  repair-soft: "#f0eafd"
+  attention: "#a34d07"
+  attention-soft: "#fcf0e0"
   paper-dark: "#0a0c10"
   panel-dark: "#111419"
   ink-dark: "#e8ebf0"
@@ -37,46 +37,46 @@ colors:
 typography:
   display:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "19px"
+    fontSize: "20px"
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "-0.02em"
   title:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "13.5px"
+    fontSize: "15px"
     fontWeight: 600
     lineHeight: 1.4
     letterSpacing: "-0.012em"
   body:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "13px"
+    fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.5
     letterSpacing: "0em"
   body-small:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "12.5px"
+    fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.5
   meta:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "11.5px"
+    fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.45
   label:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "10px"
+    fontSize: "11px"
     fontWeight: 600
     lineHeight: 1.4
-    letterSpacing: "0.07em"
+    letterSpacing: "0.06em"
   figure:
     fontFamily: "Spline Sans Mono, ui-monospace, monospace"
-    fontSize: "13px"
+    fontSize: "12.5px"
     fontWeight: 400
     lineHeight: 1.5
   code:
     fontFamily: "Spline Sans Mono, ui-monospace, monospace"
-    fontSize: "11.5px"
+    fontSize: "12.5px"
     fontWeight: 400
     lineHeight: 1.6
 rounded:
@@ -153,41 +153,50 @@ it. The page that a category ships by default was chosen here as the _bar to rea
 
 **Key Characteristics:**
 
-- Cool paper ground (`#f6f7f9`) with white panels; the same scale inverted on `#0a0c10` in dark.
-- One accent (indigo `#4f46e5`); every other colour is a state with a soft fill and a matching hairline.
+- Soft paper ground (`#e6e8ed`) with near-white panels (`#fbfbfc`); the same scale inverted on `#0a0c10` in dark.
+- One accent (indigo `#4b45d4`); every other colour is a state with a soft fill and a matching hairline.
 - Archivo for language, Spline Sans Mono for every figure, id, path and code sample.
 - 1 px hairlines instead of shadows; the shadow ladder is reserved for things that float over the page.
 - Tabular figures everywhere a number can change.
+- One theme source: every palette value is a `light-dark()` pair, and `color-scheme` alone picks the side. The OS is
+  followed by default; the top bar's switch pins light or dark.
 
 ## Colors
 
 A restrained palette: neutrals tinted cool, one indigo accent, and five state roles that each own a text, soft
 fill and hairline.
 
+Every value below is written once as `--token: light-dark(#light, #dark)` in `:root`; the dark column is not a
+separate block. `color-scheme` selects the side, so a theme is switched by one attribute and the two palettes can
+never drift apart.
+
 ### Primary
 
-- **Indigo** (`#4f46e5`, dark `#8f8bf7`): primary buttons, links, the current phase bead, focus rings, and the
-  `live` tag. Its soft fill (`#eef0ff`) marks the selected row and the current phase cell.
+- **Indigo** (`#4b45d4`, dark `#8f8bf7`): primary buttons, links, the current phase bead, focus rings, and the
+  `live` tag. Its soft fill (`#e9eafc`) marks the selected row and the current phase cell.
 
 ### Neutral
 
-- **Paper** (`#f6f7f9`): the page field behind panels; the ground the whole shell is read against.
-- **Panel** (`#ffffff`): every panel, popover, dialog and input. Never tinted for emphasis — emphasis is a border.
-- **Panel soft** (`#fbfbfd`): table heads, the figure band, and the quiet half of a two-tone row.
-- **Sunken** (`#f1f3f7`): code blocks, segmented-control tracks, collapsed-control fills.
-- **Hairline** (`#e6e8ee`) and **Hairline strong** (`#d3d7e0`): the only two border values; strong is for inputs
+- **Paper** (`#e6e8ed`): the page field behind panels; the ground the whole shell is read against. A step darker
+  than white on purpose: a screen watched for an hour should not glare, and a panel should be found by its hairline
+  rather than by being the brightest thing on it.
+- **Panel** (`#fbfbfc`): every panel, popover, dialog and input. A whisper off white, so it separates from the
+  paper by a subtle step rather than by contrast. Never tinted for emphasis — emphasis is a border.
+- **Panel soft** (`#f2f3f6`): table heads, the figure band, and the quiet half of a two-tone row.
+- **Sunken** (`#e2e5ea`): code blocks, segmented-control tracks, collapsed-control fills.
+- **Hairline** (`#d4d8df`) and **Hairline strong** (`#a8b0bc`): the only two border values; strong is for inputs
   and buttons that must be found, hairline for structure.
-- **Ink** (`#0d1117`), **Ink secondary** (`#59616e`), **Ink tertiary** (`#626b77`): three text weights. Tertiary is
+- **Ink** (`#141920`), **Ink secondary** (`#525a67`), **Ink tertiary** (`#5f6773`): three text weights. Tertiary is
   for tracked labels and table heads only, never for a paragraph.
 
 ### Tertiary (state colours)
 
-- **Settled** (`#0d7a46` on `#e8f7ef`): a Unit that finished.
-- **Live** (`#1f5ed8` on `#eaf1ff`): running, and the `live` tag next to a status.
-- **Caution** (`#9a5b07` on `#fdf4e3`): stopped or interrupted.
-- **Failed** (`#c02626` on `#fdeeee`): a failed Unit or Run, and destructive controls.
-- **Repair** (`#7133d6` on `#f3edfd`): a Unit being repaired.
-- **Attention** (`#b45309` on `#fdf3e5`, border `#f2d9ad`): a person is needed. The strongest state in the
+- **Settled** (`#0e6f42` on `#e4f3eb`): a Unit that finished.
+- **Live** (`#1c57c2` on `#e6eeff`): running, and the `live` tag next to a status.
+- **Caution** (`#8d5305` on `#faf0dc`): stopped or interrupted.
+- **Failed** (`#b22323` on `#fae9e9`): a failed Unit or Run, and destructive controls.
+- **Repair** (`#682ec7` on `#f0eafd`): a Unit being repaired.
+- **Attention** (`#a34d07` on `#fcf0e0`, border `#e7d0a5`): a person is needed. The strongest state in the
   system, and the only one whose border may be drawn at full strength on a whole panel.
 
 ### Named Rules
@@ -201,7 +210,8 @@ sentence inside an amber panel is a defect.
 
 ## Typography
 
-**Display / Body Font:** Archivo (variable 400–600, self-hosted at `/fonts/archivo-*.woff2`), with the platform
+**Display / Body Font:** Archivo (variable 400–600, self-hosted from `src/fonts/` so Vite copies it into the
+hashed `assets/` directory and the Gateway can cache it forever), with the platform
 sans as fallback. It carries a tight, modern grotesque with slightly squared terminals that stays legible at 11 px
 and still reads as a display face at 19 px.
 
@@ -215,24 +225,25 @@ as a "technical" costume for prose.
 
 ### Hierarchy
 
-- **Display** (600, 19px, 1.2, −0.02em): the workflow or unit name at the top of a page. One per page.
-- **Title** (600, 13.5px, 1.4, −0.012em): panel headings. Always paired with a count in a sunken pill.
-- **Body** (400, 13px, 1.5): everything read in sentences; the question prompt is 13px at up to 78ch.
-- **Body small** (400, 12.5px, 1.5): table cells, activity rows, transcript text.
-- **Meta** (400, 11.5px, 1.45): timings beside a row, breadcrumb ids, tag text.
-- **Label** (600, 10px, 1.4, 0.07em, uppercase): figure-band labels, table heads, activity kinds. Uppercase and
-  tracked, never larger than 10.5px.
-- **Figure** (Spline Sans Mono 400, 13px): every value in the figure band and every numeric table column, with
-  `font-variant-numeric: tabular-nums`.
-- **Code** (Spline Sans Mono 400, 11.5px, 1.6): code blocks, JSON, tool output, numbered lines.
+- **Display** (600, `--text-display` 20px, 1.2, −0.02em): the workflow or unit name at the top of a page. One per page.
+- **Title** (600, `--text-title` 15px, 1.4, −0.012em): panel headings. Always paired with a count in a sunken pill.
+- **Body** (400, `--text-md` 14px, 1.5): everything read in sentences; the question prompt is 14px at up to 78ch.
+- **Body small** (400, `--text-sm` 13px, 1.5): table cells, activity rows, transcript text.
+- **Meta** (400, `--text-meta` 12px, 1.45): timings beside a row, breadcrumb ids, tag text.
+- **Label** (600, `--text-label` 11px, 1.4, 0.06em, uppercase): figure-band labels, table heads, activity kinds.
+- **Figure** (Spline Sans Mono 400, `--text-code` 12.5px): every value in the figure band and every numeric table
+  column, with `font-variant-numeric: tabular-nums`.
+- **Code** (Spline Sans Mono 400, `--text-code` 12.5px, 1.6): code blocks, JSON, tool output, numbered lines.
 
 ### Named Rules
 
 **The Two-Voice Rule.** Language is Archivo; data is Spline Sans Mono. A figure set in Archivo, or a sentence set
 in mono, is a defect — the reader uses the face switch to know whether a number can be compared.
 
-**The Real Scale Rule.** Six steps only: 19 / 13.5 / 13 / 12.5 / 11.5 / 10–10.5. A new size is a new role, and a
-role must be used on at least three surfaces before it earns a step.
+**The Real Scale Rule.** Seven token steps only, and every size in the sheet names one: 20 / 15 / 14 / 13 / 12.5 /
+12 / 11 (`--text-display` … `--text-label`). A new size is a new role, and a role must be used on at least three
+surfaces before it earns a step. Reading size is 14px — the app is read, not glanced at — and nothing that carries a
+sentence ever drops below 13px; 11px belongs to tracked uppercase labels alone.
 
 ## Layout
 
@@ -270,6 +281,16 @@ to lift it off the paper.
 **The Hairline Rule.** If two regions need separating on the page, use a 1 px border or a 14px gap. A shadow means
 the element is floating; a panel resting on the page never casts one.
 
+**The One Source of Colour Rule.** A colour is defined once, as a `light-dark()` pair, and read through a variable.
+Never write a hex value into a rule, never add a `@media (prefers-color-scheme)` block, and never set a colour that
+differs between themes outside this list — the theme switch works precisely because `color-scheme` is the only thing
+that changes.
+
+**The Remembered Theme Rule.** The theme has three states — system, light, dark — cycled by one 28px top-bar button
+whose icon (sun, moon, split disc) and label name the current state. A pinned choice persists in `localStorage` under
+`workflows.theme` and is re-applied before first paint by `public/theme-init.js`, so a pinned theme never flashes the
+other one. "System" removes the pin rather than storing a third value.
+
 ## Shapes
 
 Gently curved, never round for decoration: 4px for tags, small buttons and table-adjacent controls; 6px for
@@ -283,34 +304,39 @@ down one side of a box.
 ## Components
 
 **Buttons.** Compact and quiet. 28px tall (26px small, 22px extra-small), 6px radius, 1px `--border-strong`, panel
-fill, 500-weight 12.5px Archivo, `--shadow-1`. Hover raises the border to `--fg-3` and the fill to `--sunken`;
+fill, 500-weight 13px Archivo, `--shadow-1`. Hover raises the border to `--fg-3` and the fill to `--sunken`;
 active moves 0.5px down; disabled drops to 45% opacity and loses its shadow. Primary is indigo with a white inset
 highlight; danger is a panel with `--err` text and a `--err-line` border that fills `--err-soft` on hover; ghost has
 no border or shadow and gains a sunken fill on hover.
 
-**Status pills and tags.** A pill is 20px tall, fully rounded, 11.5px at 550 weight, with a 5px dot in
+**Status pills and tags.** A pill is 20px tall, fully rounded, 12px at 550 weight, with a 5px dot in
 `currentColor`; running and repairing animate the dot's opacity only, and reduced motion holds it at full opacity.
-A tag is 18px tall, 4px radius, 10.5px at 600 weight — the denser sibling, used inside cells.
+A tag is 18px tall, 4px radius, 11px at 600 weight — the denser sibling, used inside cells.
 
 **Panels.** Panel fill, 1px hairline, 8px radius. The header is 42px minimum with a Title heading and optional
 sunken count pill; work goes in a 16px-padded body. A panel with `data-attention` swaps its border and heading to
 `--attention` and may tint its ground.
 
-**Figure band.** Hairline-divided cells of a 10px tracked Label over a 13px tabular Figure, on `--surface-2`.
+**Figure band.** Hairline-divided cells of an 11px tracked Label over a 12.5px tabular Figure, on `--surface-2`.
 
 **Phase stepper.** Equal-width cells, one per phase, never proportional to work; a 20px bead carries the index (a
 check mark once done, indigo once current), the name truncates with an ellipsis, and the current cell gains a soft
 indigo wash and a 2px inset indigo underline.
 
-**Tables.** Panel-soft head with 10.5px tracked uppercase labels over a hairline; 7px × 16px cells; a row resolves
+**Tables.** Panel-soft head with 11px tracked uppercase labels over a hairline; 7px × 16px cells; a row resolves
 its state with `data-status` tinting (a failed or waiting row gets a 5–7% state wash), and `data-row-link` marks the
 one focusable cell per row so arrow keys and j/k move between rows.
 
 **Inputs.** Panel fill, 1px `--border-strong`, 6px radius, 6px × 9px padding; hover raises the border, focus swaps it
 to indigo with a 3px 16%-opacity ring and no default outline.
 
-**Toasts.** Stacked bottom-right, 12.5px, `--shadow-3`, with a 6px radius; tone changes the border, never the fill
+**Toasts.** Stacked bottom-right, 13px, `--shadow-3`, with a 6px radius; tone changes the border, never the fill
 except for attention.
+
+**Theme switch.** One ghost extra-small button at the end of the top bar: a 14px authored SVG (sun / moon / split
+disc) plus the current state's name at 12px, hidden below 720px so the bar keeps one row. It cycles
+system → light → dark; its `title` and `aria-label` name both the current state and the next one. Lighter than the
+connection pill beside it, because the theme is a preference and not a status.
 
 ### Signature Component: the attention panel
 
@@ -339,6 +365,8 @@ attention tag, so a reader can see how long the default will wait.
   selection with ←/→/↑/↓ through `radioKeys`, wrapping at both ends.
 - Do keep every control and stand-alone link at least 24 px tall (28 px for buttons and inputs, a 40 px row for a
   table's row link) below 720 px, where a finger replaces the cursor.
+- Do add every new colour as a `light-dark()` pair in `:root`, and check a new control in both themes before
+  shipping it.
 
 ### Don't:
 
@@ -350,3 +378,7 @@ attention tag, so a reader can see how long the default will wait.
 - Don't put a shadow on a resting panel, or a colored glow anywhere.
 - Don't ship an empty line where a question belongs: the attention panel must show the ask, falling back to the
   question's header when a payload carries no prompt.
+- Don't add a second `prefers-color-scheme` block or a per-theme override elsewhere: a theme difference belongs in
+  the token's `light-dark()` pair, or the switch silently stops covering it.
+- Don't build the theme control as a dropdown or a two-state toggle: three states (system, light, dark) are cycled by
+  one button, and system must stay reachable.

@@ -1,13 +1,14 @@
 /* Workflows web app — one hand-written sheet.
-   Colour, type and spacing live in the variables below; light and dark follow the OS.
-   Craft bar: Linear / Vercel — hairlines, a real type scale, tabular figures, quiet depth. */
+   Colour, type and spacing live in the variables below. Every palette value is a single `light-dark()` pair, so the
+   theme has exactly one source of truth: `color-scheme` decides which side of each pair applies. Following the OS is
+   the default (`light dark`); the top bar's switch pins `light` or `dark` instead. */
 
 @font-face {
   font-family: "Archivo";
   font-style: normal;
   font-weight: 400 600;
   font-display: swap;
-  src: url("/fonts/archivo-latin.woff2") format("woff2");
+  src: url("./fonts/archivo-latin.woff2") format("woff2");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
     U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -17,7 +18,7 @@
   font-style: normal;
   font-weight: 400 600;
   font-display: swap;
-  src: url("/fonts/archivo-latin-ext.woff2") format("woff2");
+  src: url("./fonts/archivo-latin-ext.woff2") format("woff2");
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
     U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -27,7 +28,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("/fonts/spline-sans-mono-400-latin.woff2") format("woff2");
+  src: url("./fonts/spline-sans-mono-400-latin.woff2") format("woff2");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
     U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -37,129 +38,105 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("/fonts/spline-sans-mono-400-latin-ext.woff2") format("woff2");
+  src: url("./fonts/spline-sans-mono-400-latin-ext.woff2") format("woff2");
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
     U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Auto (follows the OS) unless the top bar's switch has pinned a theme. */
+:root {
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 :root {
-  color-scheme: light dark;
   --font: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "Spline Sans Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* One type scale, six steps. Reading size is 14px, never below 11px for tracked labels. */
+  --text-label: 11px;
+  --text-meta: 12px;
+  --text-code: 12.5px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-title: 15px;
+  --text-display: 20px;
 
   --r-xs: 4px;
   --r-sm: 6px;
   --r: 8px;
   --r-lg: 12px;
 
-  /* A working screen read in daylight and at night: cool paper, one indigo voice. */
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --surface-2: #fbfbfd;
-  --sunken: #f1f3f7;
-  --border: #e6e8ee;
-  --border-strong: #d3d7e0;
-  --fg: #0d1117;
-  --fg-2: #59616e;
-  --fg-3: #626b77;
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-fg: #ffffff;
-  --accent-soft: #eef0ff;
-  --accent-line: #cfd3fb;
-  --focus: #4f46e5;
+  /* A working screen read at a desk in daylight and at night: soft paper rather than pure white, one indigo voice.
+     The light side is deliberately a step down from #f6f7f9 — a screen glanced at for hours should not glare — and
+     panels are a whisper off white, so a panel is found by its hairline, not by being the brightest thing. */
+  --bg: light-dark(#e6e8ed, #0a0c10);
+  --surface: light-dark(#fbfbfc, #111419);
+  --surface-2: light-dark(#f2f3f6, #14181e);
+  --sunken: light-dark(#e2e5ea, #0e1116);
+  --border: light-dark(#d4d8df, #222831);
+  --border-strong: light-dark(#a8b0bc, #333b48);
+  --fg: light-dark(#141920, #e8ebf0);
+  --fg-2: light-dark(#525a67, #a7b0bd);
+  --fg-3: light-dark(#5f6773, #8c95a3);
+  --accent: light-dark(#4b45d4, #8f8bf7);
+  --accent-hover: light-dark(#3f39b6, #a5a1ff);
+  --accent-fg: light-dark(#ffffff, #0a0c10);
+  --accent-soft: light-dark(#e9eafc, #1b1c33);
+  --accent-line: light-dark(#cbcbf7, #32335c);
+  --focus: light-dark(#4b45d4, #a5a1ff);
 
-  --ok: #0d7a46;
-  --ok-soft: #e8f7ef;
-  --ok-line: #bfe6d2;
-  --run: #1f5ed8;
-  --run-soft: #eaf1ff;
-  --run-line: #c6d8fa;
-  --warn: #9a5b07;
-  --warn-soft: #fdf4e3;
-  --warn-line: #f0dcb2;
-  --err: #c02626;
-  --err-soft: #fdeeee;
-  --err-line: #f3cbcb;
-  --repair: #7133d6;
-  --repair-soft: #f3edfd;
-  --repair-line: #ddcff8;
-  --attention: #b45309;
-  --attention-soft: #fdf3e5;
-  --attention-line: #f2d9ad;
-  --muted-soft: #eff1f5;
+  --ok: light-dark(#0e6f42, #4ade80);
+  --ok-soft: light-dark(#e4f3eb, #0f2a1d);
+  --ok-line: light-dark(#bcdfcd, #1e4a35);
+  --run: light-dark(#1c57c2, #7ba4ff);
+  --run-soft: light-dark(#e6eeff, #101c33);
+  --run-line: light-dark(#c1d3f7, #233a63);
+  --warn: light-dark(#8d5305, #f2c14e);
+  --warn-soft: light-dark(#faf0dc, #2a2110);
+  --warn-line: light-dark(#e9d4a9, #4a3a18);
+  --err: light-dark(#b22323, #ff8b8b);
+  --err-soft: light-dark(#fae9e9, #2c1414);
+  --err-line: light-dark(#ecc3c3, #5a2626);
+  --repair: light-dark(#682ec7, #c2a6ff);
+  --repair-soft: light-dark(#f0eafd, #221a33);
+  --repair-line: light-dark(#d6c7f5, #40315e);
+  --attention: light-dark(#a34d07, #fbbf24);
+  --attention-soft: light-dark(#fcf0e0, #251c0d);
+  --attention-line: light-dark(#e7d0a5, #4a3a17);
+  --muted-soft: light-dark(#e8eaef, #1a1f26);
 
-  --shadow-1: 0 1px 2px rgb(13 17 23 / 0.05);
-  --shadow-2: 0 4px 10px -2px rgb(13 17 23 / 0.08), 0 1px 3px rgb(13 17 23 / 0.06);
-  --shadow-3: 0 16px 40px -12px rgb(13 17 23 / 0.28), 0 2px 8px rgb(13 17 23 / 0.08);
+  --shadow-1: 0 1px 2px light-dark(rgb(13 17 23 / 0.05), rgb(0 0 0 / 0.4));
+  --shadow-2:
+    0 4px 11px -2px light-dark(rgb(13 17 23 / 0.08), rgb(0 0 0 / 0.5)),
+    0 1px 3px light-dark(rgb(13 17 23 / 0.06), rgb(0 0 0 / 0.4));
+  --shadow-3:
+    0 18px 44px -12px light-dark(rgb(13 17 23 / 0.28), rgb(0 0 0 / 0.7)),
+    0 2px 8px light-dark(rgb(13 17 23 / 0.08), rgb(0 0 0 / 0.4));
 
-  --j-key: #1f44a8;
-  --j-string: #0b6b3a;
-  --j-number: #a8490c;
-  --j-literal: #7133d6;
-  --t-comment: #626b77;
-  --t-keyword: #b3243b;
-  --t-type: #a8490c;
-  --t-fn: #7133d6;
+  --j-key: light-dark(#1f44a8, #9db8ff);
+  --j-string: light-dark(#0b6b3a, #7ee2a8);
+  --j-number: light-dark(#a8490c, #ffb078);
+  --j-literal: light-dark(#7133d6, #c9aeff);
+  --t-comment: light-dark(#626b77, #8b93a1);
+  --t-keyword: light-dark(#b3243b, #ff8b8b);
+  --t-type: light-dark(#a8490c, #ffb078);
+  --t-fn: light-dark(#7133d6, #c9aeff);
 
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0a0c10;
-    --surface: #111419;
-    --surface-2: #14181e;
-    --sunken: #0e1116;
-    --border: #222831;
-    --border-strong: #333b48;
-    --fg: #e8ebf0;
-    --fg-2: #a7b0bd;
-    --fg-3: #8c95a3;
-    --accent: #8f8bf7;
-    --accent-hover: #a5a1ff;
-    --accent-fg: #0a0c10;
-    --accent-soft: #1b1c33;
-    --accent-line: #32335c;
-    --focus: #a5a1ff;
-
-    --ok: #4ade80;
-    --ok-soft: #0f2a1d;
-    --ok-line: #1e4a35;
-    --run: #7ba4ff;
-    --run-soft: #101c33;
-    --run-line: #233a63;
-    --warn: #f2c14e;
-    --warn-soft: #2a2110;
-    --warn-line: #4a3a18;
-    --err: #ff8b8b;
-    --err-soft: #2c1414;
-    --err-line: #5a2626;
-    --repair: #c2a6ff;
-    --repair-soft: #221a33;
-    --repair-line: #40315e;
-    --attention: #fbbf24;
-    --attention-soft: #251c0d;
-    --attention-line: #4a3a17;
-    --muted-soft: #1a1f26;
-
-    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-2: 0 4px 12px -2px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
-    --shadow-3: 0 20px 48px -12px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.4);
-
-    --j-key: #9db8ff;
-    --j-string: #7ee2a8;
-    --j-number: #ffb078;
-    --j-literal: #c9aeff;
-    --t-comment: #8b93a1;
-    --t-keyword: #ff8b8b;
-    --t-type: #ffb078;
-    --t-fn: #c9aeff;
-  }
-}
-
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -168,7 +145,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 400 13px/1.5 var(--font);
+  font: 400 14px/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -223,14 +200,14 @@ h3 {
   text-wrap: balance;
 }
 h1 {
-  font-size: 19px;
+  font-size: var(--text-display);
   letter-spacing: -0.02em;
 }
 h2 {
-  font-size: 13.5px;
+  font-size: var(--text-title);
 }
 h3 {
-  font-size: 12.5px;
+  font-size: var(--text-sm);
 }
 
 p {
@@ -242,7 +219,7 @@ code,
 pre,
 .num {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-code);
   font-variant-numeric: tabular-nums;
 }
 .num {
@@ -253,7 +230,7 @@ pre,
   color: var(--fg-2);
 }
 .small {
-  font-size: 11.5px;
+  font-size: var(--text-meta);
 }
 .err {
   color: var(--err);
@@ -325,7 +302,7 @@ ul.plain {
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: var(--text-title);
   letter-spacing: -0.015em;
   color: var(--fg);
 }
@@ -340,6 +317,24 @@ ul.plain {
   display: block;
 }
 
+/* Theme switch: an icon plus its current state's name, quiet until hovered. */
+.theme-toggle {
+  gap: 6px;
+  color: var(--fg-2);
+  padding: 0 8px;
+}
+.theme-toggle:hover:not(:disabled) {
+  color: var(--fg);
+}
+.theme-icon {
+  display: block;
+  flex: 0 0 auto;
+}
+.theme-toggle-label {
+  font-size: var(--text-meta);
+  font-weight: 500;
+}
+
 .conn {
   display: inline-flex;
   align-items: center;
@@ -349,7 +344,7 @@ ul.plain {
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface-2);
-  font-size: 11.5px;
+  font-size: var(--text-meta);
   font-weight: 500;
   color: var(--fg-2);
 }
@@ -381,7 +376,7 @@ ul.plain {
   background: var(--warn-soft);
   color: var(--warn);
   border-bottom: 1px solid var(--warn-line);
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 
@@ -405,7 +400,7 @@ main {
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--fg-2);
   min-height: 18px;
 }
@@ -413,7 +408,7 @@ main {
   color: var(--fg-2);
 }
 .crumbs .mono {
-  font-size: 11.5px;
+  font-size: var(--text-meta);
   color: var(--fg-2);
 }
 
@@ -443,7 +438,7 @@ main {
   gap: 8px;
 }
 .panel-head .muted.num {
-  font-size: 11.5px;
+  font-size: var(--text-meta);
   padding: 1px 6px;
   border-radius: 999px;
   background: var(--sunken);
@@ -469,7 +464,7 @@ main {
   padding: 40px 16px;
   text-align: center;
   color: var(--fg-2);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
 }
 
 .note {
@@ -481,7 +476,7 @@ main {
   border-radius: var(--r-sm);
   border: 1px solid var(--border);
   background: var(--surface-2);
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--fg-2);
 }
 .note strong {
@@ -576,12 +571,12 @@ main {
 .btn-sm {
   height: 26px;
   padding: 0 9px;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .btn-xs {
   height: 22px;
   padding: 0 7px;
-  font-size: 11.5px;
+  font-size: var(--text-meta);
   border-radius: var(--r-xs);
 }
 
@@ -617,7 +612,7 @@ select:focus {
 .input-sm {
   height: 26px;
   padding: 2px 9px;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 textarea {
   width: 100%;
@@ -626,7 +621,7 @@ textarea {
 }
 textarea.mono {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 textarea[aria-invalid="true"] {
   border-color: var(--err);
@@ -651,7 +646,7 @@ input[type="search"]::-webkit-search-cancel-button {
   margin: 10px 0;
 }
 .field-label {
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--fg-2);
 }
@@ -732,7 +727,7 @@ input[type="search"]::-webkit-search-cancel-button {
   padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: var(--text-meta);
   font-weight: 550;
   background: var(--muted-soft);
   color: var(--fg-2);
@@ -800,7 +795,7 @@ input[type="search"]::-webkit-search-cancel-button {
   margin-left: 4px;
   border: 1px solid var(--border);
   border-radius: var(--r-xs);
-  font-size: 10.5px;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.02em;
   background: var(--surface-2);
@@ -870,7 +865,7 @@ input[type="search"]::-webkit-search-cancel-button {
   position: relative;
   z-index: 1;
   text-align: left;
-  font-size: 10.5px;
+  font-size: var(--text-label);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -884,7 +879,7 @@ input[type="search"]::-webkit-search-cancel-button {
   padding: 7px 16px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
 }
 .table tbody tr:last-child td {
   border-bottom: 0;
@@ -953,7 +948,7 @@ input[type="search"]::-webkit-search-cancel-button {
   background: var(--attention-soft);
   border: 1px solid var(--attention-line);
   border-radius: var(--r);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   color: var(--fg);
 }
 .attention-strip .flag {
@@ -988,14 +983,14 @@ input[type="search"]::-webkit-search-cancel-button {
   background: var(--surface);
   color: var(--fg);
   font-weight: 500;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .attention-strip .links a:hover {
   border-color: var(--attention);
   text-decoration: none;
 }
 .attention-strip .links .mono {
-  font-size: 11px;
+  font-size: var(--text-meta);
   color: var(--fg-3);
 }
 
@@ -1021,7 +1016,7 @@ input[type="search"]::-webkit-search-cancel-button {
   margin: -6px 0 0;
   color: var(--fg-2);
   max-width: 72ch;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
 }
 
 /* stats: one hairline-divided band, aligned on a baseline, numbers tabular */
@@ -1044,7 +1039,7 @@ input[type="search"]::-webkit-search-cancel-button {
   border-right: 0;
 }
 .stat-label {
-  font-size: 10px;
+  font-size: var(--text-label);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -1052,7 +1047,7 @@ input[type="search"]::-webkit-search-cancel-button {
   margin-bottom: 2px;
 }
 .stat-value {
-  font-size: 13px;
+  font-size: var(--text-md);
   font-weight: 550;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -1115,7 +1110,7 @@ input[type="search"]::-webkit-search-cancel-button {
   flex-wrap: wrap;
 }
 .ix-head strong {
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -1123,11 +1118,11 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 .ix-q-header {
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: var(--text-title);
 }
 .ix-prompt {
   white-space: pre-wrap;
-  font-size: 13px;
+  font-size: var(--text-md);
   color: var(--fg);
   max-width: 78ch;
 }
@@ -1135,7 +1130,7 @@ input[type="search"]::-webkit-search-cancel-button {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
 }
 .ix-actions {
   display: flex;
@@ -1156,7 +1151,7 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 .ix-fieldset legend {
   padding: 0 4px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--fg-2);
 }
 .ix-options {
@@ -1186,7 +1181,7 @@ input[type="search"]::-webkit-search-cancel-button {
   padding: 9px 16px;
   cursor: pointer;
   color: var(--fg-2);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .resolved-list {
   list-style: none;
@@ -1199,7 +1194,7 @@ input[type="search"]::-webkit-search-cancel-button {
   gap: 10px;
   align-items: center;
   padding: 4px 0;
-  font-size: 12px;
+  font-size: var(--text-sm);
   border-top: 1px solid var(--border);
 }
 
@@ -1254,13 +1249,13 @@ input[type="search"]::-webkit-search-cancel-button {
   border: 1.5px solid var(--border-strong);
   background: var(--surface);
   color: var(--fg-3);
-  font-size: 10.5px;
+  font-size: var(--text-label);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .phase-name {
   font-weight: 550;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1303,7 +1298,7 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 .phase-units {
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--text-meta);
   color: var(--fg-3);
   white-space: nowrap;
 }
@@ -1335,7 +1330,7 @@ input[type="search"]::-webkit-search-cancel-button {
   word-break: break-word;
   line-height: 1.6;
   color: var(--fg);
-  font-size: 11.5px;
+  font-size: var(--text-meta);
 }
 .code:focus-visible {
   outline-offset: 1px;
@@ -1402,19 +1397,19 @@ input[type="search"]::-webkit-search-cancel-button {
   grid-template-columns: auto 62px minmax(0, 1fr);
   gap: 10px;
   padding: 3px 16px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 .activity-row:hover {
   background: var(--surface-2);
 }
 .activity-row .mono {
-  font-size: 11px;
+  font-size: var(--text-meta);
   color: var(--fg-3);
 }
 .activity-kind {
   color: var(--fg-3);
-  font-size: 10px;
+  font-size: var(--text-label);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1450,7 +1445,7 @@ input[type="search"]::-webkit-search-cancel-button {
   gap: 6px 12px;
 }
 .tx-turn {
-  font-size: 11.5px;
+  font-size: var(--text-meta);
   color: var(--fg-2);
 }
 .tx-turn.is-current {
@@ -1493,7 +1488,7 @@ input[type="search"]::-webkit-search-cancel-button {
   gap: 8px;
 }
 .tx-role-name {
-  font-size: 10.5px;
+  font-size: var(--text-label);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1502,7 +1497,7 @@ input[type="search"]::-webkit-search-cancel-button {
 .tx-text {
   margin: 0;
   font-family: var(--font);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.6;
@@ -1516,7 +1511,7 @@ input[type="search"]::-webkit-search-cancel-button {
 .tx-fold > summary {
   padding: 5px 9px;
   cursor: pointer;
-  font-size: 11.5px;
+  font-size: var(--text-meta);
   color: var(--fg-2);
   white-space: nowrap;
   overflow: hidden;
@@ -1571,7 +1566,7 @@ input[type="search"]::-webkit-search-cancel-button {
 .location-title {
   padding: 10px 16px 0;
   color: var(--fg-3);
-  font-size: 11.5px;
+  font-size: var(--text-meta);
 }
 .workflows {
   list-style: none;
@@ -1610,7 +1605,7 @@ input[type="search"]::-webkit-search-cancel-button {
   flex: 1 1 auto;
   max-width: none;
   color: var(--fg-2);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .wf-body {
   padding: 12px 16px 16px;
@@ -1619,7 +1614,7 @@ input[type="search"]::-webkit-search-cancel-button {
 .wf-phases {
   margin: 6px 0;
   padding-left: 20px;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
 }
 
 /* ---------- toasts, dialog, pairing ---------- */
@@ -1643,7 +1638,7 @@ input[type="search"]::-webkit-search-cancel-button {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-3);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   animation: toast-in 260ms var(--ease);
 }
 @keyframes toast-in {
@@ -1682,7 +1677,7 @@ input[type="search"]::-webkit-search-cancel-button {
   gap: 4px;
 }
 .code-input {
-  font-size: 19px;
+  font-size: var(--text-display);
   letter-spacing: 0.22em;
   text-transform: uppercase;
   font-family: var(--mono);
@@ -1777,7 +1772,7 @@ input[type="search"]::-webkit-search-cancel-button {
     display: none;
   }
   .run-title h1 {
-    font-size: 19px;
+    font-size: var(--text-display);
   }
   /* A finger is not a cursor: controls clear the 24px minimum, and a row's link stretches over its whole row so the
      tap target is the row, not the 14px word inside it. */
@@ -1817,5 +1812,16 @@ input[type="search"]::-webkit-search-cancel-button {
     display: inline-flex;
     align-items: center;
     min-height: 24px;
+  }
+  /* The top bar is the tightest row in the app: give the switch its icon plus the state's name without wrapping. */
+  .topbar {
+    gap: 10px;
+  }
+  .theme-toggle {
+    min-height: 32px;
+    padding: 0 6px;
+  }
+  .theme-toggle-label {
+    display: none;
   }
 }

@@ -9,6 +9,7 @@ import { EventHub, type LocationStatus } from "./hub"
 import { LibraryPage } from "./library"
 import { currentPath, parseRoute, runPath } from "./router"
 import { RunPage } from "./run"
+import { ThemeToggle } from "./theme-toggle"
 
 interface Toast {
   id: number
@@ -227,6 +228,7 @@ export function App() {
             </>
           )}
         </Show>
+        <ThemeToggle />
       </header>
 
       <Show when={stale()}>

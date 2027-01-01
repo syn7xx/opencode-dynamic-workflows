@@ -7,62 +7,62 @@
       "paper": {
         "role": "neutral",
         "displayName": "Cool Paper",
-        "canonical": "#f6f7f9",
-        "tonalRamp": ["#0a0c10", "#1d222a", "#333a45", "#4c545f", "#626b77", "#8c95a3", "#c3c9d2", "#f6f7f9"]
+        "canonical": "#e6e8ed",
+        "tonalRamp": ["#0a0c10", "#1d222a", "#333a45", "#4c545f", "#5f6773", "#8c95a3", "#c3c9d2", "#e6e8ed"]
       },
       "panel": {
         "role": "neutral",
         "displayName": "Panel White",
-        "canonical": "#ffffff",
-        "tonalRamp": ["#111419", "#222831", "#333b48", "#59616e", "#8c95a3", "#c3c9d2", "#eef0f4", "#ffffff"]
+        "canonical": "#fbfbfc",
+        "tonalRamp": ["#111419", "#222831", "#333b48", "#525a67", "#8c95a3", "#c3c9d2", "#eef0f4", "#fbfbfc"]
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "#0d1117",
-        "tonalRamp": ["#0d1117", "#1d222a", "#333a45", "#4c545f", "#626b77", "#8c95a3", "#c3c9d2", "#eef0f4"]
+        "canonical": "#141920",
+        "tonalRamp": ["#141920", "#1d222a", "#333a45", "#4c545f", "#5f6773", "#8c95a3", "#c3c9d2", "#eef0f4"]
       },
       "indigo": {
         "role": "primary",
         "displayName": "Console Indigo",
-        "canonical": "#4f46e5",
-        "tonalRamp": ["#1e1a4d", "#2a2370", "#3a3099", "#4f46e5", "#7a73ec", "#a49ef3", "#cfcbf9", "#eeedff"]
+        "canonical": "#4b45d4",
+        "tonalRamp": ["#1e1a4d", "#2a2370", "#3a3099", "#4b45d4", "#7a73ec", "#a49ef3", "#cfcbf9", "#eeedff"]
       },
       "settled": {
         "role": "tertiary",
         "displayName": "Settled Green",
-        "canonical": "#0d7a46",
-        "tonalRamp": ["#062a19", "#0a4326", "#0d5c34", "#0d7a46", "#2f9d66", "#6dc294", "#a9dcc1", "#e8f7ef"]
+        "canonical": "#0e6f42",
+        "tonalRamp": ["#062a19", "#0a4326", "#0d5c34", "#0e6f42", "#2f9d66", "#6dc294", "#a9dcc1", "#e4f3eb"]
       },
       "live": {
         "role": "tertiary",
         "displayName": "Live Blue",
-        "canonical": "#1f5ed8",
-        "tonalRamp": ["#0b1c43", "#122c66", "#183f92", "#1f5ed8", "#5586e6", "#8fb0ef", "#c6d8fa", "#eaf1ff"]
+        "canonical": "#1c57c2",
+        "tonalRamp": ["#0b1c43", "#122c66", "#183f92", "#1c57c2", "#5586e6", "#8fb0ef", "#c1d3f7", "#e6eeff"]
       },
       "caution": {
         "role": "tertiary",
         "displayName": "Caution Amber",
-        "canonical": "#9a5b07",
-        "tonalRamp": ["#2b1802", "#4a2905", "#6f3e07", "#9a5b07", "#c68a2c", "#e0b367", "#f0dcb2", "#fdf4e3"]
+        "canonical": "#8d5305",
+        "tonalRamp": ["#2b1802", "#4a2905", "#6f3e07", "#8d5305", "#c68a2c", "#e0b367", "#e9d4a9", "#faf0dc"]
       },
       "failed": {
         "role": "tertiary",
         "displayName": "Failed Red",
-        "canonical": "#c02626",
-        "tonalRamp": ["#330909", "#561010", "#8a1a1a", "#c02626", "#dc5a5a", "#ea8f8f", "#f3cbcb", "#fdeeee"]
+        "canonical": "#b22323",
+        "tonalRamp": ["#330909", "#561010", "#8a1a1a", "#b22323", "#dc5a5a", "#ea8f8f", "#ecc3c3", "#fae9e9"]
       },
       "repair": {
         "role": "tertiary",
         "displayName": "Repair Violet",
-        "canonical": "#7133d6",
-        "tonalRamp": ["#1e0b3d", "#2f1260", "#4a1f96", "#7133d6", "#9a6ae6", "#bda0ee", "#ddcff8", "#f3edfd"]
+        "canonical": "#682ec7",
+        "tonalRamp": ["#1e0b3d", "#2f1260", "#4a1f96", "#682ec7", "#9a6ae6", "#bda0ee", "#d6c7f5", "#f0eafd"]
       },
       "attention": {
         "role": "tertiary",
         "displayName": "Attention Amber",
-        "canonical": "#b45309",
-        "tonalRamp": ["#2f1504", "#4d2306", "#7c3607", "#b45309", "#d98535", "#eeb173", "#f2d9ad", "#fdf3e5"]
+        "canonical": "#a34d07",
+        "tonalRamp": ["#2f1504", "#4d2306", "#7c3607", "#a34d07", "#d98535", "#eeb173", "#e7d0a5", "#fcf0e0"]
       }
     },
     "typographyMeta": {
@@ -146,7 +146,7 @@
       "refersTo": "button-primary",
       "description": "The one affirmative action in a form or a question's options.",
       "html": "<button class=\"ds-btn-primary\">Answer</button>",
-      "css": ".ds-btn-primary { display:inline-flex; align-items:center; justify-content:center; height:28px; padding:0 11px; border:1px solid #4338ca; border-radius:6px; background:#4f46e5; color:#fff; font:500 12.5px/1 Archivo, system-ui, sans-serif; cursor:pointer; box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 1px 2px rgb(13 17 23 / .05); transition: background 120ms cubic-bezier(.16,1,.3,1); } .ds-btn-primary:hover { background:#4338ca; } .ds-btn-primary:focus-visible { outline:2px solid #4f46e5; outline-offset:2px; } .ds-btn-primary:active { transform: translateY(.5px); }"
+      "css": ".ds-btn-primary { display:inline-flex; align-items:center; justify-content:center; height:28px; padding:0 11px; border:1px solid #3f39b6; border-radius:6px; background:#4b45d4; color:#fff; font:500 12.5px/1 Archivo, system-ui, sans-serif; cursor:pointer; box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 1px 2px rgb(13 17 23 / .05); transition: background 120ms cubic-bezier(.16,1,.3,1); } .ds-btn-primary:hover { background:#3f39b6; } .ds-btn-primary:focus-visible { outline:2px solid #4b45d4; outline-offset:2px; } .ds-btn-primary:active { transform: translateY(.5px); }"
     },
     {
       "name": "Button",
@@ -154,7 +154,7 @@
       "refersTo": "button",
       "description": "Secondary control: panel fill, hairline-strong border, no accent.",
       "html": "<button class=\"ds-btn\">Stop Run</button>",
-      "css": ".ds-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:28px; padding:0 11px; border:1px solid #d3d7e0; border-radius:6px; background:#fff; color:#0d1117; font:500 12.5px/1 Archivo, system-ui, sans-serif; cursor:pointer; box-shadow:0 1px 2px rgb(13 17 23 / .05); transition: background 120ms cubic-bezier(.16,1,.3,1), border-color 120ms cubic-bezier(.16,1,.3,1); } .ds-btn:hover { background:#f1f3f7; border-color:#626b77; } .ds-btn:focus-visible { outline:2px solid #4f46e5; outline-offset:2px; } .ds-btn:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }"
+      "css": ".ds-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:28px; padding:0 11px; border:1px solid #a8b0bc; border-radius:6px; background:#fff; color:#141920; font:500 12.5px/1 Archivo, system-ui, sans-serif; cursor:pointer; box-shadow:0 1px 2px rgb(13 17 23 / .05); transition: background 120ms cubic-bezier(.16,1,.3,1), border-color 120ms cubic-bezier(.16,1,.3,1); } .ds-btn:hover { background:#e2e5ea; border-color:#5f6773; } .ds-btn:focus-visible { outline:2px solid #4b45d4; outline-offset:2px; } .ds-btn:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }"
     },
     {
       "name": "Status pill",
@@ -162,14 +162,14 @@
       "refersTo": "status-pill",
       "description": "A Unit or Run state; the dot animates only while running or repairing.",
       "html": "<span class=\"ds-pill\"><i></i>running</span>",
-      "css": ".ds-pill { display:inline-flex; align-items:center; gap:5px; height:20px; padding:0 8px; border:1px solid #c6d8fa; border-radius:999px; background:#eaf1ff; color:#1f5ed8; font:550 11.5px/1 Archivo, system-ui, sans-serif; white-space:nowrap; font-variant-numeric:tabular-nums; } .ds-pill i { width:5px; height:5px; border-radius:50%; background:currentColor; }"
+      "css": ".ds-pill { display:inline-flex; align-items:center; gap:5px; height:20px; padding:0 8px; border:1px solid #c1d3f7; border-radius:999px; background:#e6eeff; color:#1c57c2; font:550 11.5px/1 Archivo, system-ui, sans-serif; white-space:nowrap; font-variant-numeric:tabular-nums; } .ds-pill i { width:5px; height:5px; border-radius:50%; background:currentColor; }"
     },
     {
       "name": "Tag",
       "kind": "chip",
       "description": "The denser sibling of a pill, used inside table cells.",
       "html": "<span class=\"ds-tag\">live</span>",
-      "css": ".ds-tag { display:inline-flex; align-items:center; height:18px; padding:0 6px; border:1px solid #e6e8ee; border-radius:4px; background:#fbfbfd; color:#59616e; font:600 10.5px/1 Archivo, system-ui, sans-serif; letter-spacing:.02em; white-space:nowrap; }"
+      "css": ".ds-tag { display:inline-flex; align-items:center; height:18px; padding:0 6px; border:1px solid #d4d8df; border-radius:4px; background:#f2f3f6; color:#525a67; font:600 10.5px/1 Archivo, system-ui, sans-serif; letter-spacing:.02em; white-space:nowrap; }"
     },
     {
       "name": "Panel",
@@ -177,35 +177,35 @@
       "refersTo": "panel",
       "description": "The only container: white, hairline border, 8px radius, 42px header.",
       "html": "<section class=\"ds-panel\"><header><h2>Units <span>8</span></h2></header><div class=\"ds-panel-body\">…</div></section>",
-      "css": ".ds-panel { background:#fff; border:1px solid #e6e8ee; border-radius:8px; } .ds-panel > header { display:flex; align-items:center; gap:10px; min-height:42px; padding:8px 16px; border-bottom:1px solid #e6e8ee; } .ds-panel h2 { margin:0; font:600 13.5px/1.4 Archivo, system-ui, sans-serif; letter-spacing:-.012em; color:#0d1117; } .ds-panel h2 span { font:400 11.5px/1  'Spline Sans Mono', ui-monospace, monospace; padding:1px 6px; border-radius:999px; background:#f1f3f7; color:#59616e; } .ds-panel-body { padding:16px; }"
+      "css": ".ds-panel { background:#fff; border:1px solid #d4d8df; border-radius:8px; } .ds-panel > header { display:flex; align-items:center; gap:10px; min-height:42px; padding:8px 16px; border-bottom:1px solid #d4d8df; } .ds-panel h2 { margin:0; font:600 13.5px/1.4 Archivo, system-ui, sans-serif; letter-spacing:-.012em; color:#141920; } .ds-panel h2 span { font:400 11.5px/1  'Spline Sans Mono', ui-monospace, monospace; padding:1px 6px; border-radius:999px; background:#e2e5ea; color:#525a67; } .ds-panel-body { padding:16px; }"
     },
     {
       "name": "Attention panel",
       "kind": "custom",
       "description": "Signature component: a person is blocking the Run; the one panel allowed to tint its whole ground.",
       "html": "<section class=\"ds-attn\"><header><h2>Interactions <span>1 waiting</span></h2></header><article><div class=\"kind\">Question</div><p>approve the rate table?</p><div class=\"acts\"><button class=\"ds-btn\">0.42 / page</button><button class=\"ds-btn-primary\">0.38 / page</button></div></article></section>",
-      "css": ".ds-attn { border:1px solid #b45309; border-radius:8px; background:#fdf3e5; box-shadow:0 1px 2px rgb(13 17 23 / .05); } .ds-attn > header { display:flex; align-items:center; min-height:42px; padding:10px 16px 8px; border-bottom:1px solid #b45309; } .ds-attn h2 { margin:0; font:600 13.5px/1.4 Archivo, system-ui, sans-serif; color:#b45309; } .ds-attn article { display:flex; flex-direction:column; gap:10px; padding:14px 16px; border-bottom:1px solid #f2d9ad; background:#fff; } .ds-attn .kind { font:600 12px/1 Archivo, system-ui, sans-serif; letter-spacing:.02em; text-transform:uppercase; color:#b45309; } .ds-attn p { margin:0; font:600 13.5px/1.5 Archivo, system-ui, sans-serif; color:#0d1117; } .ds-attn .acts { display:flex; gap:8px; flex-wrap:wrap; }"
+      "css": ".ds-attn { border:1px solid #a34d07; border-radius:8px; background:#fcf0e0; box-shadow:0 1px 2px rgb(13 17 23 / .05); } .ds-attn > header { display:flex; align-items:center; min-height:42px; padding:10px 16px 8px; border-bottom:1px solid #a34d07; } .ds-attn h2 { margin:0; font:600 13.5px/1.4 Archivo, system-ui, sans-serif; color:#a34d07; } .ds-attn article { display:flex; flex-direction:column; gap:10px; padding:14px 16px; border-bottom:1px solid #e7d0a5; background:#fff; } .ds-attn .kind { font:600 12px/1 Archivo, system-ui, sans-serif; letter-spacing:.02em; text-transform:uppercase; color:#a34d07; } .ds-attn p { margin:0; font:600 13.5px/1.5 Archivo, system-ui, sans-serif; color:#141920; } .ds-attn .acts { display:flex; gap:8px; flex-wrap:wrap; }"
     },
     {
       "name": "Figure band",
       "kind": "custom",
       "description": "Tracked labels over tabular figures; hairline-divided, content-width, scrolls sideways on a phone.",
       "html": "<div class=\"ds-band\"><div><span>Phase</span><b>3/4</b></div><div><span>Elapsed</span><b>14:08</b></div></div>",
-      "css": ".ds-band { display:flex; border:1px solid #e6e8ee; border-radius:6px; background:#fbfbfd; overflow:hidden; } .ds-band > div { flex:1 1 auto; padding:8px 14px; border-right:1px solid #e6e8ee; } .ds-band > div:last-child { border-right:0; } .ds-band span { display:block; font:600 10px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.07em; text-transform:uppercase; color:#626b77; margin-bottom:2px; } .ds-band b { font:400 13px/1.5 'Spline Sans Mono', ui-monospace, monospace; color:#0d1117; font-variant-numeric:tabular-nums; }"
+      "css": ".ds-band { display:flex; border:1px solid #d4d8df; border-radius:6px; background:#f2f3f6; overflow:hidden; } .ds-band > div { flex:1 1 auto; padding:8px 14px; border-right:1px solid #d4d8df; } .ds-band > div:last-child { border-right:0; } .ds-band span { display:block; font:600 10px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.07em; text-transform:uppercase; color:#5f6773; margin-bottom:2px; } .ds-band b { font:400 13px/1.5 'Spline Sans Mono', ui-monospace, monospace; color:#141920; font-variant-numeric:tabular-nums; }"
     },
     {
       "name": "Phase stepper",
       "kind": "nav",
       "description": "Equal-width phase cells with a bead index; the current cell owns an inset indigo underline.",
       "html": "<ol class=\"ds-phases\"><li data-state=\"done\"><span class=\"bead\">1</span><span class=\"name\">survey</span></li><li data-state=\"current\"><span class=\"bead\">3</span><span class=\"name\">critique</span></li></ol>",
-      "css": ".ds-phases { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); margin:0; padding:0; list-style:none; border-top:1px solid #e6e8ee; } .ds-phases li { position:relative; } .ds-phases li + li::before { content:''; position:absolute; left:0; top:18px; bottom:18px; width:1px; background:#e6e8ee; } .ds-phases button, .ds-phases li { } .ds-phases .bead { display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; border:1.5px solid #d3d7e0; background:#fff; color:#626b77; font:600 10.5px/1 'Spline Sans Mono', ui-monospace, monospace; } .ds-phases li[data-state='done'] .bead { border-color:#0d7a46; background:#0d7a46; color:#fff; } .ds-phases li[data-state='current'] .bead { border-color:#4f46e5; background:#4f46e5; color:#fff; box-shadow:0 0 0 3px rgb(79 70 229 / .16); } .ds-phases .name { font:550 12.5px/1.4 Archivo, system-ui, sans-serif; color:#0d1117; }"
+      "css": ".ds-phases { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); margin:0; padding:0; list-style:none; border-top:1px solid #d4d8df; } .ds-phases li { position:relative; } .ds-phases li + li::before { content:''; position:absolute; left:0; top:18px; bottom:18px; width:1px; background:#d4d8df; } .ds-phases button, .ds-phases li { } .ds-phases .bead { display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; border:1.5px solid #a8b0bc; background:#fff; color:#5f6773; font:600 10.5px/1 'Spline Sans Mono', ui-monospace, monospace; } .ds-phases li[data-state='done'] .bead { border-color:#0e6f42; background:#0e6f42; color:#fff; } .ds-phases li[data-state='current'] .bead { border-color:#4b45d4; background:#4b45d4; color:#fff; box-shadow:0 0 0 3px rgb(79 70 229 / .16); } .ds-phases .name { font:550 12.5px/1.4 Archivo, system-ui, sans-serif; color:#141920; }"
     },
     {
       "name": "Table",
       "kind": "custom",
       "description": "Panel-soft head over hairlines; failed and waiting rows tint their whole row, never a side stripe.",
       "html": "<div class=\"ds-table\"><table><thead><tr><th>Unit</th><th>Status</th></tr></thead><tbody><tr data-status=\"failed\"><td>parse the rate table</td><td>failed</td></tr></tbody></table></div>",
-      "css": ".ds-table { overflow-x:auto; border-radius:0 0 8px 8px; border:1px solid #e6e8ee; border-top:0; background:#fff; } .ds-table table { width:100%; border-collapse:separate; border-spacing:0; } .ds-table th { text-align:left; padding:7px 16px; border-bottom:1px solid #e6e8ee; background:#fbfbfd; font:600 10.5px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#626b77; } .ds-table td { padding:7px 16px; border-bottom:1px solid #e6e8ee; font:400 12.5px/1.5 Archivo, system-ui, sans-serif; } .ds-table tr:last-child td { border-bottom:0; } .ds-table tr[data-status='failed'] { background:color-mix(in srgb, #c02626 5%, transparent); }"
+      "css": ".ds-table { overflow-x:auto; border-radius:0 0 8px 8px; border:1px solid #d4d8df; border-top:0; background:#fff; } .ds-table table { width:100%; border-collapse:separate; border-spacing:0; } .ds-table th { text-align:left; padding:7px 16px; border-bottom:1px solid #d4d8df; background:#f2f3f6; font:600 10.5px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#5f6773; } .ds-table td { padding:7px 16px; border-bottom:1px solid #d4d8df; font:400 12.5px/1.5 Archivo, system-ui, sans-serif; } .ds-table tr:last-child td { border-bottom:0; } .ds-table tr[data-status='failed'] { background:color-mix(in srgb, #b22323 5%, transparent); }"
     },
     {
       "name": "Input",
@@ -213,29 +213,29 @@
       "refersTo": "input",
       "description": "Text, search and textarea share one shape; focus swaps the border to indigo with a soft ring.",
       "html": "<input class=\"ds-input\" placeholder=\"Search (press /)\" />",
-      "css": ".ds-input { font:400 12.5px/1.5 Archivo, system-ui, sans-serif; color:#0d1117; background:#fff; border:1px solid #d3d7e0; border-radius:6px; padding:6px 9px; transition: border-color 120ms cubic-bezier(.16,1,.3,1), box-shadow 120ms cubic-bezier(.16,1,.3,1); } .ds-input::placeholder { color:#626b77; } .ds-input:hover { border-color:#626b77; } .ds-input:focus { outline:none; border-color:#4f46e5; box-shadow:0 0 0 3px rgb(79 70 229 / .16); }"
+      "css": ".ds-input { font:400 12.5px/1.5 Archivo, system-ui, sans-serif; color:#141920; background:#fff; border:1px solid #a8b0bc; border-radius:6px; padding:6px 9px; transition: border-color 120ms cubic-bezier(.16,1,.3,1), box-shadow 120ms cubic-bezier(.16,1,.3,1); } .ds-input::placeholder { color:#5f6773; } .ds-input:hover { border-color:#5f6773; } .ds-input:focus { outline:none; border-color:#4b45d4; box-shadow:0 0 0 3px rgb(79 70 229 / .16); }"
     },
     {
       "name": "Segmented control",
       "kind": "nav",
       "description": "Filter groups on a sunken track; the selected segment lifts to a panel with a hairline.",
       "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button aria-checked=\"true\">All</button><button aria-checked=\"false\">Live</button></div>",
-      "css": ".ds-seg { display:inline-flex; flex-wrap:wrap; gap:2px; padding:2px; border:1px solid #e6e8ee; border-radius:6px; background:#f1f3f7; } .ds-seg button { height:22px; padding:0 9px; border:1px solid transparent; border-radius:4px; background:transparent; color:#59616e; font:500 11.5px/1 Archivo, system-ui, sans-serif; cursor:pointer; } .ds-seg button[aria-checked='true'] { background:#fff; border-color:#e6e8ee; color:#0d1117; font-weight:600; box-shadow:0 1px 2px rgb(13 17 23 / .05); } .ds-seg button:focus-visible { outline:2px solid #4f46e5; outline-offset:1px; }"
+      "css": ".ds-seg { display:inline-flex; flex-wrap:wrap; gap:2px; padding:2px; border:1px solid #d4d8df; border-radius:6px; background:#e2e5ea; } .ds-seg button { height:22px; padding:0 9px; border:1px solid transparent; border-radius:4px; background:transparent; color:#525a67; font:500 11.5px/1 Archivo, system-ui, sans-serif; cursor:pointer; } .ds-seg button[aria-checked='true'] { background:#fff; border-color:#d4d8df; color:#141920; font-weight:600; box-shadow:0 1px 2px rgb(13 17 23 / .05); } .ds-seg button:focus-visible { outline:2px solid #4b45d4; outline-offset:1px; }"
     },
     {
       "name": "Toast",
       "kind": "custom",
       "description": "Interaction notices bottom-right; the only resting element that floats.",
       "html": "<div class=\"ds-toast\"><span>A Run needs an answer (8f2c1a).</span><a href=\"#\">Open</a><button aria-label=\"Dismiss\">×</button></div>",
-      "css": ".ds-toast { display:flex; align-items:center; gap:10px; padding:10px 10px 10px 14px; border:1px solid #333b48; border-radius:6px; background:#fff; color:#0d1117; box-shadow:0 16px 40px -12px rgb(13 17 23 / .28), 0 2px 8px rgb(13 17 23 / .08); font:400 12.5px/1.5 Archivo, system-ui, sans-serif; } .ds-toast a { color:#4f46e5; text-underline-offset:2px; } .ds-toast button { background:transparent; border:0; color:#59616e; cursor:pointer; }"
+      "css": ".ds-toast { display:flex; align-items:center; gap:10px; padding:10px 10px 10px 14px; border:1px solid #333b48; border-radius:6px; background:#fff; color:#141920; box-shadow:0 16px 40px -12px rgb(13 17 23 / .28), 0 2px 8px rgb(13 17 23 / .08); font:400 12.5px/1.5 Archivo, system-ui, sans-serif; } .ds-toast a { color:#4b45d4; text-underline-offset:2px; } .ds-toast button { background:transparent; border:0; color:#525a67; cursor:pointer; }"
     }
   ],
   "narrative": {
     "northStar": "The Quiet Console",
     "overview": "This is a screen somebody leaves open for an hour and glances at from across the room, then reads closely to answer one question. It is cool paper and one indigo voice: nothing glows, nothing pulses for decoration, and the only saturated colour on the page is a state. The console earns attention by being orderly — a hairline grid, one aligned table, figures that line up under figures — never by being loud. Every page is built from the same three moves: a band of small tracked labels over tabular figures, a single hairline-ruled panel per job, and state colour confined to a pill, a tag or a meter. The Run page puts the thing that is waiting on a person above the Run's own description; the library puts the same alert above the table. Chrome recedes so the answer does not have to be hunted. Rejected deliberately: the monitoring-dashboard reflex. No coloured gradient header, no same-size icon-and-heading card grid, no ring gauge or sparkline standing in for content, no oversized hero metric with a small label under it. The page that a category ships by default was chosen here as the bar to reach, and then executed straight.",
     "keyCharacteristics": [
-      "Cool paper ground (#f6f7f9) with white panels; the same scale inverted on #0a0c10 in dark.",
-      "One accent (indigo #4f46e5); every other colour is a state with a soft fill and a matching hairline.",
+      "Cool paper ground (#e6e8ed) with white panels; the same scale inverted on #0a0c10 in dark.",
+      "One accent (indigo #4b45d4); every other colour is a state with a soft fill and a matching hairline.",
       "Archivo for language, Spline Sans Mono for every figure, id, path and code sample.",
       "1 px hairlines instead of shadows; the shadow ladder is reserved for things that float over the page.",
       "Tabular figures everywhere a number can change."
@@ -294,6 +294,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "00781c7bc5c9fca1261476bcc25f67f62b7b6d3f4ec832dfed1b2cb91b182a27"
+    "digest": "6e83e6342939028818121b33aa46be23a563bb1fa8be6b209975817621d1f279"
   }
 }
