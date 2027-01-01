@@ -2,6 +2,9 @@ name: CI
 
 on:
   pull_request:
+    # `edited` restarts CI when a bad title is fixed: `concurrency` below cancels the superseded
+    # run, so the required checks always come from the run that saw the current title.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   # Started by the Release workflow for release-please's pull request: GitHub does not run
@@ -16,6 +19,87 @@ permissions:
   contents: read
 
 jobs:
+  title:
+    # Conventional Commits gate. A squash merge titles its commit after the PR title, or after the
+    # single commit's subject when the PR has exactly one commit — that title is what release-please
+    # reads on main, so both are checked here. On a push to main it can only flag subjects that
+    # slipped through (a squash title edited in the merge dialog, a `rebase` merge): they are already
+    # merged, so the run goes red but nothing is blocked. It lives in ci.yml because the Release
+    # workflow approves pending ci.yml runs for the release pull request; a separate workflow would
+    # stay stuck in action_required.
+    name: Pull request title
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      # Job-level permissions replace the workflow-level ones: the compare API on push needs contents: read.
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check the pull request title and the single-commit subject
+        if: github.event_name == 'pull_request'
+        env:
+          # The title is author-controlled (fork pull requests): inlined into `run:` it would be a
+          # command injection into this script, so it only reaches the shell through env.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The type list is a manual copy of the types in release-please-config.json; update both together.
+          pattern='^(feat|fix|perf|revert|docs|refactor|chore|test|build|ci)(\([^)]+\))?!?: .+'
+          fail() {
+            echo "Got: $1"
+            echo "::error::$2"
+            exit 1
+          }
+          if printf '%s' "$PR_TITLE" | grep -F -q \
+            -e '[skip ci]' -e '[ci skip]' -e '[no ci]' -e '[skip actions]' -e '[actions skip]'; then
+            fail "$PR_TITLE" "Pull request titles and commit messages must not contain a CI-skip token: GitHub would skip this workflow and the required checks would never report"
+          fi
+          if ! [[ "$PR_TITLE" =~ $pattern ]]; then
+            fail "$PR_TITLE" "Pull request title must follow Conventional Commits: type: description, type(scope): description or type!: description, with type one of feat, fix, perf, revert, docs, refactor, chore, test, build, ci"
+          fi
+          # --paginate: without it only the first page (30 commits) is scanned, and a [skip ci] token
+          # in a later commit would reach the squash body on main and silently skip ci.yml and Release.
+          commits=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits")
+          count=$(jq 'length' <<<"$commits")
+          messages=$(jq -r '.[].commit.message' <<<"$commits")
+          if printf '%s' "$messages" | grep -F -q \
+            -e '[skip ci]' -e '[ci skip]' -e '[no ci]' -e '[skip actions]' -e '[actions skip]'; then
+            fail "$PR_TITLE" "Pull request titles and commit messages must not contain a CI-skip token: GitHub would skip this workflow and the required checks would never report"
+          fi
+          # With exactly one commit, the squash merge takes its subject as the title: check it too.
+          if [ "$count" -eq 1 ]; then
+            subject=$(jq -r '.[0].commit.message | split("\n")[0]' <<<"$commits")
+            if ! [[ "$subject" =~ $pattern ]]; then
+              fail "$subject" "With a single commit its subject becomes the squash merge title and must follow Conventional Commits: type: description, type(scope): description or type!: description, with type one of feat, fix, perf, revert, docs, refactor, chore, test, build, ci"
+            fi
+          fi
+
+      - name: Check commit subjects pushed to main
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pattern='^(feat|fix|perf|revert|docs|refactor|chore|test|build|ci)(\([^)]+\))?!?: .+'
+          # First push that creates main has an all-zero `before`: nothing to compare.
+          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            exit 0
+          fi
+          subjects=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$AFTER" \
+            --jq '.commits[] | .sha + "\t" + (.commit.message | split("\n")[0])')
+          status=0
+          while IFS=$'\t' read -r sha subject; do
+            case "$subject" in Merge\ *) continue ;; esac
+            if ! [[ "$subject" =~ $pattern ]]; then
+              echo "$sha $subject"
+              echo "::error::Commit $sha on main must follow Conventional Commits: type: description, type(scope): description or type!: description, with type one of feat, fix, perf, revert, docs, refactor, chore, test, build, ci"
+              status=1
+            fi
+          done <<<"$subjects"
+          exit "$status"
+
   check:
     name: Check (format, lint, types, build)
     runs-on: ubuntu-latest

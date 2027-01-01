@@ -3,6 +3,16 @@
 if ! git diff --cached --name-only --diff-filter=ACMR -z | grep -zqE '\.(ts|tsx|json|md)$'; then
   exit 0
 fi
-git diff --cached --name-only --diff-filter=ACMR -z | grep -zE '\.(ts|tsx|json|md)$' \
-  | xargs -0 bunx oxfmt --check \
-  || { echo "oxfmt: formatting failed — run 'bunx oxfmt <files>' and re-stage"; exit 1; }
+# oxfmt exits 2 with "Expected at least one target file" when every staged eligible
+# file is excluded by .oxfmtrc.json ignorePatterns (e.g. README.md in a docs-only
+# commit) — nothing to check, pass.
+out=$(git diff --cached --name-only --diff-filter=ACMR -z | grep -zE '\.(ts|tsx|json|md)$' \
+  | xargs -0 bunx oxfmt --check 2>&1) || {
+  case "$out" in
+    *"Expected at least one target file"*) exit 0 ;;
+    *) printf '%s\n' "$out"
+       echo "oxfmt: formatting failed — run 'bunx oxfmt <files>' and re-stage"
+       exit 1 ;;
+  esac
+}
+printf '%s\n' "$out"

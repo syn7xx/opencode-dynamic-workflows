@@ -79,7 +79,12 @@ Git hooks, per clone and optional: `git config core.hooksPath .githooks` makes e
 `oxfmt --check` on the staged sources and every push run the full `bun run check`. Bypass a single hook
 with `--no-verify`.
 
-CI runs the suite on Linux and Windows for every pull request. macOS is a separate workflow
+`bun run check` also fails when the `gui/` bundle is stale: a test rebuilds it into a temp directory and compares,
+so run `bun run build:gui-ps` when it says `gui/ is stale`. Unit tests also pass from `packages/plugin/` — its
+`bunfig.toml` preloads the JSX transform the `.tsx` tests need.
+
+CI runs the suite on Linux and Windows for every pull request, and checks pull request titles (and the subject of a
+single-commit PR) against Conventional Commits — see CONTRIBUTING.md. macOS is a separate workflow
 (`.github/workflows/ci-macos.yml`) and is not a required check: its runner pool queues for anywhere from seconds to
 hours, so it is requested on purpose. Add the `ci:macos` label to a pull request to run it; it re-runs on each new
 commit while the label is on, and on demand from the Actions tab. Ask for it when the change touches the host
@@ -95,6 +100,9 @@ sequential by design), closures in factories, and the Solid `ref` pattern in `.t
 ```sh
 bun run verify:live
 ```
+
+When a suite fails, run the smoke suite first (`bun run verify:live:smoke`): it separates the environment
+(host version, provider, model) from the branch's code.
 
 Each suite starts a private `opencode serve` with its own database and a throwaway project under
 `$TMPDIR/opencode`, loads the plugin from your checkout, and never touches your configuration. `WF_LIVE_MODEL` picks

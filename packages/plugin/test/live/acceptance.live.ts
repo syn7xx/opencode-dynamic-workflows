@@ -13,7 +13,7 @@ import { mkdir, mkdtemp, readdir, realpath, rm } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 
-import { drive, PLUGIN_PATH, startLive, toolOutput, until, type LiveServer } from "./harness"
+import { drive, PLUGIN_PATH, startLive, succeeded, toolOutput, untilRun, warmUp, type LiveServer } from "./harness"
 
 const ACCEPT = `import { defineWorkflow, z } from "@syn7xx/opencode-dynamic-workflows/workflow"
 export default defineWorkflow({
@@ -46,8 +46,13 @@ beforeAll(async () => {
   await Bun.$`tar -xzf ${path.join(scratch, tarball)} -C ${repo} --strip-components 1`.quiet()
   await Bun.$`git init -q && git add -A && git -c user.email=a@b -c user.name=probe commit -qm pack`.cwd(repo).quiet()
   const sha = (await Bun.$`git rev-parse HEAD`.cwd(repo).text()).trim()
-  server = await startLive({ plugin: `git+file://${repo}#${sha}`, files: { ".opencode/workflows/accept.ts": ACCEPT } })
-}, 300_000)
+  server = await startLive({
+    plugin: `git+file://${repo}#${sha}`,
+    files: { ".opencode/workflows/accept.ts": ACCEPT },
+    pluginOptions: { startMode: "sync" },
+  })
+  await warmUp(server)
+}, 600_000)
 
 afterAll(async () => {
   await server?.stop()
@@ -65,15 +70,7 @@ describe("acceptance: installed package", () => {
 
   test("a durable Run: headless ask fallback, typed Unit, capability", async () => {
     const { runId } = (await server.workflow.startRun({ name: "accept", args: { n: 41 } })) as any
-    const run = await until(
-      async () => {
-        const { run: current } = (await server.workflow.getRun({ runId })) as any
-        return current.status !== "running" && current.status !== "queued" ? current : undefined
-      },
-      180_000,
-      500,
-    )
-    expect(run.status).toBe("succeeded")
+    await untilRun(server, runId, succeeded, 180_000)
     const { result } = (await server.workflow.getResult({ runId })) as any
     expect(result).toEqual({ mode: "B", total: 42, shell: "ok" })
   }, 240_000)
@@ -90,7 +87,7 @@ describe("acceptance: installed package", () => {
     const page = await fetch(link!)
     expect(page.status).toBe(200)
     expect(await page.text()).toContain("<script")
-  }, 240_000)
+  }, 300_000)
   test("the installed package (installed when the location booted) carries the built TUI and web app", async () => {
     const found = await Array.fromAsync(
       new Bun.Glob("**/opencode-dynamic-workflows/package.json").scan({

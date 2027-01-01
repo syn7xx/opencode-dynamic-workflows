@@ -1,0 +1,5 @@
+# Duplicate of the root `bunfig.toml` `[test]` preload (bunfig.toml:8): bun reads bunfig.toml from cwd and does
+# not climb to the repo root, so without this file `bun test` run from the package directory misses the JSX
+# transform and every test that MOUNTS a .tsx view fails ("Orphan text error"). Change the two files together.
+[test]
+preload = ["./node_modules/@opentui/solid/scripts/preload.js"]
