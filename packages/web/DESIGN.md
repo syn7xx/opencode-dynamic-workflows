@@ -240,10 +240,10 @@ A single centred column, max-width 1320px, 20px side padding (12px under 720px),
 stack with a 14px gap; inside a panel, 16px padding and 42px minimum header height. The 4 px spacing rhythm runs
 4 / 8 / 12 / 16 / 20.
 
-The Run page order is fixed: breadcrumb → attention panel (only when a person is needed) → run header with the
-figure band → phase stepper → Units table → result and activity in a two-column grid (one column under 1000px) →
-errors. Under 720px the attention panel is reordered above the run header, so a phone's first screen is the
-question.
+The Run page order is fixed: breadcrumb → run header with the
+figure band → attention panel (only when a person is needed) → phase stepper → Units table → result and activity in
+a two-column grid (one column under 1000px) → errors. Under 720px the attention panel is reordered above the run
+header, so a phone's first screen is the question.
 
 The figure band is one row of equal, hairline-divided cells whose width follows their content; on a phone it
 scrolls sideways with a mask fade at the right edge instead of stacking into a wall of tiles. Tables scroll
@@ -314,8 +314,9 @@ except for attention.
 
 ### Signature Component: the attention panel
 
-The panel that answers "is anything waiting on me?". It appears above everything else on a Run (above the run
-header on a phone), carries `data-attention`, and opens a single card per pending interaction: a 12px uppercase
+The panel that answers "is anything waiting on me?". It sits directly under the run header, above the phase
+stepper and the Units table (and is reordered above the run header on a phone), carries `data-attention`, and opens
+a single card per pending interaction: a 12px uppercase
 600 attention-coloured kind, then the header in 12px, then the question itself as a 13.5px w600 line, then the
 options as one-click buttons with the first option primary. Its automation deadline sits beside the timestamp in an
 attention tag, so a reader can see how long the default will wait.
@@ -324,7 +325,8 @@ attention tag, so a reader can see how long the default will wait.
 
 ### Do:
 
-- Do put the attention panel above the run header on the Run page, and above the table in the library.
+- Do put the attention panel directly under the run header (and above it on a phone), and above the table in the
+  library.
 - Do set every figure, id, path and code sample in Spline Sans Mono with `tabular-nums`.
 - Do keep state colour inside pills, tags, meters and beads; use `data-attention` only for a person-blocking state.
 - Do separate regions with a 1px hairline or a 14px gap and reserve `--shadow-3` for toasts and the dialog.

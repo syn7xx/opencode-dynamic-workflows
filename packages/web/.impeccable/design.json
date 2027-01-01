@@ -273,7 +273,7 @@
       }
     ],
     "dos": [
-      "Do put the attention panel above the run header on the Run page, and above the table in the library.",
+      "Do put the attention panel directly under the run header (and above it on a phone), and above the table in the library.",
       "Do set every figure, id, path and code sample in Spline Sans Mono with tabular-nums.",
       "Do keep state colour inside pills, tags, meters and beads; use data-attention only for a person-blocking state.",
       "Do separate regions with a 1px hairline or a 14px gap and reserve --shadow-3 for toasts and the dialog.",
@@ -294,6 +294,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "b422fd72d779a27ed9135495750567dcc48a0e8479563a52e8f5ee953a6a671d"
+    "digest": "00781c7bc5c9fca1261476bcc25f67f62b7b6d3f4ec832dfed1b2cb91b182a27"
   }
 }
