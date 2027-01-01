@@ -110,7 +110,8 @@ the model (default `claude-work/claude-opus-5-5`; any `provider/model` you have 
 the package, installs it through a `git+file` spec in a clean project and runs it end to end.
 
 Writing, running and triaging these suites is covered by the `headless-live-testing` skill
-(`.agents/skills/headless-live-testing/`).
+(`.agents/skills/headless-live-testing/`). Every skill under `.agents/skills/` verifies its own tools at step 0 and
+names the install command — run that check before following the skill.
 
 ## Releases
 

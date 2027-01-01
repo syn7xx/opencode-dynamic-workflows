@@ -18,6 +18,16 @@ REST calls they map to are in `references/publishing.md`.
 
 Take the steps in order; each feeds the next.
 
+- [ ] 0. **Check the tools.** The probes and the head checks need `bun`; the collect/post examples need a signed-in
+      `gh` (or any REST client with `GH_TOKEN` — `references/publishing.md`):
+
+      ```sh
+      for t in bun gh; do command -v "$t" >/dev/null || echo "missing: $t"; done; gh auth status
+      ```
+
+      `bun` — https://bun.sh; `gh` — https://cli.github.com. If anything printed "missing", stop and install it
+      first — without it the steps fail midway in confusing ways.
+
 - [ ] 1. **Collect.** Pull the metadata, the checks and the whole diff. Save the diff to a file and read all of it,
       in ranges — tests and fixtures included.
 - [ ] 2. **List the claims.** The description, the commit bodies and the "worth knowing in review" notes are
