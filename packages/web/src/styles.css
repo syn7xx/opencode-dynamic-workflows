@@ -1089,45 +1089,6 @@ input[type="search"]::-webkit-search-cancel-button {
   gap: 6px;
 }
 
-/* ---------- the tick: one state plate per row ---------- */
-
-/* A tick is a small square that carries the state by what is drawn inside it, not by colour alone: a check for
-   settled, a cross for failed, a wedge for running, a hollow box for queued. */
-.tick {
-  display: inline-grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-xs);
-  background: var(--surface);
-  color: var(--fg-3);
-  font: 600 var(--text-label)/1 var(--mono);
-}
-.tick[data-status="settled"],
-.tick[data-status="succeeded"] {
-  border-color: var(--ok);
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-.tick[data-status="failed"] {
-  border-color: var(--err);
-  background: var(--err-soft);
-  color: var(--err);
-}
-.tick[data-status="running"],
-.tick[data-status="repairing"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.tick[data-status="stopped"],
-.tick[data-status="interrupted"] {
-  border-color: var(--warn);
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
 /* A plate is 19 px tall and its label is 11 px: the line box is pinned to 1 so the text is centred by the box, not by
    the font's own (asymmetric) ascent and descent, and a single pixel of top padding puts the caps on the plate's optical
    centre rather than its mathematical one. */
@@ -2537,22 +2498,6 @@ input[type="search"]::-webkit-search-cancel-button {
   display: flex;
   flex-direction: column;
   gap: 11px;
-}
-.tx-turns {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px 11px;
-}
-.tx-turn {
-  font-size: var(--text-meta);
-  color: var(--fg-2);
-}
-.tx-turn.is-current {
-  font-weight: 600;
-  color: var(--fg);
 }
 .tx-messages {
   list-style: none;
