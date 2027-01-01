@@ -114,10 +114,10 @@ export function App() {
       setRunsLoaded(true)
       setRunsError(null)
     } catch (caught) {
-      // A later poll failing leaves the last good list on screen — the connection strip reports that outage. A FIRST
-      // load failing has no list to keep, so it is reported here: the SSE stream can be healthy and say "live" while
-      // the list request fails, and then nothing else on the page would ever mention it.
-      setRunsError(caught)
+      // Only a load with no list to fall back on is reported. A later poll failing leaves the last good list on screen
+      // (the connection strip already speaks for the stream), and a single blip must not park an assertive alert over
+      // rows the reader can still use.
+      setRunsError((current) => (runs().length > 0 ? current : caught))
       setRunsLoaded(true)
     } finally {
       runsInflight = false
@@ -266,9 +266,15 @@ export function App() {
 
   // A Run opened from a pasted link is not in the rail yet. The effect must also re-run when the list lands: on a cold
   // deep link `runId` is already set at mount and never changes, so a `runId`-only trigger (with `defer`) never fired.
+  // It must fire ONCE per Run, though: `fetchRuns` sets `runs()`, which this effect reads, so an unguarded retry loops
+  // forever on a Run the list will never contain (`scheduleRuns(0)` bypasses the throttle and the `runsSoon` guard).
+  const refetchTried = new Set<string>()
   createEffect(() => {
     const id = runId()
-    if (id && runsLoaded() && !runs().some((entry) => entry.runId === id)) scheduleRuns(0)
+    if (!id || !runsLoaded() || refetchTried.has(id)) return
+    if (runs().some((entry) => entry.runId === id)) return
+    refetchTried.add(id)
+    scheduleRuns(0)
   })
   const connection = createMemo(() => {
     const values = [...statuses().values()]
@@ -449,6 +455,11 @@ export function App() {
 }
 
 function NotFound() {
+  // The tab and the history entry are part of the UI too: without this the Russian app advertised the English title
+  // index.html ships with.
+  createEffect(() => {
+    document.title = t("app.notFound")
+  })
   return (
     <div class="page narrow">
       <h1>{t("app.notFound")}</h1>

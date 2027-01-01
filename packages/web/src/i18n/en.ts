@@ -173,6 +173,7 @@ export default {
   "library.searchLabel": "Search Runs",
   "library.searchPlaceholder": "Search (press /)",
   "library.allLocations": "All locations",
+  "library.listUnavailable": "The Run list could not be read; Retry in the rail.",
   "library.loadingRuns": "Loading Runs…",
   "library.noRuns": "No Runs yet. Start a Workflow below, or from an OpenCode session.",
   "library.noMatches": "No Runs match the filter.",

@@ -158,18 +158,19 @@ export function LibraryPage() {
             </Show>
           </div>
         </header>
-        <Show when={app.runsError()}>
-          <ErrorNote error={app.runsError()} retry={() => void app.refreshRuns()} />
-        </Show>
         <Show
           when={visible().length > 0}
           fallback={
             <Empty>
-              {!loaded()
-                ? t("library.loadingRuns")
-                : runs().length === 0
-                  ? t("library.noRuns")
-                  : t("library.noMatches")}
+              {/* A list that could not be read is not an empty list: the rail's error note says so, and claiming
+                  "No Runs yet" here would assert something the page does not know. */}
+              {app.runsError()
+                ? t("library.listUnavailable")
+                : !loaded()
+                  ? t("library.loadingRuns")
+                  : runs().length === 0
+                    ? t("library.noRuns")
+                    : t("library.noMatches")}
             </Empty>
           }
         >

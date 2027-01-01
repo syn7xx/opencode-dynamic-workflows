@@ -200,6 +200,7 @@ export default {
   "library.searchLabel": "Поиск запусков",
   "library.searchPlaceholder": "Поиск (нажмите /)",
   "library.allLocations": "Все расположения",
+  "library.listUnavailable": "Список запусков прочитать не удалось; повторите в рейле.",
   "library.loadingRuns": "Загрузка запусков…",
   "library.noRuns": "Запусков пока нет. Запустите воркфлоу ниже или из сессии OpenCode.",
   "library.noMatches": "Ничего не подходит под фильтр.",
