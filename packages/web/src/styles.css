@@ -72,6 +72,8 @@
   --text-title: 19px;
   --text-display: 25px;
 
+  /* Mask gradients fade text out: the ink only has to be opaque, its colour is never shown. */
+  --mask-ink: #000;
   --r-xs: 2px;
   --r-sm: 3px;
   --r: 4px;
@@ -118,7 +120,7 @@
   --repair-line: light-dark(#cbbce6, #3a2f56);
 
   /* Reserved for a person blocking a Run. Nothing else on the screen uses this red at full strength. */
-  --attention: light-dark(#a8271c, #e8544a);
+  --attention: light-dark(#a8271c, #f26b60);
   --attention-soft: light-dark(#fbeae7, #2c1512);
   --attention-line: light-dark(#e3b7b0, #57302a);
   /* The ink that sits on a filled attention plate; it is never used on any other ground. */
@@ -163,7 +165,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 400 13.5px/1.5 var(--font);
+  font: 400 var(--text-md)/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -271,7 +273,10 @@ pre,
 .pad {
   padding: 12px 14px;
 }
-.sr-only {
+/* Screen-reader-only text. A control whose visible body is an icon still needs a name, and the name must not widen the
+   control: an xs action button carrying "Перезапустить" in the clear becomes a 104 px plate that squeezes the card head. */
+.sr-only,
+.act-sr {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -330,21 +335,31 @@ ul.plain {
 }
 .rail-head {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 8px;
-  padding: 13px 12px 11px;
+  gap: 7px;
+  padding: 12px 12px 10px;
 }
+/* The wordmark is the frame's title: mark, name, then the build stamped beside it like a catalogue number. */
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   color: var(--fg);
   font-weight: 600;
   font-size: var(--text-sm);
   letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .brand:hover {
   text-decoration: none;
+  color: var(--accent);
+}
+.brand-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .brand-mark {
   display: grid;
@@ -359,21 +374,59 @@ ul.plain {
 .brand-mark svg {
   display: block;
 }
+/* The build: a stamped figure, square-cornered and mono, small enough to read as a property of the app rather than a
+   control. It never wraps and never shrinks — the brand name is what yields when the head runs out of room. */
+.rail-head .rail-ver {
+  flex: 0 0 auto;
+  padding: 1px 4px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+  color: var(--fg-3);
+  font-family: var(--mono);
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .rail-head .spacer {
   flex: 1;
 }
 
 /* Connection: a lamp beside its name, not a badge. */
 .conn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 18px;
-  font: 600 11px/1 var(--font);
+  min-width: 0;
+  font: 600 var(--text-label)/1 var(--font);
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--fg-2);
   white-space: nowrap;
+}
+/* The connection is named in the rail's head only while it has something to say: a lamp alone when all is well, the
+   word when it is not, so a healthy link never spends the title's width. */
+.conn-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.conn[data-state="ok"] .conn-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.conn[data-state="ok"] .dot {
+  width: 6px;
+  height: 6px;
 }
 .conn .dot {
   width: 5px;
@@ -505,53 +558,174 @@ ul.plain {
 
 .rail-foot {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: 4px;
+  padding: 6px 10px;
   border-top: 1px solid var(--border-strong);
-  font: 500 11px/1 var(--font);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font: 500 var(--text-label)/1 var(--font);
   color: var(--fg-2);
 }
-.rail-foot .spacer {
-  flex: 1;
-}
-.rail-foot .mono {
-  font-size: 11px;
-}
-.rail-foot .btn {
-  height: 22px;
-  padding: 0 6px;
-}
 
-/* The ask, in the rail's foot: the one control in the frame allowed to burn. */
+/* The ask, in the rail's foot: the one control in the frame allowed to burn. It shares the row with the tools and
+   keeps its full sentence in the title, so the foot never wraps to a second line on a narrow rail. */
 .rail-call {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  margin: 0 0 8px;
-  padding: 7px 8px;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  padding: 0 7px;
   border: 1px solid var(--attention);
   border-radius: var(--r-xs);
   background: var(--attention);
   color: var(--on-attention);
-  font: 600 11.5px/1.25 var(--font);
-  text-align: left;
+  font: 600 var(--text-label) / 1 var(--font);
+  letter-spacing: 0.02em;
+  overflow: hidden;
   cursor: pointer;
-  width: 100%;
+  transition: background 90ms var(--step);
 }
 .rail-call:hover {
   background: color-mix(in srgb, var(--attention) 88%, var(--fg));
 }
 .rail-call .lamp {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   flex: 0 0 auto;
   border-radius: 50%;
   background: currentColor;
 }
+.rail-call b {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.rail-call-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
+.rail-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+/* Square plates for icon controls: the foot is a tool strip. Text controls get their own shape below. */
+.rail-tools .btn {
+  display: inline-grid;
+  place-items: center;
+  height: 24px;
+  border-radius: var(--r-xs);
+  color: var(--fg-2);
+}
+.rail-tools .theme-toggle {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-xs);
+  background: transparent;
+  transition:
+    background 90ms var(--step),
+    color 90ms var(--step);
+}
+.rail-tools .theme-toggle:hover {
+  background: var(--sunken);
+  color: var(--fg);
+}
+.rail-tools .theme-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+/* The theme control keeps its name for assistive tech and loses it on the plate. */
+.rail-tools .theme-toggle .theme-toggle-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The language switch: both codes on screen, the one in force filled. A menu hid the choice behind a click, and the
+   reader had to guess the plate was one. */
+.rail-lang {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 1px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+  background: var(--sunken);
+}
+.rail-lang button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg-3);
+  font: 600 var(--text-label) / 1 var(--font);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    background 90ms var(--step),
+    color 90ms var(--step);
+}
+.rail-lang button:hover {
+  color: var(--fg);
+}
+.rail-lang button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--fg);
+  font-weight: 700;
+}
+.rail-lang button:focus-visible,
+.rail-tools .theme-toggle:focus-visible,
+.rail-pair:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Paired shows as one dot: the state, not a word, on a 22 px plate. The label stays in the title and aria-label. */
+.rail-pair {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.rail-pair::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.rail-pair:hover {
+  color: var(--fg);
+}
+.rail-pair-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 /* ---------- the work column ---------- */
 
 .banner {
@@ -928,7 +1102,7 @@ input[type="search"]::-webkit-search-cancel-button {
   border-radius: var(--r-xs);
   background: var(--surface);
   color: var(--fg-3);
-  font: 600 11px/1 var(--mono);
+  font: 600 var(--text-label)/1 var(--mono);
 }
 .tick[data-status="settled"],
 .tick[data-status="succeeded"] {
@@ -954,17 +1128,21 @@ input[type="search"]::-webkit-search-cancel-button {
   color: var(--warn);
 }
 
+/* A plate is 19 px tall and its label is 11 px: the line box is pinned to 1 so the text is centred by the box, not by
+   the font's own (asymmetric) ascent and descent, and a single pixel of top padding puts the caps on the plate's optical
+   centre rather than its mathematical one. */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 19px;
-  padding: 0 6px;
+  padding: 1px 6px 0;
   border: 1px solid var(--border);
   border-radius: var(--r-xs);
   font-family: var(--font);
   font-size: var(--text-label);
   font-weight: 600;
+  line-height: 1;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   background: var(--surface-2);
@@ -1031,13 +1209,14 @@ input[type="search"]::-webkit-search-cancel-button {
   align-items: center;
   gap: 4px;
   height: 19px;
-  padding: 0 6px;
+  padding: 1px 6px 0;
   margin-left: 4px;
   border: 1px solid var(--border);
   border-radius: var(--r-xs);
   font-family: var(--font);
   font-size: var(--text-label);
   font-weight: 600;
+  line-height: 1;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   background: var(--surface-2);
@@ -1092,8 +1271,8 @@ input[type="search"]::-webkit-search-cancel-button {
 .table-scroll {
   overflow-x: auto;
   border-radius: 0 0 var(--r) var(--r);
-  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
-  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, var(--mask-ink) 0, var(--mask-ink) calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(90deg, var(--mask-ink) 0, var(--mask-ink) calc(100% - 26px), transparent 100%);
 }
 /* Nothing is cut off when the table fits, so the fade would be a lie: drop it once it does not overflow. */
 .table-scroll[data-overflow="none"] {
@@ -1139,8 +1318,7 @@ input[type="search"]::-webkit-search-cancel-button {
   box-shadow: inset 2px 0 0 var(--attention);
 }
 
-.table-scroll:focus-visible,
-.stats:focus-visible {
+.table-scroll:focus-visible {
   outline-offset: -2px;
 }
 .table {
@@ -1224,84 +1402,23 @@ input[type="search"]::-webkit-search-cancel-button {
 .table.fields th {
   position: static;
 }
-.wf-cell,
-.unit-cell {
+.wf-cell {
   white-space: nowrap;
 }
-/* On the register, a model id, a result key and a timestamp truncate: the full value is in the cell's title and on the
-   Unit page. Widening the table to fit them is what pushed every row's actions off the screen. */
-.phase-register .table td.mono.small {
-  max-width: 11ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.phase-register .table th,
-.phase-register .table td {
-  padding-left: 6px;
-  padding-right: 6px;
-}
-/* The Unit cell carries the name plus its subagent, so it is the one place that may truncate to keep the register
-   inside its column. */
-.phase-register .unit-cell {
-  max-width: 22ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* Column shedding follows the REGISTER's own width, not the viewport's. A viewport breakpoint cannot know that the
-   same viewport holds a 238px rail on one route and none on another, or that the split has collapsed; that mismatch is
-   what pushed the row actions off screen in bands. A container query reads the box the table actually has.
-   Order of sacrifice, least useful at a glance first: the model id (the Unit page states it in full), then cost and
-   time (the Run's band states both), then the phase (the index tabs above say it) and tokens, then the result key.
-   The tick, the Unit, its state and its actions survive at every width. Each threshold is the measured min-content
-   width of the columns above it, so a step never fires while the columns still fit. */
+/* Column shedding follows the REGISTER's own width through a container query, never the viewport's: the same viewport
+   holds a 238px rail on one route and none on another, and the split collapses at its own threshold. */
 .phase-register {
   container-type: inline-size;
   container-name: register;
 }
-@container register (max-width: 810px) {
-  .phase-register .col-model {
-    display: none;
-  }
-}
-@container register (max-width: 727px) {
-  .phase-register .col-cost,
-  .phase-register .col-time {
-    display: none;
-  }
-}
-@container register (max-width: 621px) {
-  .phase-register .col-tokens,
-  .phase-register .col-phase {
-    display: none;
-  }
-}
-@container register (max-width: 498px) {
-  .phase-register .col-result {
-    display: none;
-  }
-}
-/* The action cell keeps its controls on one line and tight, so the register fits without a horizontal scroll. */
-.phase-register .col-actions {
-  padding-left: 4px;
-  padding-right: 4px;
-}
-.phase-register .col-actions .btn {
-  padding: 0 5px;
-}
-@media (max-width: 1150px) {
-  .phase-register .col-actions .btn-label {
-    display: none;
-  }
-}
-.wf-cell a,
-.unit-cell a {
+
+.wf-cell a {
   font-family: var(--font);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--fg);
 }
-.wf-cell a:hover,
-.unit-cell a:hover {
+.wf-cell a:hover {
   color: var(--accent);
 }
 
@@ -1385,65 +1502,102 @@ input[type="search"]::-webkit-search-cancel-button {
   font-size: var(--text-md);
 }
 
-/* The figure band: hairline-divided cells on one row at laptop widths, wrapping to a ruled second row rather than
-   cutting a figure, with a red underline on the cell that counts a person's block. */
-.stats {
+/* The record band: the Run's figures as a catalogue entry, not a wall of tiles. A caption names what a group is
+   about, and under it each figure is a tracked label over its value on one baseline grid. Hairlines separate groups and
+   wrap onto a second ruled row rather than cutting a figure; a row of equal stat tiles would make every figure shout at
+   the same volume, which is the reflex this app refuses. */
+.record {
   display: flex;
   flex-wrap: wrap;
+  align-items: stretch;
   margin: 11px -14px 0;
   border-top: 1px solid var(--border-strong);
-  /* The band is the rule colour; a 1px gap between cells shows it as a hairline in every direction, so a wrapped
-     second row is separated from the first without any rule of its own. */
-  gap: 1px;
   background: var(--border);
+  gap: 1px;
 }
-/* Cells share the band's width but never cut what they state: a cell holds at least its own content, and the band
-   takes a second row when nine of those no longer fit one. Each cell is a column, so its figure sits on the row's
-   baseline however many lines its label took. */
-.stat {
+.stat-group {
   display: flex;
   flex-direction: column;
-  padding: 6px 8px 7px;
-  flex: 1 1 84px;
-  /* The floor is what the cell's longest unbreakable word or figure needs, not its whole label on one line: the label
-     may take a second line, so nine cells fit one row far longer and no figure is ever cut. */
+  flex: 1 1 auto;
   min-width: min-content;
+  padding: 6px 10px 7px;
   background: var(--surface-2);
 }
-.stat-label {
-  display: block;
+.stat-group[data-attention] {
+  background: var(--attention-soft);
+  box-shadow: inset 0 -2px 0 var(--attention);
+}
+/* The caption is the quiet line: it says what the figures below are about, at label weight and a step back in ink. */
+.stat-group-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 4px;
   font-family: var(--font);
   font-size: var(--text-label);
   font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+.stat-group[data-attention] .stat-group-label {
+  color: var(--attention);
+}
+.stat-group-meta {
+  font-family: var(--mono);
+  font-size: var(--text-label);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--fg-3);
+}
+.stat-group-pairs {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  min-width: 0;
+}
+.stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: min-content;
+  padding: 2px 0;
+}
+.stat-label {
+  flex: 0 0 auto;
+  font-family: var(--font);
+  font-size: var(--text-label);
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--fg-2);
-  /* The label takes the slack in its cell and may wrap; the figure below is pinned, so every figure in a row shares a
-     baseline and no label is ever truncated to a fragment. */
-  flex: 1 1 auto;
-  margin-bottom: 3px;
+  color: var(--fg-3);
+  white-space: nowrap;
 }
 .stat-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 0 0 auto;
   font-family: var(--mono);
-  font-size: var(--text-title);
+  font-size: var(--text-code);
   font-weight: 500;
-  line-height: 1.1;
+  line-height: 1.35;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex: 0 0 auto;
+  color: var(--fg);
 }
-/* In the Units cell the meter is the flexible part: the figure and its live count are the reading, so they are never
-   the thing that gets clipped. */
-/* The Units cell holds a figure, a meter and a live count, so it is the one cell that claims extra width instead of
-   truncating what it states: it grows faster than its siblings and never drops below what those three need. */
+/* The Units pair carries a meter, so it is the one pair allowed to grow instead of being cut. */
 .stat[data-units] {
-  flex: 1.6 1 140px;
+  flex: 1 1 150px;
   min-width: min-content;
 }
 .units-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   min-width: 0;
 }
 .units-stat .meter {
@@ -1460,24 +1614,19 @@ input[type="search"]::-webkit-search-cancel-button {
   font-size: var(--text-meta);
   color: var(--fg-2);
 }
-/* The ghost: the figure this one held a moment ago, so the band reads as a record rather than a snapshot. */
+/* The ghost: the figure this pair held a moment ago, struck through, so the band reads as a record, not a snapshot. */
 .stat-was {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--text-label);
   color: var(--fg-3);
   letter-spacing: 0.02em;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--border-strong);
 }
-.stat[data-attention] {
-  background: var(--attention-soft);
-  box-shadow: inset 0 -2px 0 var(--attention);
-}
+.stat[data-attention] .stat-label,
 .stat[data-attention] .stat-value {
   color: var(--attention);
-}
-.units-stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
 }
 
 /* The band and the controls run the card's full width, so they cancel its side padding and rule their own edges. */
@@ -1494,60 +1643,101 @@ input[type="search"]::-webkit-search-cancel-button {
   display: none;
 }
 /* Whichever of the band and the controls comes last closes the card, so a card never ends in a blank strip. */
-.run-header:has(> .stats:last-child),
+.run-header:has(> .record:last-child),
 .run-header:has(> .run-controls:last-child) {
   padding-bottom: 0;
 }
 
 /* ---------- the ask card (run page) ---------- */
 
+/* The ask panel, when there is one: a filled plate at the head, then one card per open interaction. Only the head is
+   filled — the cards stay surface-coloured so the ask itself, not the container, is what burns. */
 .interactions[data-attention] {
   border-color: var(--attention);
-  background: var(--attention-soft);
 }
 .interactions[data-attention] > .panel-head {
   background: var(--attention);
   border-bottom-color: var(--attention);
 }
-/* On the filled head everything inverts: the title reads in the plate's ink, and the count pill and the tag take that
-   ink as their ground with the red as their text. */
 .interactions[data-attention] > .panel-head h2 {
   color: var(--on-attention);
 }
-.interactions[data-attention] > .panel-head h2 .muted.num {
+.interactions[data-attention] > .panel-head h2 .ix-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: var(--r-xs);
   background: var(--on-attention);
-  border-color: var(--on-attention);
   color: var(--attention);
-}
-.interactions[data-attention] > .panel-head .tag[data-tone="attention"] {
-  background: var(--on-attention);
-  border-color: var(--on-attention);
-  color: var(--attention);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 1px;
 }
 .ix-card {
-  padding: 11px 12px 12px;
-  border-bottom: 1px solid var(--attention-line);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  background: var(--surface);
+  gap: 9px;
+  padding: 11px 12px 12px;
+  border-bottom: 1px solid var(--border);
 }
 .ix-card:last-of-type {
   border-bottom: 0;
 }
+/* The head is a caption, not a second title: kind in tracked caps, then origin / unit / phase as one mono run. */
 .ix-head {
   display: flex;
-  align-items: center;
-  gap: 7px;
+  align-items: baseline;
   flex-wrap: wrap;
+  gap: 4px 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border);
 }
-.ix-head strong {
+.ix-kind {
   font-family: var(--font);
   font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--attention);
+}
+.ix-meta {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg-3);
+  min-width: 0;
+}
+.ix-meta a {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fg-2);
+}
+.ix-sep {
+  color: var(--border-strong);
+}
+.ix-when {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: var(--r-xs);
+  background: var(--attention-soft);
+  color: var(--attention);
+  font: 600 var(--text-label) / 1.4 var(--font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ix-when[data-overdue] {
+  background: var(--attention);
+  color: var(--on-attention);
+}
+.ix-since {
+  font-size: var(--text-label);
+  color: var(--fg-3);
 }
 .ix-q-header {
   font-weight: 600;
@@ -1579,7 +1769,7 @@ input[type="search"]::-webkit-search-cancel-button {
 .ix-form {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 .ix-fieldset {
   border: 1px solid var(--border);
@@ -1718,10 +1908,279 @@ input[type="search"]::-webkit-search-cancel-button {
   border-top: 1px solid var(--border);
 }
 
+/* ---------- the Units tray: one index card per Unit ---------- */
+
+/* One Unit is one card lying in the tray, and the tray is a single column — never a grid. The tray is scanned twice: the
+   card's label strip says how far the Run has got and which card broke, then one card is read closely for its figures and
+   what it hangs off. Air is the point: the cards breathe at 9 px apart inside 12 px of tray padding on a card-soft
+   ground, so a long Run reads as a stack of entries rather than a wall of hairlines. */
+.units-tray {
+  padding: 10px 12px 12px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border-strong);
+  border-radius: 0 0 var(--r) var(--r);
+}
+.unit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.unit-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  transition:
+    border-color 90ms var(--step),
+    background 90ms var(--step);
+}
+.unit-card:hover {
+  border-color: var(--border-strong);
+}
+.unit-card:focus-within {
+  border-color: var(--accent);
+}
+/* A failed card is washed, not outlined: the strip and its mark already say what happened. */
+.unit-card[data-status="failed"] {
+  background: color-mix(in srgb, var(--err) 3%, var(--surface));
+}
+
+/* The label strip. It announces the card as an entry in a catalogue before its name is read: the mark, the catalogue
+   number, then the state word at the far edge. The mark is the shape that survives colour blindness, the word is what it
+   means, so a strip read down the tray is a worked record rather than a colour code. */
+.unit-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 13px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: var(--text-label);
+  line-height: 1.3;
+  color: var(--fg-3);
+}
+.unit-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: var(--r-xs);
+  font-size: var(--text-label);
+  line-height: 1;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+/* The ordinal is a catalogue number, not a heading: tabular, quiet, in the strip's own colour. */
+.unit-ord {
+  font-variant-numeric: tabular-nums;
+}
+.unit-strip .unit-state {
+  margin-left: auto;
+  font-family: var(--font);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.unit-card[data-status="succeeded"] .unit-strip,
+.unit-card[data-status="settled"] .unit-strip {
+  color: var(--ok);
+}
+.unit-card[data-status="succeeded"] .unit-mark,
+.unit-card[data-status="settled"] .unit-mark {
+  background: var(--ok-soft);
+  box-shadow: inset 0 0 0 1px var(--ok-line);
+}
+.unit-card[data-status="failed"] .unit-strip {
+  color: var(--err);
+}
+.unit-card[data-status="failed"] .unit-mark {
+  background: var(--err-soft);
+  box-shadow: inset 0 0 0 1px var(--err-line);
+}
+.unit-card[data-status="running"] .unit-strip,
+.unit-card[data-status="repairing"] .unit-strip {
+  color: var(--accent);
+}
+.unit-card[data-status="running"] .unit-mark,
+.unit-card[data-status="repairing"] .unit-mark {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+.unit-card[data-status="stopped"] .unit-strip,
+.unit-card[data-status="interrupted"] .unit-strip {
+  color: var(--warn);
+}
+.unit-card[data-status="stopped"] .unit-mark,
+.unit-card[data-status="interrupted"] .unit-mark {
+  background: var(--warn-soft);
+  box-shadow: inset 0 0 0 1px var(--warn-line);
+}
+/* The card a person is blocking takes the attention wash on its strip and an attention rule on its edge: a plate and a
+   rule, never a bar down the side of a box, and the one place in the tray where red is at full strength. */
+.unit-card[data-waiting] {
+  border-color: var(--attention);
+}
+.unit-card[data-waiting] .unit-strip {
+  background: var(--attention-soft);
+  color: var(--attention);
+  border-bottom-color: var(--attention-line);
+}
+.unit-card[data-waiting] .unit-mark {
+  background: var(--attention);
+  box-shadow: none;
+  color: var(--on-attention);
+}
+
+.unit-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 9px 13px 0;
+}
+/* The head is a wrap of name and actions: the name is the one thing a reader came for, so it wraps rather than
+   truncating, and the actions keep their own right edge whether or not a card is running. */
+.unit-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.unit-name {
+  min-width: 0;
+  font-family: var(--font);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.32;
+  color: var(--fg);
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.unit-name:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.unit-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+/* A Unit's controls are icon plates: a 22 px square holding an authored 12 px glyph, with the action's name kept for
+   screen readers and the tooltip. The glyph is sized here — an SVG without width/height renders 0 × 0, which is how a
+   pair of controls can be present in the DOM and invisible on the screen. Restart takes the quiet rule, Stop takes
+   Failed Red because it ends work. */
+.unit-acts .act-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--fg-2);
+}
+.unit-acts .act-icon svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+.unit-acts .act-icon:hover {
+  color: var(--fg);
+}
+.unit-acts .act-icon-danger {
+  color: var(--err);
+  border-color: var(--err-line);
+}
+.unit-acts .act-icon-danger:hover {
+  background: var(--err-soft);
+  border-color: var(--err);
+  color: var(--err);
+}
+.unit-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.unit-meta:empty {
+  display: none;
+}
+.unit-tag {
+  max-width: 30ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-meta);
+  line-height: 1.4;
+  color: var(--fg-3);
+}
+.unit-tag + .unit-tag {
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+/* The figures as a ruled mini-band across the card's foot: three cells sharing the card's width, each a tracked key
+   beside its mono value on one baseline. The band cancels the body's side padding and closes the card, so the figures
+   read as part of the entry's edge rather than as another row inside it. */
+.unit-band {
+  display: flex;
+  margin: 2px -13px 0;
+  border-top: 1px solid var(--border);
+  background: var(--border);
+  gap: 1px;
+}
+.unit-cell {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 12px 6px;
+  background: var(--surface);
+}
+.unit-key {
+  font-family: var(--font);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.unit-val {
+  font-family: var(--mono);
+  font-size: var(--text-code);
+  line-height: 1.25;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A failed card's band takes the wash too, so the card reads as one object rather than a tinted body on white feet. */
+.unit-card[data-status="failed"] .unit-cell {
+  background: color-mix(in srgb, var(--err) 3%, var(--surface));
+}
+/* Under 560 px the three cells stack their key over their value: three key-value pairs on one line need more width than
+   a phone's card gives, and a truncated cost is worse than a second line. */
+@container register (max-width: 560px) {
+  .unit-cell {
+    flex-direction: column;
+    gap: 1px;
+    padding: 5px 10px 6px;
+  }
+}
+
 /* ---------- phases as index tabs ---------- */
 
-/* The stepper is the register's tab strip: equal-width cells that sit on the table's top edge, the current one
-   filled and underlined. Width follows the phase count, never the Units in it. */
+/* The stepper is the register's tab strip: equal-width cells that sit on the table's top edge. Width follows the
+   phase count, never the Units in it, and every label stays on one line — the strip is a row of tabs, and a tab that
+   wraps stops reading as a tab. */
 .phases {
   display: flex;
   gap: 3px;
@@ -1741,51 +2200,68 @@ input[type="search"]::-webkit-search-cancel-button {
 .phase-btn {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   width: 100%;
-  min-height: 28px;
-  padding: 5px 9px 6px;
+  min-height: 30px;
+  padding: 6px 9px 7px;
   border: 1px solid var(--border);
   border-bottom: 0;
   border-radius: var(--r-xs) var(--r-xs) 0 0;
   background: var(--surface-2);
   color: var(--fg-2);
-  font: 600 var(--text-label)/1 var(--font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 500 var(--text-sm) / 1 var(--font);
+  letter-spacing: 0;
   text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
   cursor: pointer;
-  transition: background 90ms var(--step);
+  transition:
+    background 90ms var(--step),
+    color 90ms var(--step);
 }
 .phase-btn:hover {
   background: var(--sunken);
   color: var(--fg);
 }
 .phase-index {
+  flex: 0 0 auto;
   display: inline-grid;
   place-items: center;
-  min-width: 15px;
-  height: 15px;
-  flex: 0 0 auto;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-family: var(--mono);
   font-size: 11px;
   line-height: 1;
   font-weight: 500;
-  color: var(--fg-3);
+  letter-spacing: 0;
 }
 .phase-name {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .phase-units {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin-left: auto;
   font-family: var(--mono);
   font-size: 11px;
-  color: var(--fg-2);
-  text-transform: none;
+  font-weight: 400;
   letter-spacing: 0;
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+/* The failure mark is a chip, not " · 1 failed" — the comma-and-dot form wrapped the whole tab onto a second line. */
+.phase-fail {
+  color: var(--err);
+  font-weight: 600;
 }
 .phase[data-state="done"] .phase-btn {
   background: var(--ok-soft);
@@ -1793,14 +2269,15 @@ input[type="search"]::-webkit-search-cancel-button {
   color: var(--ok);
 }
 .phase[data-state="done"] .phase-index {
+  background: transparent;
   color: var(--ok);
 }
-/* The tick replaces the index once the phase is closed. */
-.phase[data-state="done"] .phase-index span {
+/* The tick replaces the number once the phase is closed. */
+.phase[data-state="done"] .phase-num {
   display: none;
 }
-.phase[data-state="done"] .phase-index::after {
-  content: "";
+.phase-tick {
+  display: none;
   width: 7px;
   height: 4px;
   margin-top: -2px;
@@ -1808,25 +2285,32 @@ input[type="search"]::-webkit-search-cancel-button {
   border-bottom: 1.5px solid currentColor;
   transform: rotate(-45deg);
 }
+.phase[data-state="done"] .phase-tick {
+  display: block;
+}
 .phase[data-state="current"] .phase-btn {
-  background: var(--surface);
-  border-color: var(--border-strong);
+  background: var(--surface-2);
   color: var(--fg);
   box-shadow: inset 0 2px 0 var(--accent);
 }
-.phase[data-state="current"] .phase-index {
-  color: var(--accent);
+/* The filter in force: the pulled tab. Underline, not fill — the closed phases already own the fills on this strip. */
+.phase-btn[aria-pressed="true"],
+.phase-btn[aria-pressed="true"]:hover {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--fg);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
-.phase-btn[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
+.phase-btn[aria-pressed="true"] .phase-name {
+  font-weight: 600;
 }
-.phase-register > .table-scroll,
-.phase-register > .table {
-  border-top: 1px solid var(--border-strong);
-  border-radius: 0 0 var(--r) var(--r);
+.phase-btn[aria-pressed="true"] .phase-units {
+  color: var(--fg-2);
 }
-
+.phase-btn[aria-pressed="true"] .phase-index {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
 /* ---------- code ---------- */
 
 .code-wrap {
@@ -1909,51 +2393,142 @@ input[type="search"]::-webkit-search-cancel-button {
 
 /* ---------- activity: the notes beside the register ---------- */
 
+/* ---------- activity: a worked ledger ---------- */
+
+/* The feed is a ledger, not a chat. Each line is: a time in its own margin, a mark when the kind deserves one, then the
+   entry — a Unit's name as a caption above its sentence where a Unit spoke, the sentence alone where the engine did.
+   Phase lines are the ledger's chapter rules and take the full width, so a long Run reads as sections instead of one
+   undifferentiated column. */
 .activity {
   list-style: none;
   margin: 0;
-  padding: 4px 0;
+  padding: 2px 0 5px;
   max-height: 27rem;
   overflow: auto;
+  container-type: inline-size;
 }
 .activity-row {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  gap: 8px;
-  padding: 4px 12px;
-  border-top: 1px solid var(--border);
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0 9px;
+  padding: 4px 12px 4px 10px;
+  border-top: 1px solid transparent;
   font-size: var(--text-sm);
-  line-height: 1.4;
+  line-height: 1.45;
 }
-.activity-row:first-child {
-  border-top: 0;
+.activity-row[data-marked] {
+  grid-template-columns: max-content 10px minmax(0, 1fr);
+}
+.activity-row + .activity-row {
+  border-top-color: color-mix(in srgb, var(--border) 55%, transparent);
 }
 .activity-row:hover {
   background: var(--surface-2);
 }
-.activity-row .mono {
+/* The time is the ledger's margin: right-aligned in mono, no rule of its own, so it never competes with the sentence. */
+.activity-time {
+  grid-row: 1 / -1;
+  padding-top: 1px;
   font-size: 11px;
+  line-height: 1.35;
+  color: var(--fg-3);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.activity-mark {
+  grid-row: 1 / -1;
+  display: inline-grid;
+  place-items: center;
+  padding-top: 1px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.35;
   color: var(--fg-3);
 }
-/* The kind is carried in the message's own leading word, so the column stays narrow: a phase line is set in caps. */
-.activity-kind {
-  display: none;
+.activity-mark[data-kind="engine"] {
+  color: var(--accent);
 }
-.activity-row[data-kind="phase"] .activity-msg {
+.activity-mark[data-kind="capability"] {
+  color: var(--repair);
+}
+.activity-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+/* The Unit is the row's author: a small caption over its sentence, in the same voice as a register row's name. */
+.activity-who {
+  align-self: flex-start;
+  font-size: var(--text-meta);
   font-weight: 600;
+  line-height: 1.3;
 }
-.activity-row[data-kind="engine"] .activity-msg {
-  color: var(--fg-2);
-}
-.activity-row[data-kind="unit"][data-failed] .activity-msg {
-  color: var(--err);
-}
-.activity-msg {
+.activity-text {
+  min-width: 0;
   white-space: pre-wrap;
   word-break: break-word;
 }
-.activity-unit {
+.activity-row[data-kind="engine"] .activity-text {
+  color: var(--fg-2);
+}
+.activity-row[data-failed] .activity-text {
+  color: var(--err);
+}
+.activity-row[data-failed] .activity-mark {
+  color: var(--err);
+}
+
+/* A phase line: a rule with a name, the way a ledger opens a new page. */
+.activity-phase {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+  padding: 0 12px;
+  font-size: var(--text-label);
   font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.activity-phase:first-child {
+  margin-top: 2px;
+}
+.activity-phase-name {
+  order: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activity-phase::after {
+  content: "";
+  order: 2;
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--border);
+}
+.activity-phase-time {
+  order: 3;
+  font-size: var(--text-label);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A narrow column keeps the sentence whole: the mark goes, the time stays as the margin. */
+@container (max-width: 300px) {
+  .activity-row,
+  .activity-row[data-marked] {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0 7px;
+  }
+  .activity-mark {
+    display: none;
+  }
 }
 
 /* ---------- transcript ---------- */
@@ -1985,7 +2560,7 @@ input[type="search"]::-webkit-search-cancel-button {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 .tx-message {
   display: flex;
@@ -2076,14 +2651,44 @@ input[type="search"]::-webkit-search-cancel-button {
   padding: 0;
 }
 .error-row {
-  padding: 10px 12px;
+  padding: 9px 12px 10px;
   border-bottom: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
 }
 .error-row:last-child {
   border-bottom: 0;
+}
+.error-who {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.error-who strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+/* One line of the message, clamped: the panel states what broke without turning the column into a stack of traces. */
+.error-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: var(--text-code);
+  line-height: 1.5;
+  color: var(--err);
+  overflow-wrap: anywhere;
+}
+.error-more summary {
+  cursor: pointer;
+}
+.error-more .code {
+  max-height: 18rem;
+  margin-top: 5px;
 }
 
 /* ---------- library: the racks and the saved Workflows ---------- */
@@ -2302,32 +2907,29 @@ input[type="search"]::-webkit-search-cancel-button {
   .run-header {
     padding: 10px 12px 0;
   }
-  .stats {
+  .record {
     margin: 10px -12px 0;
   }
   .run-controls {
     margin: 0 -12px;
     padding: 8px 12px;
   }
-  .stat {
-    flex: 0 0 auto;
-    min-width: 92px;
-    border-right: 1px solid var(--border);
-    white-space: nowrap;
-  }
-  .stat-value {
-    overflow: hidden;
-  }
-  .stats {
+  /* Under 720 px the band becomes one sideways-scrolling row of groups with a mask fade, which is the same honesty at
+     a narrower width: no figure is ever cut, and the fade says there is more to the right. */
+  .record {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
-    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, var(--mask-ink) 0, var(--mask-ink) calc(100% - 22px), transparent 100%);
+    mask-image: linear-gradient(90deg, var(--mask-ink) 0, var(--mask-ink) calc(100% - 22px), transparent 100%);
   }
-  .stats::-webkit-scrollbar {
+  .record::-webkit-scrollbar {
     display: none;
+  }
+  .stat-group {
+    flex: 0 0 auto;
+    border-right: 1px solid var(--border);
   }
   .filters {
     margin-left: 0;
@@ -2371,15 +2973,19 @@ input[type="search"]::-webkit-search-cancel-button {
   }
   .table tbody td > a,
   .table tbody td > .wf-cell a,
-  .table tbody .wf-cell a,
-  .table tbody .unit-cell a {
+  .table tbody .wf-cell a {
     display: inline-flex;
     align-items: center;
     min-height: 40px;
   }
+  /* A Unit card's head is the tap target on a phone: the name keeps the card's whole first line rather than a 15 px
+     word, and the plate above it is already a finger wide. */
+  .unit-name {
+    padding-block: 6px;
+  }
   /* Links that stand alone in a line clear the 24px target; prose links keep the inline exception. */
   .ix-head a,
-  .activity-msg a,
+  .activity-who,
   .crumbs a,
   .brand {
     display: inline-flex;
@@ -2395,8 +3001,8 @@ input[type="search"]::-webkit-search-cancel-button {
   }
   /* The register always overflows at this width; the fade says so without relying on a scrollbar. */
   .table-scroll[data-overflow="cut"] {
-    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 20px), transparent 100%);
-    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 20px), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, var(--mask-ink) 0, var(--mask-ink) calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(90deg, var(--mask-ink) 0, var(--mask-ink) calc(100% - 20px), transparent 100%);
   }
   .code {
     max-height: 22rem;

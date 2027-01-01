@@ -149,10 +149,10 @@ blocked, then read closely to answer one question about one Unit — so the scre
 
 Two moves carry the whole app. A rack down the left lists every Run as a row with its own progress ticked inside it, so
 the state of the whole desk is legible without opening anything. The open Run is a single card: a typed band of figures,
-a strip of index tabs for the phases, and the Units as one register whose first column is a tick. The tick is the
-signature: a small square holding a check, a cross or a wedge, so a row's state survives colour blindness and a scan
-down the column reads like a worked ledger. The only mark allowed to burn at full strength is the one thing waiting on a
-person.
+a strip of index tabs for the phases, and the Units as a tray of index cards — one card per Unit, one card per line. The
+tick is the signature: a small square holding a check, a cross or a wedge, so a card's state survives colour blindness
+and a scan down the tray's left column reads like a worked ledger. The only mark allowed to burn at full strength is the
+one thing waiting on a person.
 
 Rejected deliberately: the monitoring-dashboard reflex. No row of equal stat tiles with icons, no ring gauge or sparkline
 standing in for content, no card grid, no coloured header. Where a coloured plate is used it means a person is blocking
@@ -196,10 +196,10 @@ Every value is written once as `--token: light-dark(#light, #dark)` in `:root`; 
 - **Rail** (`#e2e8e4`): the rack's ground, deliberately a step darker than the page so the drawer reads as a frame
   holding the work rather than another card.
 - **Card** (`#fcfdfc`): every card, popover, dialog and input. Never tinted for emphasis — emphasis is a rule.
-- **Card soft** (`#f2f5f3`): table heads, the figure band, quiet halves of a two-tone row.
+- **Card soft** (`#f2f5f3`): the tray ground the Units cards lie on, the figure band, quiet halves of a two-tone row.
 - **Sunken** (`#e4e9e6`): code blocks, segmented-control tracks.
 - **Rule** (`#cfd7d2`) and **Rule strong** (`#a7b3ad`): the only two border values. Strong is for inputs, buttons and
-  the top edge of a register; rule is for structure.
+  the top edge of the Units tray; rule is for structure, including the hairline inside a Unit card.
 - **Ink** (`#101a16`), **Ink secondary** (`#4d5a55`), **Ink tertiary** (`#5a6962`): three text weights. Tertiary is for
   a disabled mark only, never for a paragraph or a label.
 - **Tick empty** (`#6f7d76`): the unfilled tick in the rail. Dark enough to read as a mark (≥3:1 on the rail in both
@@ -232,9 +232,9 @@ and `OFL-SplineSansMono.txt`, because the built app (fonts included) is publishe
 - **Display** (600, 25px, 1.05, −0.018em): the workflow or Unit name at the top of a card. One per page.
 - **Title** (600, 19px, 1.2): figures in the band, and the ask itself inside the waiting card.
 - **Body** (400, 13.5px, 1.5): everything read in sentences; the description is capped near 74ch.
-- **Body small** (400, 12.5px, 1.5): table cells, tick rows, transcript text.
+- **Body small** (400, 12.5px, 1.5): card metadata, tick rows, transcript text.
 - **Meta** (400, 12px, 1.45): timings beside a row, breadcrumb ids, tag text.
-- **Label** (600, 11px, 1.4, 0.07em, uppercase): band labels, table heads, phase tab names.
+- **Label** (600, 11px, 1.4, 0.07em, uppercase): band labels, figure keys, phase tab names.
 - **Figure** (Spline Sans Mono 400, 12.5px): every value in the band and every numeric column, with
   `font-variant-numeric: tabular-nums`.
 - **Code** (Spline Sans Mono 400, 12.5px, 1.6): code blocks, JSON, tool output, numbered lines.
@@ -250,20 +250,21 @@ a sentence drops below 12.5 px; 11 px belongs to tracked labels, figures and the
 ## Layout
 
 A fixed 238 px rail holding the rack, beside `1fr` of work: breadcrumb, the Run's card, then a `1fr / 328px` split with
-the registers on the left and the ask, notes and result in the right column. Side padding is 18 px (12 px under 720 px),
+the Units tray on the left and the ask, notes and result in the right column. Side padding is 18 px (12 px under 720 px),
 12 px between regions, a 12 px gap inside the split.
 
 The Run card's order is fixed: card head (name, id, state pills) → description → the figure band → the controls strip.
 The band and the controls cancel the card's side padding and rule their own edges, so whichever comes last closes the
 card with no blank strip beneath it.
 
-Breakpoints: the split collapses to one column at 1040 px and the ask moves **above** the registers, because a blocked
-Run outranks its table on a narrow screen too. The rail folds into a horizontal strip under the top of the page at
+Breakpoints: the split collapses to one column at 1040 px and the ask moves **above** the Units tray, because a blocked
+Run outranks its list on a narrow screen too. The rail folds into a horizontal strip under the top of the page at
 900 px, and its rows scroll sideways with the red edge turned into a bottom edge. Under 720 px the band scrolls
 sideways with a mask fade instead of stacking into a wall of tiles, and every control clears 28 px.
 
-**The One Register Rule.** A page has one structural table. The Units are a table; activity, the result and the ask are
-panels of rows. A list never becomes a grid of cards.
+**The One Register Rule.** A page has one structural list of work: the Units. Activity, the result and the ask are
+panels of rows. A list never becomes a multi-column grid of cards — the Units are index cards in one column, so the
+register still reads down the page as a single sequence.
 
 **The Honest Band Rule.** The figure band's cells share its width (`flex: 1 1 84px`) and hold at least what their
 longest unbreakable word or figure needs (`min-width: min-content`). Nothing is ever truncated: a label may take a
@@ -282,14 +283,11 @@ because the figure beside it is already output tokens and the cell's `title` sta
 long enough to wrap costs the whole band a line and 17 px of height, which is a real price for a word the figure
 already implies.
 
-**The Register Owns Its Columns Rule.** Which columns the Units register shows is decided by the register's own width
-through a container query on `.phase-register`, never by a viewport breakpoint: the same viewport holds a 238 px rail
-on one route and none on another, and the split collapses at its own threshold, so a viewport query cannot know how
-wide the table actually is. Never add a viewport media query over these columns — one that survives a container
-rewrite will hide a column at widths where it fits. The order of sacrifice is the model id, then cost and time, then
-phase and tokens, then the result key; the tick, the Unit, its state and its actions survive at every width. Each
-threshold is the measured `max-content` width of the columns above it (811 / 728 / 622 / 499 px), so a step never
-fires while those columns still fit.
+**The Register Owns Its Shape Rule.** What the Units tray shows, and how it folds, is decided by the tray's own width
+through a container query on `.phase-register`, never by a viewport breakpoint: the same viewport holds a 238 px rail on
+one route and none on another, and the split collapses at its own threshold, so a viewport query cannot know how wide the
+tray actually is. The order of sacrifice is the figure band's baseline first (its cells stack key over value under
+560 px); nothing else folds — the Unit, its state, its figures and its actions survive at every width.
 
 ## Elevation & Depth
 
@@ -332,6 +330,11 @@ fill, 500-weight 12.5 px Archivo, no shadow. Hover raises the border to `--fg-3`
 drops to 45% opacity. Primary is ink-filled with a card-coloured label, turning live blue on hover; danger is a card with
 failed-red text and a red line that fills red-soft on hover; ghost has no border and gains the sunken fill on hover.
 
+An **icon plate** is the extra-small button with its label moved to a screen-reader span: a 22 px square holding one
+authored 12 px glyph in `currentColor`, no visible text. Every glyph is sized in CSS on the plate — an SVG carrying only a
+`viewBox` renders 0 × 0 and the control vanishes from the screen while staying in the DOM. A panel of icon plates is
+permitted only where the glyph's meaning is unambiguous and the tooltip names the action in words.
+
 **Status plates and tags.** A status plate is 19 px tall, 2 px radius, 11 px at 600 weight with a 5 px dot in
 `currentColor`; running and repairing pulse the dot's opacity only, and reduced motion holds it at full opacity. A tag
 is the same shape with a tracked 0.05em label. The attention tag is the only one filled at full strength.
@@ -345,14 +348,22 @@ mono figure. `Stat` keeps a `was` ghost — the value the cell held a moment ago
 reads as a record rather than a snapshot. The Waiting cell is the one cell allowed `data-attention`: an attention-soft
 fill with a 2 px underline, and its label reads Waiting.
 
-**The index tabs (phases).** Equal-width cells on the register's top edge, `flex: 1 1 0`, never proportional to the Unit
+**The index tabs (phases).** Equal-width cells on the tray's top edge, `flex: 1 1 0`, never proportional to the Unit
 count. A closed phase takes the settled soft fill and its number is replaced by a CSS-drawn tick; the current phase takes
 the card fill and an inset 2 px live-blue underline; each carries its `settled/total` in mono at 11 px.
 
-**The register (table).** Card-soft head with 11 px tracked uppercase labels over a strong rule; rows 32 px tall with the
-tick in a 28 px first column; a failed row takes a 5% failed wash; a row holding a pending interaction takes the
-attention wash with a 2 px attention edge on its first cell. The first column is sticky, and an overflowing register
-fades at its right edge only while it actually overflows (`data-overflow="cut"`).
+**The Units tray (index cards).** One card per Unit, one card per line, 9 px apart inside 12 px of tray padding on a
+`--surface-2` ground: a Run with twelve Units is a stack of twelve entries, not a wall of hairlines. Each card is three
+parts, top to bottom. A label strip on `--surface-2` announces the entry before its name is read: the state mark, the
+catalogue number in mono, then the state word at the far edge in tracked 11 px caps — the mark is the shape that survives
+colour blindness, the word is what it means, and the strip takes the row's state colour, so a scan down the tray is a
+worked record rather than a colour code. The body opens with the name at 13.5 px/600 that wraps rather than truncating,
+with the actions keeping their own right edge, then what the Unit hangs off — subagent, phase, model id, result key,
+typed marker — as a wrap of 12 px tags. The card closes on a ruled figure band: three equal cells across the card's own
+width, each an 11 px tracked key beside its mono value on one baseline, so tokens, cost and time compare down the tray.
+A failed card takes a 3% failed wash, band included; a card holding a pending interaction takes the attention plate on its
+strip and an attention rule on its edge. Under 560 px the band's cells stack their key over their value rather than
+truncating a cost.
 
 **Inputs.** Card fill, 1 px `--border-strong`, 2 px radius, 6 × 8 px padding; hover raises the border, focus swaps it to
 live blue with a 3 px 20%-opacity ring and no default outline.
@@ -376,20 +387,20 @@ current state and the next one.
 
 - Do keep the rail on every route, with every Run's own tick strip in its row — it is the app's overview, not decoration.
 - Do set every figure, id, path and result key in Spline Sans Mono with `tabular-nums`.
-- Do carry a row's state in the tick's mark (✓ ✕ ▸ ~ –), not in colour alone.
+- Do carry a row's state in the strip's mark (✓ ✕ ▸ ~ –) and name it in words beside the number, never in colour alone.
 - Do write a new colour as a `light-dark()` pair in `:root`, and check the control in both themes before shipping.
-- Do keep the ask above the registers under 1040 px, and the band a single sideways-scrolling row under 720 px.
+- Do keep the ask above the Units tray under 1040 px, and the band a single sideways-scrolling row under 720 px.
 - Do separate regions with a 1 px rule or a 12 px gap, and reserve `--shadow-3` for toasts and the dialog.
 - Do keep the phase tabs equal width whatever the Unit count.
-- Do make a scrolling register a tab stop only while it overflows — `ScrollRegion` measures and sets
-  `data-overflow`, and the fade follows the same fact.
+- Do make a scrolling list a tab stop only while it overflows — `ScrollRegion` measures and sets `data-overflow`,
+  and the fade follows the same fact.
 - Do honour `prefers-reduced-motion` by holding the running dot at full opacity and removing all transitions.
 
 ### Don't:
 
 - Don't fill a card, a row or a header with a state colour. The attention plate is the single exception, and it means a
   person is blocking a Run.
-- Don't add a second structural table to a page, or turn a list into a grid of cards.
+- Don't add a second structural list of work to a page, and never turn the Units into a multi-column card grid.
 - Don't set body copy in monospace, or figures in Archivo.
 - Don't use attention red for anything but a blocking person — a generic error is Failed Red.
 - Don't reintroduce full-round pills; the system's shape is square.

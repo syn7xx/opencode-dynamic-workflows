@@ -67,7 +67,7 @@ export function InteractionsPanel(props: { run: Run }) {
         <h2 id="interactions-title">
           {pending().length > 0 ? t("ix.titleWaiting") : t("ix.title")}
           <Show when={pending().length > 0}>
-            <Tag tone="attention">{plural("count.waiting", pending().length)}</Tag>
+            <span class="ix-count num">{pending().length}</span>
           </Show>
         </h2>
       </header>
@@ -121,28 +121,36 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
   return (
     <article class="ix-card" data-kind={i().kind} aria-labelledby={titleId()}>
       <header class="ix-head">
-        <strong id={titleId()}>{kindLabel(i().kind)}</strong>
-        <span class="muted">{originLabel(i().origin)}</span>
-        <Show when={unit()}>
-          <span class="muted">·</span>
-          <Link href={unitPath(props.run.runId, i().unitId!)}>{unit()}</Link>
-        </Show>
-        <Show when={i().phase}>
-          <span class="muted">· {i().phase}</span>
-        </Show>
-        <span class="spacer" />
+        <span class="ix-kind" id={titleId()}>
+          {kindLabel(i().kind)}
+        </span>
+        <span class="ix-meta">
+          {originLabel(i().origin)}
+          <Show when={unit()}>
+            <span class="ix-sep" aria-hidden="true">
+              /
+            </span>
+            <Link href={unitPath(props.run.runId, i().unitId!)}>{unit()}</Link>
+          </Show>
+          <Show when={i().phase}>
+            <span class="ix-sep" aria-hidden="true">
+              /
+            </span>
+            {i().phase}
+          </Show>
+        </span>
         <Show when={i().graceEndsAt !== null}>
           {(() => {
             // A deadline that has passed must not read "automation in 0ms": it says the answer is overdue instead.
             const left = () => (i().graceEndsAt ?? 0) - app.now()
             return (
-              <Tag tone="attention" title={t("ix.automationTitle")}>
+              <span class="ix-when" data-overdue={left() <= 0 ? "" : undefined} title={t("ix.automationTitle")}>
                 {left() <= 0 ? t("ix.automationOverdue") : t("ix.automationIn", { time: formatDuration(left()) })}
-              </Tag>
+              </span>
             )
           })()}
         </Show>
-        <span class="muted small" title={fullTime(i().raisedAt)}>
+        <span class="ix-since mono" title={fullTime(i().raisedAt)}>
           {relativeTime(i().raisedAt, app.now())}
         </span>
       </header>

@@ -8,8 +8,8 @@ import {
   Empty,
   ErrorNote,
   Link,
-  ScrollRegion,
   Stat,
+  StatGroup,
   StatusBadge,
   Tag,
   ValueBlock,
@@ -125,37 +125,42 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
                 </Show>
               </nav>
             </div>
-            <ScrollRegion class="stats" label={t("aria.unitFigures")}>
-              <Stat label={t("stat.subagent")} value={u().subagent} />
-              <Stat label={t("col.phase")} value={u().phase ?? "—"} />
-              <Stat
-                label={t("col.model")}
-                value={
-                  <span class="mono">
-                    {u().model.resolved ?? "—"}
-                    <Show when={u().model.requested && u().model.requested !== u().model.resolved}>
-                      <span class="muted small">{t("unit.askedModel", { model: String(u().model.requested) })}</span>
-                    </Show>
-                  </span>
-                }
-              />
-              <Stat
-                label={t("col.resultPath")}
-                value={<span class="mono">{u().resultPath ? resultPathLabel(u().resultPath!) : "—"}</span>}
-                title={u().resultPath ? resultPathTitle(u().resultPath!) : undefined}
-              />
-              <Stat
-                label={t("col.elapsed")}
-                value={<span class="num">{elapsed(u().startedAt, u().endedAt, app.now())}</span>}
-              />
-              <Stat
-                label={t("col.tokens")}
-                value={<span class="num">{formatCount(totalTokens(u().usage))}</span>}
-                title={tokenBreakdown(u().usage)}
-              />
-              <Stat label={t("col.cost")} value={<span class="num">{formatCost(u().usage.cost)}</span>} />
-              <Stat label={t("stat.unitNumber")} value={<span class="num">{u().ordinal}</span>} />
-            </ScrollRegion>
+            <div class="record" role="group" aria-label={t("aria.unitFigures")}>
+              <StatGroup label={t("stat.groupSpend")}>
+                <Stat
+                  label={t("col.elapsed")}
+                  value={<span class="num">{elapsed(u().startedAt, u().endedAt, app.now())}</span>}
+                />
+                <Stat
+                  label={t("col.tokens")}
+                  value={<span class="num">{formatCount(totalTokens(u().usage))}</span>}
+                  title={tokenBreakdown(u().usage)}
+                />
+                <Stat label={t("col.cost")} value={<span class="num">{formatCost(u().usage.cost)}</span>} />
+              </StatGroup>
+              {/* Identity is stated once, in the order a reader asks for it: who ran it, in what phase, on what model,
+                  and where the result went. The ordinal is already in the heading, so it is not repeated as a figure. */}
+              <StatGroup label={t("stat.groupIdentity")}>
+                <Stat label={t("stat.subagent")} value={<span class="mono">{u().subagent}</span>} />
+                <Stat label={t("col.phase")} value={<span class="mono">{u().phase ?? "—"}</span>} />
+                <Stat
+                  label={t("col.model")}
+                  value={
+                    <span class="mono">
+                      {u().model.resolved ?? "—"}
+                      <Show when={u().model.requested && u().model.requested !== u().model.resolved}>
+                        <span class="muted small">{t("unit.askedModel", { model: String(u().model.requested) })}</span>
+                      </Show>
+                    </span>
+                  }
+                />
+                <Stat
+                  label={t("col.resultPath")}
+                  value={<span class="mono">{u().resultPath ? resultPathLabel(u().resultPath!) : "—"}</span>}
+                  title={u().resultPath ? resultPathTitle(u().resultPath!) : undefined}
+                />
+              </StatGroup>
+            </div>
             <div class="run-controls">
               <UnitControls run={props.run} unit={u()} />
               <span class="spacer" />

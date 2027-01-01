@@ -76,6 +76,8 @@ const ACTIVITY_KIND_KEYS: Record<string, string> = {
   phase: "activityKind.phase",
   engine: "activityKind.engine",
   capability: "activityKind.capability",
+  // The service emits Unit-scoped entries with this kind, though the protocol's enum leaves it out.
+  unit: "activityKind.unit",
 }
 
 /** The localized kind of an activity entry; values the catalog does not know show as-is. */
@@ -295,9 +297,11 @@ export function ActionButton(props: {
 }
 
 /**
- * One cell of the figure band. `was` is the figure this cell held before it changed: the band keeps a ghost of the
- * last value so a reader arriving mid-Run can see that something moved, not just what it is now. `attention` marks the
- * cell that counts a person's block — the only figure allowed the reserved red.
+ * One figure in the record band. A pair is a tracked label over its figure, both pinned to the same baseline grid, and
+ * the pairs are grouped under a caption so the band reads as a catalogue entry — the Run's progress, then what it cost,
+ * then where it ran — instead of a row of equal tiles shouting at the same volume. `was` is the value this pair held a
+ * moment ago, so the band reads as a record rather than a snapshot. `attention` marks the one pair allowed the reserved
+ * red: the count of a person's block.
  */
 export function Stat(props: {
   label: string
@@ -305,7 +309,7 @@ export function Stat(props: {
   was?: string
   title?: string
   attention?: boolean
-  /** The Units cell: it holds a meter and a live count as well as a figure, so it may claim extra width. */
+  /** The Units pair carries a meter as well as a figure, so it may grow instead of being cut. */
   units?: boolean
 }) {
   return (
@@ -316,15 +320,33 @@ export function Stat(props: {
       data-units={props.units ? "" : undefined}
     >
       <span class="stat-label">{props.label}</span>
-      <div class="stat-value">
+      <span class="stat-value">
         {props.value}
         <Show when={props.was}>
           <span class="stat-was" aria-hidden="true">
             {props.was}
           </span>
         </Show>
-      </div>
+      </span>
     </div>
+  )
+}
+
+/**
+ * A named group of figures. The caption turns the band into a catalogue: a reader learns what a figure is *about* before
+ * reading the figure, and a group is skipped whole when the Run has nothing to say in it.
+ */
+export function StatGroup(props: { label: string; children: JSX.Element; meta?: JSX.Element; attention?: boolean }) {
+  return (
+    <section class="stat-group" data-attention={props.attention ? "" : undefined} aria-label={props.label}>
+      <h3 class="stat-group-label">
+        {props.label}
+        <Show when={props.meta}>
+          <span class="stat-group-meta">{props.meta}</span>
+        </Show>
+      </h3>
+      <div class="stat-group-pairs">{props.children}</div>
+    </section>
   )
 }
 

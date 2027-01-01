@@ -35,6 +35,12 @@ export interface RailProps {
  */
 const SHOWN = 40
 
+/** The locales the footer offers, with both a code for the switch and a name for the menu. */
+const LANGS: { code: Locale; name: string; label: string }[] = [
+  { code: "ru", name: "Русский", label: "Русский" },
+  { code: "en", name: "English", label: "English" },
+]
+
 export function RunsRail(props: RailProps) {
   const rows = createMemo(() => props.runs.slice(0, SHOWN))
   /** The list is capped for the rail; the label reports the Gateway's total, not the visible slice. */
@@ -52,12 +58,18 @@ export function RunsRail(props: RailProps) {
               <rect x="0.5" y="7.4" width="7.5" height="1.6" fill="currentColor" opacity="0.55" />
             </svg>
           </span>
-          Workflows
+          <span class="brand-name">{t("app.title")}</span>
         </Link>
+        {/* The build is a property of the app, not a control: it rides beside the wordmark as a small stamped figure. */}
+        <Show when={props.version}>
+          <span class="rail-ver" title={t("app.versionTitle", { version: props.version! })}>
+            v{props.version}
+          </span>
+        </Show>
         <span class="spacer" />
         <span class="conn" data-state={props.connState} title={props.connTitle}>
           <span class="dot" aria-hidden="true" />
-          {props.connLabel}
+          <span class="conn-label">{props.connLabel}</span>
         </span>
       </div>
 
@@ -118,27 +130,36 @@ export function RunsRail(props: RailProps) {
             title={plural("rail.unattendedTitle", props.unattended)}
           >
             <span class="lamp" aria-hidden="true" />
-            {plural("rail.unattended", props.unattended)}
+            <b>{props.unattended}</b>
+            <span class="rail-call-text">{plural("rail.unattendedShort", props.unattended)}</span>
           </button>
         </Show>
-        <span class="spacer" />
-        <select
-          class="btn btn-ghost btn-xs lang-select"
-          title={t("app.langTitle")}
-          aria-label={t("app.langTitle")}
-          value={locale()}
-          onChange={(event) => setLocale(event.currentTarget.value as Locale)}
-        >
-          <option value="ru">Русский</option>
-          <option value="en">English</option>
-        </select>
-        <ThemeToggle />
-        <Show when={props.version}>
-          <span class="mono muted">v{props.version}</span>
-        </Show>
-        <button type="button" class="btn btn-ghost btn-xs" onClick={() => props.onPair()} title={props.pairLabel}>
-          {props.paired ? t("app.paired") : t("action.pair")}
-        </button>
+        <div class="rail-tools">
+          <div class="rail-lang" role="group" aria-label={t("app.langTitle")}>
+            <For each={LANGS}>
+              {(lang) => (
+                <button
+                  type="button"
+                  aria-pressed={locale() === lang.code}
+                  title={lang.name}
+                  onClick={() => setLocale(lang.code)}
+                >
+                  {lang.code.toUpperCase()}
+                </button>
+              )}
+            </For>
+          </div>
+          <ThemeToggle />
+          <button
+            type="button"
+            class="rail-pair"
+            onClick={() => props.onPair()}
+            title={props.pairLabel}
+            aria-label={props.pairLabel}
+          >
+            <span class="rail-pair-text">{props.paired ? t("app.paired") : t("action.pair")}</span>
+          </button>
+        </div>
       </div>
     </aside>
   )
