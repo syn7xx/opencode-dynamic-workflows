@@ -2,6 +2,7 @@ import type { GetTranscriptOutput, Run, Unit } from "@syn7xx/opencode-dynamic-wo
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js"
 
 import {
+  ACTIVITY_MARK,
   ActionButton,
   CodeBlock,
   CopyButton,
@@ -280,10 +281,26 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
               <ol class="activity">
                 <For each={activity()}>
                   {(entry) => (
-                    <li class="activity-row" data-kind={entry.kind}>
-                      <span class="mono muted">{clockTime(entry.time)}</span>
-                      <span class="activity-kind">{activityKindLabel(entry.kind)}</span>
-                      <span class="activity-msg">{entry.message}</span>
+                    // Same row the Run page's ledger uses: the grid expects a time cell, an optional mark and one
+                    // body cell. The Unit's own page filters to this Unit, so no author caption is needed here.
+                    <li
+                      class="activity-row"
+                      data-kind={entry.kind}
+                      data-marked={ACTIVITY_MARK[entry.kind] ? "" : undefined}
+                      data-failed={/\bfail(ed|ure)?\b|\berror\b/i.test(entry.message) ? "" : undefined}
+                    >
+                      <span class="activity-time mono">{clockTime(entry.time)}</span>
+                      <Show when={ACTIVITY_MARK[entry.kind]}>
+                        {(mark) => (
+                          <span class="activity-mark" data-kind={entry.kind} aria-hidden="true">
+                            {mark()}
+                          </span>
+                        )}
+                      </Show>
+                      <span class="activity-body">
+                        <span class="activity-text">{entry.message}</span>
+                      </span>
+                      <span class="sr-only">{activityKindLabel(entry.kind)}</span>
                     </li>
                   )}
                 </For>

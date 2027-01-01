@@ -80,6 +80,12 @@ const ACTIVITY_KIND_KEYS: Record<string, string> = {
   unit: "activityKind.unit",
 }
 
+/** The mark a log line carries in the activity ledger. Only kinds worth telling apart at a glance get one. */
+export const ACTIVITY_MARK: Record<string, string> = {
+  engine: "▸",
+  capability: "◇",
+}
+
 /** The localized kind of an activity entry; values the catalog does not know show as-is. */
 export function activityKindLabel(kind: string): string {
   const key = ACTIVITY_KIND_KEYS[kind]

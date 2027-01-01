@@ -899,6 +899,18 @@ main {
 .note-error strong {
   color: var(--err);
 }
+/* A Unit waiting on a person uses the same reserved attention colour the Run page gives its ask card. */
+.note-attention {
+  background: var(--attention-soft);
+  border-color: var(--attention-line);
+  color: var(--fg-2);
+}
+.note-attention strong {
+  color: var(--attention);
+}
+.note-attention a {
+  color: var(--attention);
+}
 
 /* ---------- buttons and inputs ---------- */
 

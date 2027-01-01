@@ -2,6 +2,7 @@ import type { ActivityEntry, Run } from "@syn7xx/opencode-dynamic-workflows/prot
 import { createEffect, createMemo, createResource, createSignal, For, on, Show } from "solid-js"
 
 import {
+  ACTIVITY_MARK,
   ActionButton,
   CopyButton,
   Empty,
@@ -149,7 +150,7 @@ function RunBody(props: { run: Run; data: RunData }) {
             selected={phaseFilter()}
             onSelect={(phase) => setPhaseFilter((current) => (current === phase ? null : phase))}
           />
-          <UnitsTable run={props.run} phase={phaseFilter()} bare />
+          <UnitsTable run={props.run} phase={phaseFilter()} />
         </section>
         <div class="split-aside">
           <InteractionsPanel run={props.run} />
@@ -494,12 +495,6 @@ function StopIcon() {
   )
 }
 
-/** The mark a log line carries in the activity ledger. Only kinds worth telling apart at a glance get one. */
-const ACTIVITY_MARK: Record<string, string> = {
-  engine: "▸",
-  capability: "◇",
-}
-
 /** What is drawn inside a Unit's tick. The mark carries the state, so the row survives colour blindness. */
 const TICK: Record<string, string> = {
   succeeded: "✓",
@@ -510,7 +505,7 @@ const TICK: Record<string, string> = {
   interrupted: "–",
 }
 
-function UnitsTable(props: { run: Run; phase: string | null; bare?: boolean }) {
+function UnitsTable(props: { run: Run; phase: string | null }) {
   const app = useApp()
   const units = createMemo(() =>
     props.phase ? props.run.units.filter((unit) => unit.phase === props.phase) : props.run.units,
@@ -630,21 +625,9 @@ function UnitsTable(props: { run: Run; phase: string | null; bare?: boolean }) {
       </div>
     </Show>
   )
-  return props.bare ? (
-    body
-  ) : (
-    <section class="panel" aria-labelledby="units-title">
-      <header class="panel-head">
-        <h2 id="units-title">
-          {t("col.units")} <span class="muted num">{units().length}</span>
-        </h2>
-        <Show when={props.phase}>
-          <Tag tone="info">{t("run.phaseTag", { phase: props.phase! })}</Tag>
-        </Show>
-      </header>
-      {body}
-    </section>
-  )
+  // The caller always supplies the panel and its heading (the phase register owns both), so this component is only
+  // the tray itself; the `bare` prop that used to switch on a second heading had one caller and no other.
+  return body
 }
 
 function ResultPanel(props: { run: Run }) {

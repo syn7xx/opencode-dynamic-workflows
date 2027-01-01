@@ -54,8 +54,45 @@ function unitName(run: Run, unitId: string | null): string | null {
   return unit ? (unit.label ?? `${unit.subagent} #${unit.ordinal}`) : unitId
 }
 
+/**
+ * Whether this interaction can be answered by clicking one of its option plates. Permission and approval
+ * interactions carry a synthesized question with their options, so they qualify too — only a free-text or
+ * multiple-choice question needs the form.
+ */
+export function isOneClick(interaction: PendingInteraction): boolean {
+  const questions = interaction.questions
+  return (
+    interaction.kind !== "question" ||
+    (questions.length === 1 && !questions[0]!.multiple && !questions[0]!.custom && questions[0]!.options.length > 0)
+  )
+}
+
+/** The options a one-click card offers; empty for anything that needs the form. */
+export function oneClickOptions(interaction: PendingInteraction): { label: string; description: string }[] {
+  return isOneClick(interaction) ? (interaction.questions[0]?.options ?? []) : []
+}
+
 export function InteractionsPanel(props: { run: Run }) {
+  const app = useApp()
   const pending = () => props.run.interactions
+  /**
+   * The plates advertise 1–9, so the digits work — but bound ONCE for the panel, answering only the first
+   * one-click card. A listener per card meant one keypress resolved every pending ask at once, with the same
+   * option sent to all of them.
+   */
+  const onKey = (event: KeyboardEvent) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    if ((event.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable]")) return
+    const target = pending().find((interaction) => oneClickOptions(interaction).length > 0)
+    if (!target) return
+    const options = oneClickOptions(target)
+    const digit = Number(event.key)
+    if (!Number.isInteger(digit) || digit < 1 || digit > options.length) return
+    event.preventDefault()
+    void app.api.reply(props.run.runId, target.interactionId, [[options[digit - 1]!.label]])
+  }
+  onMount(() => window.addEventListener("keydown", onKey))
+  onCleanup(() => window.removeEventListener("keydown", onKey))
   return (
     <section
       class="panel interactions"
@@ -93,30 +130,9 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
   const i = () => props.interaction
   const unit = () => unitName(props.run, i().unitId)
   const readOnly = () => i().form !== undefined
-  const oneClick = () => {
-    const questions = i().questions
-    return (
-      i().kind !== "question" ||
-      (questions.length === 1 && !questions[0]!.multiple && !questions[0]!.custom && questions[0]!.options.length > 0)
-    )
-  }
   const reply = (answers: string[][]) => app.api.reply(props.run.runId, i().interactionId, answers)
   const titleId = () => `ix-${i().interactionId}`
-  const answers = () => (i().kind === "question" && oneClick() ? (i().questions[0]?.options ?? []) : [])
-
-  // The plates advertise 1–9, so the keys work: a digit answers with that option while this card is on screen.
-  const onKey = (event: KeyboardEvent) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return
-    if ((event.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable]")) return
-    const options = answers()
-    if (options.length === 0) return
-    const digit = Number(event.key)
-    if (!Number.isInteger(digit) || digit < 1 || digit > options.length) return
-    event.preventDefault()
-    void reply([[options[digit - 1]!.label]])
-  }
-  onMount(() => window.addEventListener("keydown", onKey))
-  onCleanup(() => window.removeEventListener("keydown", onKey))
+  const answers = () => oneClickOptions(i())
 
   return (
     <article class="ix-card" data-kind={i().kind} aria-labelledby={titleId()}>
@@ -197,7 +213,7 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
         }
       >
         <Show
-          when={oneClick()}
+          when={isOneClick(i())}
           fallback={
             <QuestionForm
               interaction={i()}
