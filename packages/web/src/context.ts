@@ -22,6 +22,10 @@ export interface AppContext {
   /** Every Run the Gateway knows about, newest first; the rail lists these. */
   runs: Accessor<LibraryEntry[]>
   runsLoaded: Accessor<boolean>
+  /** The failure of the last list load, or null. A failed poll keeps the previous list; this says it happened. */
+  runsError: Accessor<unknown>
+  /** Ask for the list again — what an error note's retry button calls. */
+  refreshRuns(): Promise<void>
 }
 
 export const App = createContext<AppContext>()

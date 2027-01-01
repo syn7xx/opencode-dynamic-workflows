@@ -31,6 +31,7 @@ export default {
   "rail.blocked.other": "{{count}} заблокировано",
   "rail.loading": "Загружаем запуски…",
   "rail.empty": "Запусков пока нет.",
+  "rail.tickTally": "{{done}} готово · {{failed}} сбой из {{total}} юнитов",
   "rail.waitingOnPerson": "Ждёт человека",
   "rail.unattendedTitle.one": "{{count}} запуск ждёт человека",
   "rail.unattendedTitle.few": "{{count}} запуска ждут человека",

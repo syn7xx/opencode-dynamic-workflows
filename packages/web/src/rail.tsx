@@ -1,7 +1,7 @@
 import type { LibraryEntry } from "@syn7xx/opencode-dynamic-workflows/protocol"
 import { createMemo, For, Show } from "solid-js"
 
-import { Link } from "./components"
+import { ErrorNote, Link } from "./components"
 import { shortId } from "./format"
 import { locale, plural, setLocale, t, type Locale } from "./i18n/i18n"
 import { navigate, runPath } from "./router"
@@ -12,6 +12,9 @@ export interface RailProps {
   runs: LibraryEntry[]
   /** False until the first list has arrived, so the rack can say it is loading rather than empty. */
   runsLoaded: boolean
+  /** A failed list load, reported in the rack; the connection strip only speaks for the stream. */
+  runsError: unknown
+  onRefreshRuns: () => void
   /** The Run whose page is open, so its row can mark itself current. */
   runId: string | null
   connState: "ok" | "warn" | "error" | "idle"
@@ -22,6 +25,8 @@ export interface RailProps {
   unattendedRunId: string | null
   version: string | null
   paired: boolean
+  /** The browser's control scope: `paired` (can act), `readonly` (loopback reads, no token), `remote` (needs pairing). */
+  scope: "paired" | "readonly" | "remote"
   pairLabel: string
   onPair: () => void
 }
@@ -89,7 +94,13 @@ export function RunsRail(props: RailProps) {
         <Show when={!props.runsLoaded}>
           <p class="muted small pad">{t("rail.loading")}</p>
         </Show>
-        <Show when={props.runsLoaded && rows().length === 0}>
+        {/* A list that failed to load says so in place: the connection strip reports the stream, not this request. */}
+        <Show when={props.runsError}>
+          <div class="rack-error">
+            <ErrorNote error={props.runsError} retry={() => void props.onRefreshRuns()} />
+          </div>
+        </Show>
+        <Show when={props.runsLoaded && props.runs.length === 0 && !props.runsError}>
           <p class="muted small pad">{t("rail.empty")}</p>
         </Show>
         <For each={rows()}>
@@ -153,6 +164,8 @@ export function RunsRail(props: RailProps) {
           <button
             type="button"
             class="rail-pair"
+            data-paired={props.paired ? "" : undefined}
+            data-scope={props.scope}
             onClick={() => props.onPair()}
             title={props.pairLabel}
             aria-label={props.pairLabel}
@@ -166,25 +179,39 @@ export function RunsRail(props: RailProps) {
 }
 
 /**
- * One mark per Unit. The library entry carries only counts, so the strip is a tally in order — settled, failed, then
- * the one in flight — rather than per-Unit state. Fourteen marks is the cap; past that the row's figure carries it.
+ * One mark per Unit. The library entry carries only counts, so the strip is a tally in order — done, failed, then the
+ * one in flight — rather than per-Unit state. Fourteen marks is the cap; past that the row's figure carries it.
+ *
+ * `settledUnits` counts failed Units too (`isSettled` in the plugin), so the done run is `settled - failed`; drawing
+ * `settled` as successes inflated every Run that had a failure, and hid the failures entirely once a Run had settled
+ * completely.
  */
 function TickStrip(props: { entry: LibraryEntry }) {
   const cells = createMemo(() => {
     const total = props.entry.units
-    const settled = Math.max(0, Math.min(props.entry.settledUnits, total))
-    const failed = Math.max(0, Math.min(props.entry.failedUnits, total - settled))
-    const live = props.entry.live && settled + failed < total ? 1 : 0
-    const rest = Math.max(0, total - settled - failed - live)
+    const failed = Math.max(0, Math.min(props.entry.failedUnits, total))
+    const done = Math.max(0, Math.min(props.entry.settledUnits - failed, total - failed))
+    const live = props.entry.live && done + failed < total ? 1 : 0
+    const rest = Math.max(0, total - done - failed - live)
     return [
-      ...Array.from({ length: settled }, () => "settled" as const),
+      ...Array.from({ length: done }, () => "settled" as const),
       ...Array.from({ length: failed }, () => "failed" as const),
       ...Array.from({ length: live }, () => "running" as const),
       ...Array.from({ length: rest }, () => "pending" as const),
     ].slice(0, 14)
   })
+  /** The tally is a figure, so it is readable: the marks alone are decoration and say nothing to a screen reader. */
+  const tally = () => {
+    const total = props.entry.units
+    const failed = Math.min(props.entry.failedUnits, total)
+    return t("rail.tickTally", {
+      done: Math.max(0, props.entry.settledUnits - failed),
+      failed,
+      total,
+    })
+  }
   return (
-    <span class="ticks" aria-hidden="true">
+    <span class="ticks" title={tally()} role="img" aria-label={tally()}>
       <For each={cells()}>{(state) => <b data-state={state} />}</For>
     </span>
   )

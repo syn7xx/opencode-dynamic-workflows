@@ -158,6 +158,9 @@ export function LibraryPage() {
             </Show>
           </div>
         </header>
+        <Show when={app.runsError()}>
+          <ErrorNote error={app.runsError()} retry={() => void app.refreshRuns()} />
+        </Show>
         <Show
           when={visible().length > 0}
           fallback={
@@ -170,7 +173,7 @@ export function LibraryPage() {
             </Empty>
           }
         >
-          <ScrollRegion class="table-scroll" label="Runs">
+          <ScrollRegion class="table-scroll" label={t("rail.allRuns")}>
             <table class="table" onKeyDown={rowKeys}>
               <thead>
                 <tr>
@@ -197,7 +200,7 @@ export function LibraryPage() {
                         </Link>{" "}
                         <span class="mono muted small">{shortId(entry.runId)}</span>
                         <Show when={entry.workflow.provenance === "inline"}>
-                          <Tag tone="muted">ad-hoc</Tag>
+                          <Tag tone="muted">{t("run.adhocTag")}</Tag>
                         </Show>
                       </td>
                       <td class="nowrap">

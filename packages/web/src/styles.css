@@ -445,6 +445,14 @@ ul.plain {
   background: var(--err);
 }
 
+/* An error note inside the rack: the rail is narrow, so the note sheds its own padding and wraps. */
+.rack-error {
+  padding: 8px;
+}
+.rack-error .note {
+  font-size: var(--text-meta);
+  padding: 7px 9px;
+}
 .rail-label {
   display: flex;
   align-items: baseline;
@@ -696,7 +704,9 @@ ul.plain {
   outline-offset: 1px;
 }
 
-/* Paired shows as one dot: the state, not a word, on a 22 px plate. The label stays in the title and aria-label. */
+/* The pair control is one dot whose FILL is the answer to "can I act on this page?": filled and green when this
+   browser holds a control token, a hollow ring when it is read-only, and attention-coloured when a remote browser
+   still has to pair. The label stays in the title and aria-label for the exact wording. */
 .rail-pair {
   display: inline-grid;
   place-items: center;
@@ -714,6 +724,22 @@ ul.plain {
   height: 6px;
   border-radius: 50%;
   background: currentColor;
+}
+.rail-pair[data-paired]::before {
+  background: var(--ok);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 22%, transparent);
+}
+.rail-pair[data-paired] {
+  color: var(--fg-2);
+}
+.rail-pair[data-scope="readonly"]::before {
+  background: transparent;
+  border: 1.5px solid var(--fg-3);
+  width: 7px;
+  height: 7px;
+}
+.rail-pair[data-scope="remote"]::before {
+  background: var(--attention);
 }
 .rail-pair:hover {
   color: var(--fg);

@@ -24,6 +24,7 @@ export default {
   "rail.blocked.other": "{{count}} blocked",
   "rail.loading": "Loading Runs…",
   "rail.empty": "No Runs yet.",
+  "rail.tickTally": "{{done}} done · {{failed}} failed of {{total}} Units",
   "rail.waitingOnPerson": "Waiting on a person",
   "rail.unattendedTitle.one": "1 Run is waiting on a person",
   "rail.unattendedTitle.other": "{{count}} Runs are waiting on a person",

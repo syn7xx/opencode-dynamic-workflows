@@ -54,6 +54,8 @@ export function App() {
    */
   const [runs, setRuns] = createSignal<LibraryEntry[]>([])
   const [runsLoaded, setRunsLoaded] = createSignal(false)
+  /** A failed list load, so the rail and the library can say so and offer a retry instead of "Loading Runs…" forever. */
+  const [runsError, setRunsError] = createSignal<unknown>(null)
   let toastId = 0
 
   const hub = new EventHub({
@@ -110,8 +112,13 @@ export function App() {
     try {
       setRuns(await api.listRuns({ limit: 500 }))
       setRunsLoaded(true)
-    } catch {
-      // A failed poll leaves the last good list on screen; the connection strip already reports the outage.
+      setRunsError(null)
+    } catch (caught) {
+      // A later poll failing leaves the last good list on screen — the connection strip reports that outage. A FIRST
+      // load failing has no list to keep, so it is reported here: the SSE stream can be healthy and say "live" while
+      // the list request fails, and then nothing else on the page would ever mention it.
+      setRunsError(caught)
+      setRunsLoaded(true)
     } finally {
       runsInflight = false
       if (runsAgain) {
@@ -257,17 +264,12 @@ export function App() {
     return r.name === "unit" ? r.unitId : undefined
   }
 
-  // A Run opened from a pasted link is not in the rail yet: ask for the list again as soon as such a Run is routed to.
-  createEffect(
-    on(
-      runId,
-      (id) => {
-        if (id && runsLoaded() && !runs().some((entry) => entry.runId === id)) scheduleRuns(0)
-      },
-      { defer: true },
-    ),
-  )
-
+  // A Run opened from a pasted link is not in the rail yet. The effect must also re-run when the list lands: on a cold
+  // deep link `runId` is already set at mount and never changes, so a `runId`-only trigger (with `defer`) never fired.
+  createEffect(() => {
+    const id = runId()
+    if (id && runsLoaded() && !runs().some((entry) => entry.runId === id)) scheduleRuns(0)
+  })
   const connection = createMemo(() => {
     const values = [...statuses().values()]
     if (values.length === 0) return { state: "idle" as const, label: t("conn.noStreams") }
@@ -309,6 +311,8 @@ export function App() {
             <RunsRail
               runs={runs()}
               runsLoaded={runsLoaded()}
+              runsError={runsError()}
+              onRefreshRuns={() => void fetchRuns()}
               runId={runId()}
               connState={connection().state}
               connLabel={connection().label}
@@ -319,6 +323,7 @@ export function App() {
               unattendedRunId={unattended()[0]?.runId ?? null}
               version={loaded().plugin.version}
               paired={Boolean(loaded().auth.device)}
+              scope={loaded().auth.device ? "paired" : loaded().auth.loopback ? "readonly" : "remote"}
               pairLabel={
                 loaded().auth.device
                   ? t("app.pairedAs", { name: loaded().auth.device!.name })
@@ -364,6 +369,8 @@ export function App() {
                       markSeen,
                       runs,
                       runsLoaded,
+                      runsError,
+                      refreshRuns: fetchRuns,
                     }}
                   >
                     <Switch fallback={<NotFound />}>
