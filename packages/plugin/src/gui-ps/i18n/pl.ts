@@ -19,6 +19,7 @@ export default {
   "command.answer": "Workflow: odpowiedz na oczekujące pytanie",
   "command.cleanup": "Workflow: usuń sesje Unitów zakończonych uruchomień",
   "command.pair": "Workflow: sparuj przeglądarkę (aplikacja webowa)",
+  "command.openSettings": "Workflow: otwórz ustawienia",
 
   "action.refresh": "Odśwież",
   "action.openBrowser": "Otwórz w przeglądarce",
@@ -27,6 +28,7 @@ export default {
   "action.stop": "Zatrzymaj",
   "action.resume": "Wznów",
   "action.save": "Zapisz",
+  "action.discard": "Odrzuć zmiany",
   "action.deleteUnits": "Usuń sesje Unitów",
   "action.stopUnit": "Zatrzymaj Unit",
   "action.restartUnit": "Zrestartuj Unit",
@@ -79,9 +81,9 @@ export default {
   "ask.noResource": "(brak zasobu)",
   "ask.progress": "({{current}} z {{total}})",
 
-  "confirm.deleteTitle": "Usunąć sesje Unitów?",
+  "confirm.deleteTitle": "Usunąć sesje Unitów i pomocników?",
   "confirm.deleteBody":
-    "Usunąć {{count}} sesji Unitów dla {{name}}? Ich transkrypcje znikną z OpenCode; zapis uruchomienia pozostanie.",
+    "Usunąć {{count}} sesji Unitów i {{helpers}} sesji pomocników dla {{name}}? Pomocnicy: {{marked}} z markerem uruchomienia + {{cascade}} dzieci Unitów, usuwane kaskadowo. Ich transkrypcje znikną z OpenCode; zapis uruchomienia pozostanie.",
   "confirm.delete": "Usuń",
 
   "toast.started": "Uruchomiono {{name}}.",
@@ -89,6 +91,7 @@ export default {
   "toast.saved": "Zapisano jako „{{key}}”.",
   "toast.sent": "Wysłano /{{command}} do sesji.",
   "toast.cleaned": "Posprzątano uruchomień: {{runs}}; usunięto sesji: {{deleted}}.",
+  "toast.cleanupFailed": "Usunięto sesji: {{deleted}}; nie usunięto: {{failed}} — {{error}}.",
   "toast.waiting": "{{name}} czeka na Ciebie — otwórz panel Workflow.",
   "toast.finished": "{{name}}: {{status}}.",
   "toast.noSaved": "Brak zakończonych uruchomień oznaczonych do sprzątania.",
@@ -111,4 +114,109 @@ export default {
 
   "pair.title": "Sparuj przeglądarkę",
   "pair.body": "Otwórz {{url}} na innym urządzeniu i wpisz kod:\n\n    {{code}}\n\nJednorazowy; wygasa o {{time}}.",
+
+  // Settings › Workflows (pl)
+  "settings.description": "Stan i opcje wtyczki Workflow.",
+  "settings.scope.global": "Globalnie",
+  "settings.scope.project": "Ten projekt",
+  "settings.scope.projectDisabled":
+    "Opcje projektu są niedostępne: konfiguracje projektu są wyłączone (OPENCODE_DISABLE_PROJECT_CONFIG).",
+  "settings.scope.noDirectory": "Opcje „Ten projekt” pojawią się, gdy zostanie otwarta sesja w jakimś projekcie.",
+  "settings.savedIn": "Zapisano w {{file}}",
+  "settings.willCreate": "Zostanie utworzony: {{file}}",
+  "settings.outsideEditable": "Opcje leżą w {{file}}, którego tu się nie edytuje — popraw plik ręcznie.",
+  "settings.envContent": "Opcje pochodzą z OPENCODE_CONFIG_CONTENT i nie da się ich tu edytować.",
+  "settings.globalOverridden": "Ten projekt ma własne ustawienia ({{file}}); globalne opcje stąd go nie obejmują.",
+  "settings.projectShared": "Plik projektu jest współdzielony: jeśli trafi do gita, cały zespół dostanie te opcje.",
+  "settings.saved": "Opcje zapisane.",
+  "settings.saveFailed": "Nie zapisano: {{error}}",
+  "settings.saveBlocked": "Zapisywanie jest zablokowane: {{keys}}.",
+  "settings.savedCancelled": "Przez ponowne wczytanie anulowano oczekujące zatwierdzenia i pytania.",
+  "settings.restartToast": "Opcje Gateway zadziałają po restarcie OpenCode.",
+  "settings.approvalReset": "Następny wbudowany workflow znów zapyta.",
+  "settings.returned": "Wrócono do opcji globalnych.",
+  "settings.removeFailed": "Nie usunięto: {{error}}",
+  "settings.confirmReturnTitle": "Wrócić do opcji globalnych?",
+  "settings.confirmReturnBody":
+    "Usunięcie wpisu wtyczki z {{file}}. Bez globalnego wpisu wtyczka jest w tym projekcie wyłączona.",
+  "settings.confirmReturn": "Usuń",
+  "settings.runs": "Uruchomienia",
+  "settings.inline.title": "Wbudowane workflowy",
+  "settings.inline.help": "Workflowy pisane przez model: pytać za każdym razem, zezwalać czy zabraniać.",
+  "settings.inline.ask": "Pytaj",
+  "settings.inline.allow": "Zezwalaj",
+  "settings.inline.deny": "Zabraniaj",
+  "settings.inlineCapabilities.title": "Możliwości wbudowanych uruchomień",
+  "settings.inlineCapabilities.help":
+    "Daje wbudowanym uruchomieniom ctx.$, ctx.file i ctx.fetch. Trwałe uruchomienia mają je zawsze.",
+  "settings.startMode.title": "Tryb uruchamiania workflowów",
+  "settings.startMode.help":
+    "W tle — wywołanie od razu zwraca runId, a po zakończeniu Runu przychodzi powiadomienie. Poczekaj na zakończenie — wywołanie czeka na koniec workflowu.",
+  "settings.startMode.background": "W tle",
+  "settings.startMode.sync": "Poczekaj na zakończenie",
+  "settings.notify.title": "Powiadomienia",
+  "settings.notify.help": "Gdy uruchomienie w tle się skończy, wyślij powiadomienie do jego sesji.",
+  "settings.retention.title": "Po sukcesie",
+  "settings.retention.help":
+    "delete-on-success oznacza udane uruchomienia do sprzątania; /workflows cleanup usuwa potem ich sesje Unitów.",
+  "settings.retention.keep": "Zostawiaj sesje Unitów",
+  "settings.retention.delete": "Oznaczaj do sprzątania",
+  "settings.inlineApproval.title": "Wbudowane: zawsze dla tego projektu",
+  "settings.inlineApproval.help": "Wbudowane workflowy zostały zezwolone temu projektowi bez pytania.",
+  "settings.inlineApproval.reset": "Resetuj",
+  "settings.limits": "Limity",
+  "settings.maxConcurrentUnits.title": "Unitów naraz",
+  "settings.maxConcurrentUnits.help":
+    "Unity w locie na uruchomienie. meta.concurrency workflowu może ją obniżyć, nie podwyższyć. Puste — obowiązuje wartość domyślna. Domyślnie: {{count}}.",
+  "settings.maxConcurrentRuns.title": "Uruchomienia równoległe",
+  "settings.maxConcurrentRuns.help":
+    "Uruchomienia wykonywane naraz w procesie OpenCode; pozostałe czekają w kolejce. Puste — obowiązuje wartość domyślna. Domyślnie: {{count}}.",
+  "settings.limits.maxUnits.title": "Unitów na uruchomienie",
+  "settings.limits.maxUnits.help":
+    "Twardy limit Unitów na uruchomienie. Puste — obowiązuje wartość domyślna. Domyślnie: {{count}}.",
+  "settings.limits.maxItemsPerCall.title": "Elementów na wywołanie",
+  "settings.limits.maxItemsPerCall.help":
+    "Twardy limit elementów na wywołanie parallel/pipeline. Puste — obowiązuje wartość domyślna. Domyślnie: {{count}}.",
+  "settings.limits.maxUnitSteps.title": "Kroków na Unit",
+  "settings.limits.maxUnitSteps.help":
+    "Twardy limit zapytań do modelu na Unit. Puste — obowiązuje wartość domyślna. Domyślnie: {{count}}.",
+  "settings.providers": "Limity dostawców",
+  "settings.providers.none": "Brak limitów dostawców.",
+  "settings.providers.pick": "Wybierz dostawcę",
+  "settings.providers.limitHelp": "Dla subskrypcji z limitem zapytań; działa bez restartu.",
+  "settings.providers.add": "Dodaj",
+  "settings.providers.remove": "Usuń limit",
+  "settings.gateway": "Gateway (te opcje działają po restarcie OpenCode)",
+  "settings.gateway.status.title": "Stan Gateway",
+  "settings.gateway.status.help": "Adres, pod którym Gateway teraz serwuje.",
+  "settings.gateway.status.off": "Wyłączony — TUI i ta aplikacja używają RPC wtyczki.",
+  "settings.gateway.status.on": "Włączony — panel webowy jest dostępny pod {{url}}.",
+  "settings.gateway.enabled.title": "Uruchom Gateway",
+  "settings.gateway.enabled.help":
+    "Wbudowany serwer HTTP + SSE wtyczki (panel webowy Workflows i klienci zewnętrzni). TUI i ta aplikacja działają bez niego.",
+  "settings.gateway.bind.title": "Powiązanie",
+  "settings.gateway.bind.help": "Ten komputer (127.0.0.1), sieć lokalna (0.0.0.0), Tailscale albo adres IP.",
+  "settings.gateway.bind.loopback": "Ten komputer",
+  "settings.gateway.bind.lan": "Sieć lokalna",
+  "settings.gateway.bind.tailscale": "Tailscale",
+  "settings.gateway.bind.ip": "Adres IP",
+  "settings.gateway.bind.netWarning":
+    "Serwer jest dostępny z sieci: urządzenia z tokenem i dozwolone originy mogą odczytywać uruchomienia.",
+  "settings.gateway.port.title": "Port",
+  "settings.gateway.port.help":
+    "Gdy port jest zajęty, użyty zostanie następny wolny. Puste — obowiązuje wartość domyślna. Domyślnie: {{count}}.",
+  "settings.gateway.auth.title": "Uwierzytelnianie",
+  "settings.gateway.auth.help":
+    "Akcje kontrolne wymagają tokenu; wariant none znosi uwierzytelnianie klientów loopback tylko przy powiązaniu loopback.",
+  "settings.gateway.auth.token": "Token",
+  "settings.gateway.auth.none": "Brak",
+  "settings.gateway.auth.noneNote": "„Brak” działa tylko przy powiązaniu z tym komputerem — tutaj nie ma efektu.",
+  "settings.gateway.allowedOrigins.title": "Dozwolone originy",
+  "settings.gateway.allowedOrigins.help":
+    "Originy przeglądarek inne niż ta, które mogą odwoływać się do API Gateway: dostają nagłówki CORS i mogą wysyłać żądania zapisu. Pusto — tylko własna strona Gateway (np. http://127.0.0.1:4320). Po jednym w wierszu, np. https://example.com.",
+  "settings.gateway.allowedOrigins.placeholder": "https://example.com",
+  "settings.gateway.web.title": "Aplikacja webowa",
+  "settings.gateway.web.help":
+    "Włączony — panel webowy jest serwowany przeglądarkom i wyświetlany jest przycisk do jego otwierania. Wyłączony — panel jest niedostępny, ale API i SSE nadal działają.",
+  "settings.returnToGlobal": "Wróć do opcji globalnych",
 } as const

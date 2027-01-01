@@ -20,6 +20,8 @@ import type {
   Unit,
 } from "@syn7xx/opencode-dynamic-workflows/protocol"
 
+import { t } from "./i18n/i18n"
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: ProtocolErrorCode | "network"
@@ -153,8 +155,8 @@ export function createApi(options: ApiOptions = {}): Api {
         0,
         "network",
         timedOut
-          ? `The Gateway did not answer within ${Math.round(timeoutMs / 1000)}s.`
-          : `The Gateway is unreachable (${error instanceof Error ? error.message : String(error)}).`,
+          ? t("error.timeout", { seconds: Math.round(timeoutMs / 1000) })
+          : t("error.unreachable", { reason: error instanceof Error ? error.message : String(error) }),
         true,
       )
     }
@@ -222,11 +224,7 @@ export function createApi(options: ApiOptions = {}): Api {
       await pairLocal()
     } catch (error) {
       if (error instanceof ApiError && (error.code === "forbidden" || error.code === "unauthorized")) {
-        throw new ApiError(
-          401,
-          "unauthorized",
-          "This browser is not paired. Enter a pairing code from the TUI to control Runs.",
-        )
+        throw new ApiError(401, "unauthorized", t("error.notPaired"))
       }
       throw error
     }

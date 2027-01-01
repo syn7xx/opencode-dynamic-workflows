@@ -189,6 +189,7 @@ export function toLibraryEntry(run: Run, live: boolean): LibraryEntry {
     location: run.location,
     parentSessionID: run.parentSessionID,
     status: run.status,
+    cleanup: run.cleanup,
     waiting: run.interactions.length > 0,
     units: run.units.length,
     settledUnits: settledUnitCount(run),

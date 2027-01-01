@@ -13,9 +13,13 @@ import {
   StatusBadge,
   Tag,
   ValueBlock,
+  activityKindLabel,
+  resultPathLabel,
+  resultPathTitle,
 } from "./components"
 import { useApp } from "./context"
 import { clockTime, elapsed, formatCost, formatCount, tokenBreakdown, totalTokens } from "./format"
+import { plural, t } from "./i18n/i18n"
 import { navigate, unitPath } from "./router"
 import type { RunData } from "./run-data"
 import { messageView, summarizeTranscript, summaryLine, type TranscriptItem, type TranscriptView } from "./transcript"
@@ -65,7 +69,7 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
   const activity = createMemo(() => props.data.view().activity.filter((entry) => entry.unitId === props.unitId))
 
   return (
-    <Show when={unit()} fallback={<Empty>This Run has no Unit “{props.unitId}”.</Empty>}>
+    <Show when={unit()} fallback={<Empty>{t("unit.notFound", { id: props.unitId })}</Empty>}>
       {(u) => (
         <>
           <header class="panel run-header">
@@ -73,12 +77,12 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
               <h1>{u().label ?? `${u().subagent} #${u().ordinal}`}</h1>
               <StatusBadge status={u().status} />
               <Show when={u().schema}>
-                <Tag tone="muted" title="Asked for a typed result">
-                  typed
+                <Tag tone="muted" title={t("unit.typedTitle")}>
+                  {t("unit.typed")}
                 </Tag>
               </Show>
               <span class="spacer" />
-              <nav class="control-group" aria-label="Other Units">
+              <nav class="control-group" aria-label={t("aria.otherUnits")}>
                 <Show when={siblings().previous}>
                   {(previous) => (
                     <Link
@@ -121,42 +125,49 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
                 </Show>
               </nav>
             </div>
-            <ScrollRegion class="stats" label="Unit figures">
-              <Stat label="Subagent" value={u().subagent} />
-              <Stat label="Phase" value={u().phase ?? "—"} />
+            <ScrollRegion class="stats" label={t("aria.unitFigures")}>
+              <Stat label={t("stat.subagent")} value={u().subagent} />
+              <Stat label={t("col.phase")} value={u().phase ?? "—"} />
               <Stat
-                label="Model"
+                label={t("col.model")}
                 value={
                   <span class="mono">
                     {u().model.resolved ?? "—"}
                     <Show when={u().model.requested && u().model.requested !== u().model.resolved}>
-                      <span class="muted small"> (asked {u().model.requested})</span>
+                      <span class="muted small">{t("unit.askedModel", { model: String(u().model.requested) })}</span>
                     </Show>
                   </span>
                 }
               />
-              <Stat label="Result path" value={<span class="mono">{u().resultPath ?? "—"}</span>} />
-              <Stat label="Elapsed" value={<span class="num">{elapsed(u().startedAt, u().endedAt, app.now())}</span>} />
               <Stat
-                label="Tokens"
+                label={t("col.resultPath")}
+                value={<span class="mono">{u().resultPath ? resultPathLabel(u().resultPath!) : "—"}</span>}
+                title={u().resultPath ? resultPathTitle(u().resultPath!) : undefined}
+              />
+              <Stat
+                label={t("col.elapsed")}
+                value={<span class="num">{elapsed(u().startedAt, u().endedAt, app.now())}</span>}
+              />
+              <Stat
+                label={t("col.tokens")}
                 value={<span class="num">{formatCount(totalTokens(u().usage))}</span>}
                 title={tokenBreakdown(u().usage)}
               />
-              <Stat label="Cost" value={<span class="num">{formatCost(u().usage.cost)}</span>} />
-              <Stat label="Unit #" value={<span class="num">{u().ordinal}</span>} />
+              <Stat label={t("col.cost")} value={<span class="num">{formatCost(u().usage.cost)}</span>} />
+              <Stat label={t("stat.unitNumber")} value={<span class="num">{u().ordinal}</span>} />
             </ScrollRegion>
             <div class="run-controls">
               <UnitControls run={props.run} unit={u()} />
               <span class="spacer" />
               <Show when={u().sessionID}>
                 <span class="small muted">
-                  Unit session <span class="mono">{u().sessionID}</span>
+                  {t("unit.sessionLabel")} <span class="mono">{u().sessionID}</span>
                 </span>
-                <CopyButton text={u().sessionID!} label="Copy session id" />
+                <CopyButton text={u().sessionID!} label={t("action.copySessionId")} />
               </Show>
               <Show when={u().location && u().location !== props.run.location}>
                 <span class="small muted">
-                  Runs in <span class="mono">{u().location}</span>
+                  {t("unit.runsIn")} <span class="mono">{u().location}</span>
                 </span>
               </Show>
             </div>
@@ -164,9 +175,8 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
 
           <Show when={interactions().length > 0}>
             <div class="note note-attention" role="status">
-              This Unit is waiting on{" "}
-              {interactions().length === 1 ? "an interaction" : `${interactions().length} interactions`} —{" "}
-              <Link href={`/runs/${encodeURIComponent(props.run.runId)}`}>answer on the Run page</Link>.
+              {t("unit.waitingOn")} {plural("count.interactions", interactions().length)} —{" "}
+              <Link href={`/runs/${encodeURIComponent(props.run.runId)}`}>{t("unit.answerOnRunPage")}</Link>.
             </div>
           </Show>
 
@@ -174,7 +184,7 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
             <section class="panel" aria-labelledby="unit-error">
               <header class="panel-head">
                 <h2 id="unit-error" class="err">
-                  Error
+                  {t("unit.error")}
                 </h2>
               </header>
               <div class="pad">
@@ -186,9 +196,9 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
           <div class="grid-2">
             <section class="panel" aria-labelledby="unit-output">
               <header class="panel-head">
-                <h2 id="unit-output">Output</h2>
+                <h2 id="unit-output">{t("unit.output")}</h2>
                 <Show when={u().outputElided}>
-                  <span class="muted small">{loading() ? "loading full output…" : "large output"}</span>
+                  <span class="muted small">{loading() ? t("unit.loadingFullOutput") : t("unit.largeOutput")}</span>
                 </Show>
               </header>
               <div class="pad">
@@ -197,10 +207,10 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
                   fallback={
                     <p class="muted">
                       {u().outputElided
-                        ? "Loading…"
+                        ? t("state.loading")
                         : u().status === "running" || u().status === "queued" || u().status === "repairing"
-                          ? "No output yet."
-                          : "No output."}
+                          ? t("unit.noOutputYet")
+                          : t("unit.noOutput")}
                     </p>
                   }
                 >
@@ -210,7 +220,7 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
             </section>
             <section class="panel" aria-labelledby="unit-prompt">
               <header class="panel-head">
-                <h2 id="unit-prompt">Prompt</h2>
+                <h2 id="unit-prompt">{t("unit.prompt")}</h2>
               </header>
               <div class="pad">
                 <CodeBlock text={u().prompt} maxHeight="40rem" />
@@ -223,18 +233,18 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
           <section class="panel" aria-labelledby="unit-attempts">
             <header class="panel-head">
               <h2 id="unit-attempts">
-                Attempts <span class="muted num">{u().attempts.length}</span>
+                {t("col.attempts")} <span class="muted num">{u().attempts.length}</span>
               </h2>
-              <span class="muted small">turns in the Unit session, including repairs of an invalid typed result</span>
+              <span class="muted small">{t("unit.attemptsHint")}</span>
             </header>
-            <Show when={u().attempts.length > 0} fallback={<p class="muted pad">No attempts recorded yet.</p>}>
+            <Show when={u().attempts.length > 0} fallback={<p class="muted pad">{t("unit.noAttempts")}</p>}>
               <table class="table">
                 <thead>
                   <tr>
-                    <th class="r">Turn</th>
-                    <th>Path</th>
-                    <th>Outcome</th>
-                    <th>Error</th>
+                    <th class="r">{t("col.turn")}</th>
+                    <th>{t("col.path")}</th>
+                    <th>{t("col.outcome")}</th>
+                    <th>{t("col.error")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -242,7 +252,9 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
                     {(attempt) => (
                       <tr>
                         <td class="r num">{attempt.turn}</td>
-                        <td class="mono small">{attempt.path}</td>
+                        <td class="mono small" title={resultPathTitle(attempt.path)}>
+                          {resultPathLabel(attempt.path)}
+                        </td>
                         <td>
                           <StatusBadge status={attempt.ok ? "succeeded" : "failed"} />
                         </td>
@@ -258,14 +270,14 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
           <Show when={activity().length > 0}>
             <section class="panel" aria-labelledby="unit-activity">
               <header class="panel-head">
-                <h2 id="unit-activity">Activity</h2>
+                <h2 id="unit-activity">{t("run.activity")}</h2>
               </header>
               <ol class="activity">
                 <For each={activity()}>
                   {(entry) => (
                     <li class="activity-row" data-kind={entry.kind}>
                       <span class="mono muted">{clockTime(entry.time)}</span>
-                      <span class="activity-kind">{entry.kind}</span>
+                      <span class="activity-kind">{activityKindLabel(entry.kind)}</span>
                       <span class="activity-msg">{entry.message}</span>
                     </li>
                   )}
@@ -341,7 +353,7 @@ function TranscriptSection(props: { runId: string; unit: Unit }) {
   return (
     <section class="panel" aria-labelledby="unit-transcript">
       <header class="panel-head wrap">
-        <h2 id="unit-transcript">Transcript</h2>
+        <h2 id="unit-transcript">{t("unit.transcript")}</h2>
         <Show when={open() && data()}>
           <span class="muted small">{summary()}</span>
         </Show>
@@ -353,13 +365,13 @@ function TranscriptSection(props: { runId: string; unit: Unit }) {
               type="button"
               class="btn btn-sm"
               disabled={!props.unit.sessionID}
-              title={props.unit.sessionID ? "Load the messages of this Unit's session" : "This Unit has no session yet"}
+              title={props.unit.sessionID ? t("unit.transcriptTitle") : t("unit.noSessionYet")}
               onClick={() => {
                 setOpen(true)
                 void load()
               }}
             >
-              Show transcript
+              {t("unit.showTranscript")}
             </button>
           }
         >
@@ -370,10 +382,10 @@ function TranscriptSection(props: { runId: string; unit: Unit }) {
             aria-busy={busy()}
             onClick={() => void load()}
           >
-            {busy() ? "Loading…" : "Refresh"}
+            {busy() ? t("state.loading") : t("action.refresh")}
           </button>
           <button type="button" class="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>
-            Hide
+            {t("action.hide")}
           </button>
         </Show>
       </header>
@@ -382,19 +394,16 @@ function TranscriptSection(props: { runId: string; unit: Unit }) {
           <Show when={error()}>{(caught) => <ErrorNote error={caught()} retry={() => void load()} />}</Show>
           <Show when={data()?.clipped}>
             <div class="note" role="status">
-              Some large tool inputs or outputs were clipped for display.
+              {t("unit.clipped")}
             </div>
           </Show>
           {/* A continued turn (`agent(prompt, { session })`): this view shows THIS turn, not the whole conversation. */}
           <Show when={data()?.earlier}>
             {(earlier) => (
               <div class="note tx-earlier" role="status">
-                <span>
-                  Showing this turn only — {earlier()} earlier message{earlier() === 1 ? "" : "s"} of the same
-                  conversation {earlier() === 1 ? "is" : "are"} hidden.
-                </span>{" "}
+                <span>{plural("unit.earlier", earlier())}</span>{" "}
                 <button type="button" class="btn btn-ghost btn-sm" onClick={() => void loadAll()}>
-                  Show whole conversation
+                  {t("unit.showWhole")}
                 </button>
               </div>
             )}
@@ -403,17 +412,17 @@ function TranscriptSection(props: { runId: string; unit: Unit }) {
             when={data()}
             fallback={
               <Show when={!error()}>
-                <p class="muted">Loading…</p>
+                <p class="muted">{t("state.loading")}</p>
               </Show>
             }
           >
-            <Show when={views().length > 0} fallback={<p class="muted">No messages yet.</p>}>
+            <Show when={views().length > 0} fallback={<p class="muted">{t("unit.noMessages")}</p>}>
               <ol class="tx-messages">
                 <For each={views()}>{(view) => <TranscriptMessageView view={view} />}</For>
               </ol>
             </Show>
             <Show when={live()}>
-              <p class="muted small">The Unit is still going; the transcript refreshes when its state changes.</p>
+              <p class="muted small">{t("unit.stillGoing")}</p>
             </Show>
           </Show>
         </div>
@@ -459,14 +468,14 @@ function TranscriptItemView(props: { item: TranscriptItem }) {
           <summary class="mono">{item.title}</summary>
           <div class="tx-tool-body">
             <Show when={item.tool.input}>
-              {(input) => <ValueBlock value={input()} label="Input" maxHeight="20rem" />}
+              {(input) => <ValueBlock value={input()} label={t("unit.input")} maxHeight="20rem" />}
             </Show>
             <Show when={item.tool.output}>
-              {(output) => <CodeBlock text={output()} label="Output" maxHeight="20rem" />}
+              {(output) => <CodeBlock text={output()} label={t("unit.output")} maxHeight="20rem" />}
             </Show>
             <Show when={item.tool.error}>{(message) => <pre class="code code-inline err-text">{message()}</pre>}</Show>
             <Show when={!item.tool.input && !item.tool.output && !item.tool.error}>
-              <p class="muted small">No input or output recorded.</p>
+              <p class="muted small">{t("unit.noIo")}</p>
             </Show>
           </div>
         </details>
@@ -483,19 +492,19 @@ export function UnitControls(props: { run: Run; unit: Unit; compact?: boolean })
         <ActionButton
           size={props.compact ? "xs" : undefined}
           onAction={() => app.api.restartUnit(props.run.runId, props.unit.unitId)}
-          title="Interrupt and run this Unit again in its session"
-          done="Restart requested"
+          title={t("unit.restartTitle")}
+          done={t("unit.restartRequested")}
         >
-          Restart
+          {t("unit.restart")}
         </ActionButton>
         <ActionButton
           size={props.compact ? "xs" : undefined}
           tone="danger"
           onAction={() => app.api.stopUnit(props.run.runId, props.unit.unitId)}
-          title="Stop this Unit; the Workflow sees it as failed"
-          done="Stop requested"
+          title={t("unit.stopTitle")}
+          done={t("unit.stopRequested")}
         >
-          Stop
+          {t("unit.stop")}
         </ActionButton>
       </span>
     </Show>

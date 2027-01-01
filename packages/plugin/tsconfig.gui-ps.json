@@ -13,5 +13,14 @@
     }
   },
   "files": ["./node_modules/@opencode/plugin/gui-experimental/opencode.d.ts"],
-  "include": ["src/gui-ps", "src/protocol", "src/ui", "src/progress.ts", "src/runs.ts"]
+  "include": [
+    "src/gui-ps",
+    "src/helper-marker.ts",
+    "src/protocol",
+    "src/ui",
+    "src/progress.ts",
+    "src/runs.ts",
+    "test/gui-ps",
+    "test/tui/fixtures.ts"
+  ]
 }

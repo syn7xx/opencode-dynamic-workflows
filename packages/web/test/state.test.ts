@@ -217,6 +217,7 @@ describe("derived figures", () => {
       location: "/p",
       parentSessionID: "s",
       status: "succeeded",
+      cleanup: "none",
       waiting: false,
       units: 1,
       settledUnits: 1,

@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.13.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.12.0...v0.13.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **plugin:** with the startMode option absent, workflow/workflow_inline calls return the runId at once instead of blocking until the Run ends; set startMode to "sync" (or pass background: false) to keep the old blocking behaviour.
+
+### Features
+
+* **plugin:** add startMode option for how workflow runs start ([#69](https://github.com/syn7xx/opencode-dynamic-workflows/issues/69)) ([8f74ec0](https://github.com/syn7xx/opencode-dynamic-workflows/commit/8f74ec0d07de4220a1efe986287ef0c07c9a5746))
+* **plugin:** delete helper sessions in cleanup ([#70](https://github.com/syn7xx/opencode-dynamic-workflows/issues/70)) ([f633996](https://github.com/syn7xx/opencode-dynamic-workflows/commit/f633996ae43bb9d0f15ac5eb4aab22e42dd6cb53))
+
+
+### Bug fixes
+
+* **plugin:** fit web form answers to the server contract and close questions resolved elsewhere ([#72](https://github.com/syn7xx/opencode-dynamic-workflows/issues/72)) ([21d3023](https://github.com/syn7xx/opencode-dynamic-workflows/commit/21d302340d683b0064124dafafd24464e0fc7a41))
+
+## [0.12.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.11.0...v0.12.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* **tui:** the settings page no longer binds `r`.
+
+### Features
+
+* **tui:** open the Workflows settings as a dialog ([#66](https://github.com/syn7xx/opencode-dynamic-workflows/issues/66)) ([62c83d5](https://github.com/syn7xx/opencode-dynamic-workflows/commit/62c83d58ce2cd0346f4ba9e7529ad1cebfbb94dd))
+
+## [0.11.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.10.0...v0.11.0) (2026-12-30)
+
+
+### Features
+
+* **gui:** add a settings page for the Workflows plugin ([#64](https://github.com/syn7xx/opencode-dynamic-workflows/issues/64)) ([2733623](https://github.com/syn7xx/opencode-dynamic-workflows/commit/2733623de6bd183ec66b638c6270c04b839c2043))
+
+## [0.10.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.9.2...v0.10.0) (2026-12-28)
+
+
+### Features
+
+* **unit:** create Unit sessions as children of the launching session ([#59](https://github.com/syn7xx/opencode-dynamic-workflows/issues/59)) ([6096c38](https://github.com/syn7xx/opencode-dynamic-workflows/commit/6096c380cf76e1f943fd5432e317c6207618ddda))
+* **web:** add Russian localization of the web UI ([#61](https://github.com/syn7xx/opencode-dynamic-workflows/issues/61)) ([8c68d98](https://github.com/syn7xx/opencode-dynamic-workflows/commit/8c68d98c3173ad6dc978c31f6e4357e350ae3954))
+
+
+### Bug fixes
+
+* **tui:** hide the cleanup affordances once there is nothing to clean ([#60](https://github.com/syn7xx/opencode-dynamic-workflows/issues/60)) ([5bb320d](https://github.com/syn7xx/opencode-dynamic-workflows/commit/5bb320d01d3f56fcf48d53807ef7b79f9c824c36))
+
 ## [0.9.2](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.9.1...v0.9.2) (2026-12-21)
 
 

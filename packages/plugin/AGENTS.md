@@ -43,10 +43,18 @@ export (pointed at `gui/plugin.toml`). Use V2 sources only (https://opencode.ai/
 
 ## Conventions
 
-- The engine never imports `@opencode/*`: only `src/host/`, `src/service/rpc.ts`, `src/gateway/` and
-  `src/tui/` do. Extend `host.ts` instead of reaching past it.
+- The engine never imports `@opencode/*` — enforced by oxlint (`no-restricted-imports` in the root
+  `.oxlintrc.json`; add new engine files to its scope). Extend `host.ts` instead of reaching past it.
 - Units are unlinked sessions; their identity is create-time `metadata.workflow` (the plugin does not rely on
   updating metadata later). Mutable Unit state lives in the Unit index, the store and the journal.
 - Tools use `options: { codemode: false }`.
 - A journal error is never a Run error; a Run's terminal state is journaled before `run.ended` is published.
 - Protocol changes within v1 are additive only.
+
+## Gotchas
+
+- A full `bun run build` overwrites `dist/tui.js`, `gui/` and `dist/web` from the **current** branch; build
+  selectively (`build:tui`, `build:gui-ps`, `bun run --cwd packages/web build`) — the bundles are untracked
+  and survive `git switch`, so a rebuild on the wrong branch clobbers the previous one's output.
+- `rg` over `dist/` and `gui/` returns nothing without `-a`: minified bundles count as binary.
+- Run `bun run verify:live` before opening a PR that touches engine, `src/host/` or Gateway contracts.

@@ -29,6 +29,8 @@ export interface PluginConfig {
   inlineCapabilities: boolean
   /** Post a message into the calling session when a background Run it started ends (the model then continues). */
   notify: boolean
+  /** The default for the tools' `background` argument; an explicit argument always wins. */
+  startMode: "background" | "sync"
   /** Units in flight per Run (a Workflow's meta.concurrency can only lower it). */
   maxConcurrentUnits: number
   /** Runs executing at once across the OpenCode process; further Runs wait, queued. */
@@ -46,6 +48,7 @@ export const DEFAULT_CONFIG: PluginConfig = {
   inline: "ask",
   inlineCapabilities: true,
   notify: true,
+  startMode: "background",
   maxConcurrentUnits: 5,
   maxConcurrentRuns: 5,
   providerConcurrency: {},
@@ -81,6 +84,7 @@ export function parseConfig(options: unknown): PluginConfig {
     inline,
     inlineCapabilities: input.inlineCapabilities !== false,
     notify: input.notify !== false,
+    startMode: input.startMode === "sync" ? "sync" : "background",
     maxConcurrentUnits: positiveInt(input.maxConcurrentUnits, 5),
     maxConcurrentRuns: positiveInt(input.maxConcurrentRuns, 5),
     providerConcurrency: Object.fromEntries(

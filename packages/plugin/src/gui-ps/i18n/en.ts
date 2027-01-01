@@ -15,6 +15,7 @@ export default {
   "command.answer": "Workflows: answer a waiting question",
   "command.cleanup": "Workflows: delete Unit sessions of finished runs",
   "command.pair": "Workflows: pair a browser (web app)",
+  "command.openSettings": "Workflows: open settings",
 
   "action.refresh": "Refresh",
   "action.openBrowser": "Open in browser",
@@ -23,6 +24,7 @@ export default {
   "action.stop": "Stop",
   "action.resume": "Resume",
   "action.save": "Save",
+  "action.discard": "Discard",
   "action.deleteUnits": "Delete Unit sessions",
   "action.stopUnit": "Stop Unit",
   "action.restartUnit": "Restart Unit",
@@ -75,9 +77,9 @@ export default {
   "ask.noResource": "(no resource)",
   "ask.progress": "({{current}} of {{total}})",
 
-  "confirm.deleteTitle": "Delete Unit sessions?",
+  "confirm.deleteTitle": "Delete Unit and helper sessions?",
   "confirm.deleteBody":
-    "Delete the {{count}} Unit sessions of {{name}}? Their transcripts leave OpenCode; the Run's record stays.",
+    "Delete the {{count}} Unit session(s) and {{helpers}} helper session(s) of {{name}}? Helpers: {{marked}} carry the Run's marker, {{cascade}} more are Unit children removed by the cascade. Their transcripts leave OpenCode; the Run's record stays.",
   "confirm.delete": "Delete",
 
   "toast.started": "Started {{name}}.",
@@ -85,6 +87,7 @@ export default {
   "toast.saved": 'Saved as "{{key}}".',
   "toast.sent": "Sent /{{command}} to the session.",
   "toast.cleaned": "Cleaned up {{runs}} Run(s): {{deleted}} session(s) deleted.",
+  "toast.cleanupFailed": "Deleted {{deleted}} session(s); {{failed}} not deleted: {{error}}.",
   "toast.waiting": "{{name}} needs you — open the Workflows panel.",
   "toast.finished": "{{name}} {{status}}.",
   "toast.noSaved": "No finished Runs are marked for cleanup.",
@@ -105,4 +108,112 @@ export default {
 
   "pair.title": "Pair a browser",
   "pair.body": "Open {{url}} on the other device and enter the code:\n\n    {{code}}\n\nOne use; expires at {{time}}.",
+
+  // Settings › Workflows (the desktop settings page)
+  "settings.description": "Status and options of the Workflows plugin.",
+  "settings.scope.global": "Global",
+  "settings.scope.project": "This project",
+  "settings.scope.projectDisabled":
+    "Project options are unavailable: project configs are disabled (OPENCODE_DISABLE_PROJECT_CONFIG).",
+  "settings.scope.noDirectory": "Per-project options appear once a session in a project is open.",
+  "settings.savedIn": "Saved in {{file}}",
+  "settings.willCreate": "Will be created: {{file}}",
+  "settings.outsideEditable": "The options live in {{file}}, which is not edited here — change the file manually.",
+  "settings.envContent": "Options come from OPENCODE_CONFIG_CONTENT and cannot be edited here.",
+  "settings.globalOverridden":
+    "This project uses its own settings ({{file}}); the global options here do not apply to it.",
+  "settings.projectShared": "A project file is shared: if it is committed to git, the whole team gets these options.",
+  "settings.saved": "Options saved.",
+  "settings.saveFailed": "Not saved: {{error}}",
+  "settings.saveBlocked": "Saving is blocked: {{keys}}.",
+  "settings.savedCancelled": "Pending approvals and questions were cancelled by the reload.",
+  "settings.restartToast": "Gateway options apply after OpenCode restarts.",
+  "settings.approvalReset": "The next inline Workflow asks again.",
+  "settings.returned": "Returned to the global options.",
+  "settings.removeFailed": "Not removed: {{error}}",
+  "settings.confirmReturnTitle": "Return to the global options?",
+  "settings.confirmReturnBody":
+    "Removes the plugin entry from {{file}}. Without a global entry the plugin is off in this project.",
+  "settings.confirmReturn": "Remove",
+
+  "settings.runs": "Runs",
+  "settings.inline.title": "Inline Workflows",
+  "settings.inline.help": "Model-written Workflows: ask a person each time, allow, or deny.",
+  "settings.inline.ask": "Ask",
+  "settings.inline.allow": "Allow",
+  "settings.inline.deny": "Deny",
+  "settings.inlineCapabilities.title": "Inline capabilities",
+  "settings.inlineCapabilities.help": "Give inline Runs ctx.$, ctx.file and ctx.fetch. Durable Runs always have them.",
+  "settings.startMode.title": "Workflow start mode",
+  "settings.startMode.help":
+    "Background — a tool call returns the runId at once and a notification arrives when the Run ends. Wait — the call waits for the Workflow to finish.",
+  "settings.startMode.background": "Background",
+  "settings.startMode.sync": "Wait for completion",
+  "settings.notify.title": "Notifications",
+  "settings.notify.help": "When a background Run ends, post a notification into its session.",
+  "settings.retention.title": "After success",
+  "settings.retention.help":
+    "delete-on-success marks successful Runs for cleanup; /workflows cleanup then deletes their Unit sessions.",
+  "settings.retention.keep": "Keep Unit sessions",
+  "settings.retention.delete": "Mark for cleanup",
+  "settings.inlineApproval.title": "Inline: always for this project",
+  "settings.inlineApproval.help": "Inline Workflows were allowed for this project without asking.",
+  "settings.inlineApproval.reset": "Reset",
+
+  "settings.limits": "Limits",
+  "settings.maxConcurrentUnits.title": "Units in flight",
+  "settings.maxConcurrentUnits.help":
+    "Units in flight per Run. A Workflow's meta.concurrency can lower it, not raise it. Empty — the default applies. Default: {{count}}.",
+  "settings.maxConcurrentRuns.title": "Runs in parallel",
+  "settings.maxConcurrentRuns.help":
+    "Runs executing at once in the OpenCode process; further Runs wait in a queue. Empty — the default applies. Default: {{count}}.",
+  "settings.limits.maxUnits.title": "Units per Run",
+  "settings.limits.maxUnits.help": "Hard limit on Units per Run. Empty — the default applies. Default: {{count}}.",
+  "settings.limits.maxItemsPerCall.title": "Items per call",
+  "settings.limits.maxItemsPerCall.help":
+    "Hard limit on items per parallel/pipeline call. Empty — the default applies. Default: {{count}}.",
+  "settings.limits.maxUnitSteps.title": "Steps per Unit",
+  "settings.limits.maxUnitSteps.help":
+    "Hard limit on model requests per Unit. Empty — the default applies. Default: {{count}}.",
+
+  "settings.providers": "Provider limits",
+  "settings.providers.none": "No provider limits set.",
+  "settings.providers.pick": "Pick a provider",
+  "settings.providers.limitHelp": "For a rate-limited subscription; applies without a restart.",
+  "settings.providers.add": "Add",
+  "settings.providers.remove": "Remove the limit",
+
+  "settings.gateway": "Gateway (these options apply after OpenCode restarts)",
+  "settings.gateway.status.title": "Gateway status",
+  "settings.gateway.status.help": "The address the Gateway serves now.",
+  "settings.gateway.status.off": "Off — the TUI and this app use plugin RPC.",
+  "settings.gateway.status.on": "On — the web panel lives at {{url}}.",
+  "settings.gateway.enabled.title": "Run Gateway",
+  "settings.gateway.enabled.help":
+    "Serve the plugin's built-in HTTP + SSE server (the Workflows web panel and external clients). The TUI and this app work without it.",
+  "settings.gateway.bind.title": "Bind",
+  "settings.gateway.bind.help": "This computer (127.0.0.1), the local network (0.0.0.0), Tailscale, or an IP address.",
+  "settings.gateway.bind.loopback": "This computer",
+  "settings.gateway.bind.lan": "Local network",
+  "settings.gateway.bind.tailscale": "Tailscale",
+  "settings.gateway.bind.ip": "IP address",
+  "settings.gateway.bind.netWarning":
+    "The server is reachable from the network: devices with a token and the listed origins can read the runs.",
+  "settings.gateway.port.title": "Port",
+  "settings.gateway.port.help":
+    "The next free port is used if this one is taken. Empty — the default applies. Default: {{count}}.",
+  "settings.gateway.auth.title": "Auth",
+  "settings.gateway.auth.help":
+    "Control actions need a token; none removes auth for loopback clients on a loopback bind.",
+  "settings.gateway.auth.token": "Token",
+  "settings.gateway.auth.none": "None",
+  "settings.gateway.auth.noneNote": "“None” only applies on a bind to this computer — it has no effect here.",
+  "settings.gateway.allowedOrigins.title": "Allowed origins",
+  "settings.gateway.allowedOrigins.help":
+    "Browser origins besides this one that may call the Gateway API: they get CORS headers and may send writes. Empty — only the Gateway's own page (e.g. http://127.0.0.1:4320). One per line, e.g. https://example.com.",
+  "settings.gateway.allowedOrigins.placeholder": "https://example.com",
+  "settings.gateway.web.title": "Web app",
+  "settings.gateway.web.help":
+    "On — the web panel is served to browsers and a button to open it is shown. Off — the panel is unavailable, but the API and SSE keep working.",
+  "settings.returnToGlobal": "Return to global options",
 } as const

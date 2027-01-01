@@ -19,6 +19,7 @@ export default {
   "command.answer": "İş akışları: bekleyen bir soruyu yanıtla",
   "command.cleanup": "İş akışları: biten çalıştırmaların Unit oturumlarını sil",
   "command.pair": "İş akışları: bir tarayıcıyı eşleştir (web uygulaması)",
+  "command.openSettings": "İş akışları: ayarları aç",
 
   "action.refresh": "Yenile",
   "action.openBrowser": "Tarayıcıda aç",
@@ -27,6 +28,7 @@ export default {
   "action.stop": "Durdur",
   "action.resume": "Sürdür",
   "action.save": "Kaydet",
+  "action.discard": "Değişiklikleri at",
   "action.deleteUnits": "Unit oturumlarını sil",
   "action.stopUnit": "Unit'i durdur",
   "action.restartUnit": "Unit'i yeniden başlat",
@@ -79,9 +81,9 @@ export default {
   "ask.noResource": "(kaynak yok)",
   "ask.progress": "({{current}} / {{total}})",
 
-  "confirm.deleteTitle": "Unit oturumları silinsin mi?",
+  "confirm.deleteTitle": "Unit ve yardımcı oturumları silinsin mi?",
   "confirm.deleteBody":
-    "{{name}} için {{count}} Unit oturumu silinsin mi? Dökümleri OpenCode'dan çıkar; çalıştırmanın kaydı kalır.",
+    "{{name}} için {{count}} Unit oturumu ve {{helpers}} yardımcı oturumu silinsin mi? Yardımcılar: {{marked}} işaretli + {{cascade}} Unit alt oturumu, kaskadla silinir. Dökümleri OpenCode'dan çıkar; çalıştırmanın kaydı kalır.",
   "confirm.delete": "Sil",
 
   "toast.started": "{{name}} başlatıldı.",
@@ -89,6 +91,7 @@ export default {
   "toast.saved": '"{{key}}" olarak kaydedildi.',
   "toast.sent": "/{{command}} oturuma gönderildi.",
   "toast.cleaned": "{{runs}} çalıştırma temizlendi: {{deleted}} oturum silindi.",
+  "toast.cleanupFailed": "{{deleted}} oturum silindi; {{failed}} silinemedi: {{error}}.",
   "toast.waiting": "{{name}} sizi bekliyor — İş akışları panelini açın.",
   "toast.finished": "{{name}} {{status}}.",
   "toast.noSaved": "Temizlik için işaretlenmiş bitmiş çalıştırma yok.",
@@ -110,4 +113,110 @@ export default {
   "pair.title": "Bir tarayıcıyı eşleştir",
   "pair.body":
     "Diğer cihazda {{url}} adresini açın ve kodu girin:\n\n    {{code}}\n\nTek kullanımlık; {{time}} itibarıyla sona erer.",
+
+  // Settings › Workflows (tr)
+  "settings.description": "Workflows eklentisinin durumu ve seçenekleri.",
+  "settings.scope.global": "Global",
+  "settings.scope.project": "Bu proje",
+  "settings.scope.projectDisabled":
+    "Proje seçenekleri yok: proje yapılandırmaları devre dışı (OPENCODE_DISABLE_PROJECT_CONFIG).",
+  "settings.scope.noDirectory": "“Bu proje” seçenekleri, bir projede oturum açıldığında görünür.",
+  "settings.savedIn": "{{file}} içine kaydedildi",
+  "settings.willCreate": "Oluşturulacak: {{file}}",
+  "settings.outsideEditable": "Seçenekler burada düzenlenmeyen {{file}} içinde — dosyayı elle değiştirin.",
+  "settings.envContent": "Seçenekler OPENCODE_CONFIG_CONTENT'tan geliyor ve burada düzenlenemez.",
+  "settings.globalOverridden":
+    "Bu proje kendi ayarlarını kullanıyor ({{file}}); buradaki global seçenekler ona uygulanmaz.",
+  "settings.projectShared": "Bir proje dosyası paylaşılır: gite girerse bütün ekip bu seçenekleri alır.",
+  "settings.saved": "Seçenekler kaydedildi.",
+  "settings.saveFailed": "Kaydedilmedi: {{error}}",
+  "settings.saveBlocked": "Kaydetme engellendi: {{keys}}.",
+  "settings.savedCancelled": "Bekleyen onaylar ve sorular yeniden yükleme ile iptal edildi.",
+  "settings.restartToast": "Gateway seçenekleri OpenCode yeniden başlayınca uygulanır.",
+  "settings.approvalReset": "Bir sonraki inline Workflow yine sorar.",
+  "settings.returned": "Global seçeneklere dönüldü.",
+  "settings.removeFailed": "Kaldırılmadı: {{error}}",
+  "settings.confirmReturnTitle": "Global seçeneklere dönülsün mü?",
+  "settings.confirmReturnBody":
+    "Eklenti kaydını {{file}} içinden siler. Global kayıt yoksa eklenti bu projede kapalı olur.",
+  "settings.confirmReturn": "Sil",
+  "settings.runs": "Çalıştırmalar",
+  "settings.inline.title": "Inline iş akışları",
+  "settings.inline.help": "Modelin yazdığı iş akışları: her seferinde sor, izin ver ya da yasakla.",
+  "settings.inline.ask": "Sor",
+  "settings.inline.allow": "İzin ver",
+  "settings.inline.deny": "Yasakla",
+  "settings.inlineCapabilities.title": "Inline yetkiler",
+  "settings.inlineCapabilities.help":
+    "Inline çalıştırmalara ctx.$, ctx.file ve ctx.fetch verir. Kalıcı çalıştırmalar bunlara her zaman sahiptir.",
+  "settings.startMode.title": "İş akışı başlatma modu",
+  "settings.startMode.help":
+    "Arka plan — çağrı hemen runId'yi döndürür ve Run bitince bir bildirim gelir. Bekle — çağrı iş akışının bitmesini bekler.",
+  "settings.startMode.background": "Arka plan",
+  "settings.startMode.sync": "Tamamlanmayı bekle",
+  "settings.notify.title": "Bildirimler",
+  "settings.notify.help": "Arka plan çalıştırması bittiğinde oturumuna bildirim gönderir.",
+  "settings.retention.title": "Başarıdan sonra",
+  "settings.retention.help":
+    "delete-on-success başarılı çalıştırmaları temizlik için işaretler; /workflows cleanup sonra onların Unit oturumlarını siler.",
+  "settings.retention.keep": "Unit oturumlarını tut",
+  "settings.retention.delete": "Temizlik için işaretle",
+  "settings.inlineApproval.title": "Inline: bu proje için her zaman",
+  "settings.inlineApproval.help": "Inline iş akışlarına bu proje için sormadan izin verildi.",
+  "settings.inlineApproval.reset": "Sıfırla",
+  "settings.limits": "Sınırlar",
+  "settings.maxConcurrentUnits.title": "Eşzamanlı Unit",
+  "settings.maxConcurrentUnits.help":
+    "Çalıştırma başına havadaki Unit sayısı. Bir Workflow'un meta.concurrency'si düşürebilir, yükseltemez. Boş — varsayılan geçerli. Varsayılan: {{count}}.",
+  "settings.maxConcurrentRuns.title": "Eşzamanlı çalıştırma",
+  "settings.maxConcurrentRuns.help":
+    "OpenCode işleminde aynı anda yürüyen çalıştırmalar; diğerleri kuyrukta bekler. Boş — varsayılan geçerli. Varsayılan: {{count}}.",
+  "settings.limits.maxUnits.title": "Çalıştırma başına Unit",
+  "settings.limits.maxUnits.help":
+    "Çalıştırma başına katı Unit sınırı. Boş — varsayılan geçerli. Varsayılan: {{count}}.",
+  "settings.limits.maxItemsPerCall.title": "Çağrı başına öğe",
+  "settings.limits.maxItemsPerCall.help":
+    "parallel/pipeline çağrısı başına katı öğe sınırı. Boş — varsayılan geçerli. Varsayılan: {{count}}.",
+  "settings.limits.maxUnitSteps.title": "Unit başına adım",
+  "settings.limits.maxUnitSteps.help":
+    "Unit başına model isteği katı sınırı. Boş — varsayılan geçerli. Varsayılan: {{count}}.",
+  "settings.providers": "Sağlayıcı sınırları",
+  "settings.providers.none": "Sağlayıcı sınırı yok.",
+  "settings.providers.pick": "Bir sağlayıcı seç",
+  "settings.providers.limitHelp": "İstek sınırı olan abonelik için; yeniden başlatmadan uygulanır.",
+  "settings.providers.add": "Ekle",
+  "settings.providers.remove": "Sınırı kaldır",
+  "settings.gateway": "Gateway (bu seçenekler OpenCode yeniden başlayınca uygulanır)",
+  "settings.gateway.status.title": "Gateway durumu",
+  "settings.gateway.status.help": "Gateway'in şu an hizmet verdiği adres.",
+  "settings.gateway.status.off": "Kapalı — TUI ve bu uygulama eklenti RPC'sini kullanır.",
+  "settings.gateway.status.on": "Açık — web paneli {{url}} adresinde.",
+  "settings.gateway.enabled.title": "Gateway'i çalıştır",
+  "settings.gateway.enabled.help":
+    "Eklentinin gömülü HTTP + SSE sunucusu (Workflows web paneli ve dış istemciler). TUI ve bu uygulama onsuz çalışır.",
+  "settings.gateway.bind.title": "Bağlama",
+  "settings.gateway.bind.help": "Bu bilgisayar (127.0.0.1), yerel ağ (0.0.0.0), Tailscale veya bir IP adresi.",
+  "settings.gateway.bind.loopback": "Bu bilgisayar",
+  "settings.gateway.bind.lan": "Yerel ağ",
+  "settings.gateway.bind.tailscale": "Tailscale",
+  "settings.gateway.bind.ip": "IP adresi",
+  "settings.gateway.bind.netWarning":
+    "Sunucuya ağdan erişilebilir: token'i olan cihazlar ve izinli kaynaklar çalıştırmaları okuyabilir.",
+  "settings.gateway.port.title": "Port",
+  "settings.gateway.port.help":
+    "Port doluysa sıradaki boş port kullanılır. Boş — varsayılan geçerli. Varsayılan: {{count}}.",
+  "settings.gateway.auth.title": "Kimlik doğrulama",
+  "settings.gateway.auth.help":
+    "Kontrol eylemleri token ister; none yalnızca loopback bağlamada loopback istemcileri için kimlik doğrulamayı kaldırır.",
+  "settings.gateway.auth.token": "Token",
+  "settings.gateway.auth.none": "Yok",
+  "settings.gateway.auth.noneNote": "“Yok” yalnızca bu bilgisayara bağlamada geçerlidir — burada etkisi yoktur.",
+  "settings.gateway.allowedOrigins.title": "İzinli kaynaklar",
+  "settings.gateway.allowedOrigins.help":
+    "Bunun dışında Gateway API'sini çağırabilen tarayıcı kaynakları: CORS başlıkları alırlar ve yazma istekleri gönderebilirler. Boş — yalnızca Gateway'in kendi sayfası (örn. http://127.0.0.1:4320). Satır başına bir tane, örn. https://example.com.",
+  "settings.gateway.allowedOrigins.placeholder": "https://example.com",
+  "settings.gateway.web.title": "Web uygulaması",
+  "settings.gateway.web.help":
+    "Açık — web paneli tarayıcılara sunulur ve açmak için bir düğme gösterilir. Kapalı — panel kullanılamaz, ancak API ve SSE çalışmaya devam eder.",
+  "settings.returnToGlobal": "Global seçeneklere dön",
 } as const

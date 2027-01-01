@@ -6,6 +6,7 @@
  * (routed through the real {@link UnitIndex}, exactly as the tool's `execute` does), fail, or hang until
  * interrupted. Replies are consumed per prompt, so a test can script a bad first answer and a good repair.
  */
+import { helperPromptDirective } from "../src/helper-marker"
 import type { EngineHost, HostCreateInput, HostMessage, HostSessionInfo } from "../src/host"
 import type { UnitIndex } from "../src/units"
 
@@ -78,6 +79,8 @@ export interface FakeHostOptions {
   contextErrorAt?: number[]
   /** `interrupt` never resolves (and does not stop the session). */
   interruptHang?: boolean
+  /** `get` never resolves (a hung parent-session read). */
+  getHang?: boolean
   /** Worktree support: `changed` decides whether a Unit's worktree is kept; `active: false` = plugin not loaded there. */
   worktree?: { changed?: boolean; active?: boolean }
   /** Steps (model requests) each prompt takes — drives the step guard via the index. */
@@ -93,7 +96,10 @@ export interface FakeHostOptions {
 
 export interface PromptCall {
   sessionID: string
+  /** What the host was sent: the authoring text with the engine's helper-session directive appended. */
   text: string
+  /** The authoring text — what a scripted reply reads to answer the prompt the workflow wrote. */
+  prompt: string
   turn: number
 }
 
@@ -148,7 +154,7 @@ export function createFakeHost(index: UnitIndex, options: FakeHostOptions = {}):
       return options.replies[Math.min(promptIndex - 1, options.replies.length - 1)]!
     }
     if (typeof options.reply === "function") return options.reply(call)
-    return options.reply ?? { text: call.text }
+    return options.reply ?? { text: call.prompt }
   }
 
   const assistant = (content: HostMessage["content"], extra: Partial<HostMessage> = {}): HostMessage => ({
@@ -297,7 +303,20 @@ export function createFakeHost(index: UnitIndex, options: FakeHostOptions = {}):
         if (options.promptHang) return new Promise(() => {})
         if (options.promptError) throw new Error(options.promptError)
         promptIndex += 1
-        const call: PromptCall = { sessionID: input.sessionID, text: input.text, turn: session.turns++ }
+        // The engine appends the helper-session directive (src/helper-marker.ts) to every Unit prompt: `text`
+        // is what was sent, `prompt` strips it and its blank-line separator back off (the Run's binding carries
+        // the runId) so replies read the text the workflow wrote.
+        const runId = index.get(input.sessionID)?.runId
+        const directive = runId ? `\n\n${helperPromptDirective(runId, input.sessionID)}` : null
+        const call: PromptCall = {
+          sessionID: input.sessionID,
+          text: input.text,
+          prompt:
+            directive && input.text.endsWith(directive)
+              ? input.text.slice(0, input.text.length - directive.length)
+              : input.text,
+          turn: session.turns++,
+        }
         prompts.push(call)
         session.messages.push({ type: "user", content: [{ type: "text", text: input.text }] })
         const reply = pick(call)
@@ -335,6 +354,7 @@ export function createFakeHost(index: UnitIndex, options: FakeHostOptions = {}):
         return { interrupted: true }
       },
       async get(input) {
+        if (options.getHang) return new Promise(() => {})
         const session = sessions.get(input.sessionID)
         if (!session) throw new Error(`Session not found: ${input.sessionID}`)
         const assistants = session.messages.filter((message) => message.type === "assistant")

@@ -153,7 +153,7 @@ installed package are two plugins to OpenCode, so do not load both in one place.
 
 | Tool | What it does |
 | --- | --- |
-| `workflow` | `list` the saved Workflows; run one by `name` (with `args`, optionally `background: true`); `status`, `result`, `stop` or `resume` (alias `resumeFromRunId`) a Run by id; `save_run` to keep an inline Run's script. |
+| `workflow` | `list` the saved Workflows; run one by `name` (with `args`; omitting `background` follows the plugin's `startMode` option); `status`, `result`, `stop` or `resume` (alias `resumeFromRunId`) a Run by id; `save_run` to keep an inline Run's script. |
 | `workflow_inline` | Run model-written `source` (or a project file via `scriptPath`) after approval, or `save` it as a durable Workflow instead of running it. |
 | `workflow_result`, `workflow_question` | Inside Units only: the typed-result tool, and a broker-routed question tool a person answers from any surface. |
 
@@ -162,7 +162,9 @@ Units, questions, resume, quality patterns and worked examples. The tool descrip
 writing a Workflow. Source: [`packages/plugin/skill/dynamic-workflows/SKILL.md`](https://github.com/syn7xx/opencode-dynamic-workflows/blob/main/packages/plugin/skill/dynamic-workflows/SKILL.md).
 
 A Run started with `background: true` returns its id at once. When it ends, a notification with a summary and a result
-preview arrives in the session that started it (plugin option `notify`).
+preview arrives in the session that started it (plugin option `notify`). When `background` is omitted, it follows the
+plugin's `startMode` option (`background` by default); an explicit `background: false` waits for the Run to end in the
+tool call.
 
 ### Commands
 
@@ -218,7 +220,16 @@ builds the args and runs it. <kbd>s</kbd> starts a Workflow that needs no args a
 | Approval | <kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>PgUp</kbd>/<kbd>PgDn</kbd>, <kbd>Home</kbd>/<kbd>End</kbd> scroll the script · <kbd>←</kbd>/<kbd>→</kbd> choose · <kbd>↵</kbd> confirm |
 | Anywhere | <kbd>j</kbd>/<kbd>k</kbd> or arrows to move · <kbd>⌫</kbd> back |
 
-`/workflows` also takes `panel`, `answer`, `cleanup`, `pair`, `refresh`, or a Run id or Workflow name to open.
+`/workflows` also takes `panel`, `answer`, `cleanup`, `pair`, `settings`, `refresh`, or a Run id or Workflow name
+to open.
+
+`/workflows settings` (or **Workflows: open settings** in the palette) is the TUI's own settings page: the same
+options as the desktop page below, written to the plugin's entry in the global or the project's `opencode.json(c)`
+with the rest of the file left as is. <kbd>↵</kbd> flips a switch, cycles a picker or opens a text field,
+<kbd>←</kbd>/<kbd>→</kbd> change a picker, <kbd>s</kbd> saves, <kbd>u</kbd> discards, and <kbd>d</kbd> removes a
+provider limit. An empty field resets the option to its default; invalid values keep Save off and are named above the
+list. A save reloads the locations, so the new options — the Gateway's port included — take effect without restarting
+OpenCode; that reload also cancels pending permissions and questions in every loaded location, and the toast says so.
 
 ### In the browser
 
@@ -263,10 +274,43 @@ keep working.
 - **Commands.** The palette lists the Workflows commands (open the library, answer a waiting question, clean up
   finished Runs, pair a browser), and the panel's own actions (stop, resume, save, delete Unit sessions, open a
   Unit's or the Run's session).
+- **A settings page.** Open **Workflows** in Settings (or run the **Workflows: open settings** command): the Gateway
+  status and every option of the plugin with Save/Discard, written to the plugin's entry in the
+  global or the project's `opencode.json(c)`, the rest of the file left as is. The scope switch (**Global** /
+  **This project**) follows where the options live; a project entry replaces the global one entirely, so the page
+  carries the keys already set over when saving to a project file. `gateway.*` options apply after an OpenCode
+  restart, the rest apply at once; **Reset** clears the "always for this project" inline approval.
 
 The desktop half is a GUI plugin loaded through OpenCode's Psychoscript plugin model: `package.json`'s
 `./gui-experimental` export points at `gui/plugin.toml`, a manifest plus a bundled `init.js` that OpenCode Desktop
 loads (OpenCode 2.6.0+). The server and TUI halves still work on older V2 builds.
+
+### Unit sessions
+
+A Run's Units are real OpenCode sessions. Those that work in the launching session's directory are created as children
+of the session that launched the Run — while that parent still exists; after a restart without it, Units are created
+standalone. A Unit with a directory of its own (`worktree: true`, or an explicit `location`) is never linked: OpenCode
+creates a child in its parent's directory and ignores the child's own `location`, so a linked one would run in the
+launching session's checkout instead of its worktree. OpenCode Desktop 2.6+ treats linked Units like its own subagents:
+they stay out of the session list and never show an unread badge, and `opencode session list` does not show them
+either.
+
+A linked Unit reports back the way a subagent does: each time it finishes a turn, it sends its last reply to the
+launching session as a `<background-result kind="subagent">` message, and that message is part of the launching
+session's history. When the Run is started by the `workflow` tool, the results are delivered together once the tool
+returns. A Run started from the desktop panel or the TUI has no turn of its own to wait for, so each result starts a
+new turn in the launching session, which then runs on its own.
+
+Cleaning a Run up — the desktop panel's **Delete Unit sessions** action or the TUI's `/workflows cleanup` — deletes
+each Unit's session in the directory it lives in, plus that Unit's helper sessions: sessions carrying the Run's
+`wf/<runId> ` title marker are deletion targets, sessions created with `parentID` = the Unit's session are removed
+by the server's cascade with their Unit. The confirm states the exact volume ("N Unit sessions + M helper sessions
+(K marker + C cascade children)") from the discovery run just before it, and the delete reports honestly: a session
+that is already gone counts as deleted, and a failed delete says how many sessions were not deleted and why. The
+discovery only sees what the convention marks: helpers a Unit created without `parentID` and without the
+`wf/<runId> ` title marker — typically Runs from before this change — are invisible to cleanup, delete those by
+hand. After a cleanup, the "go to subagent" links in the parent's history stop working (the sessions are gone) —
+that is expected.
 
 ### Where Workflows live
 
@@ -300,10 +344,11 @@ its default.
 | `inline` | `"ask"` | Inline (model-written) Workflows: `ask` a person each time (or "always for this project"), `allow`, or `deny`. With `ask` and nobody attached, the Run is refused. |
 | `inlineCapabilities` | `true` | Give inline Runs `ctx.$`, `ctx.file` and `ctx.fetch`. Durable Runs always have them. |
 | `notify` | `true` | When a background Run started by the model ends, post a notification (summary and result preview) into that session. |
+| `startMode` | `"background"` | Default for the tools' `background` argument when it is omitted: `background` returns the runId at once (a notification arrives when the Run ends), `sync` waits for the Run to end in the tool call. An explicit `background` in the call wins. |
 | `maxConcurrentUnits` | `5` | Units in flight per Run. A Workflow's `meta.concurrency` can lower it, not raise it. |
 | `maxConcurrentRuns` | `5` | Runs executing at once in the OpenCode process. Further Runs wait, queued, until one ends. |
 | `providerConcurrency` | `{}` | Caps per provider id across all Runs, e.g. `{ "github-copilot": 4 }` for a rate-limited subscription. |
-| `retention` | `"keep"` | `delete-on-success` marks Runs that succeed for cleanup; `/workflows cleanup` in the TUI then deletes their Unit sessions. |
+| `retention` | `"keep"` | `delete-on-success` marks Runs that succeed for cleanup; `/workflows cleanup` in the TUI then deletes their Unit and helper sessions. |
 | `limits` | `{ maxUnits: 1000, maxItemsPerCall: 4096, maxUnitSteps: 250 }` | Hard limits per Run, per `parallel`/`pipeline` call and per Unit (model requests). |
 | `gateway` | see below | The HTTP + SSE Gateway that serves the protocol and the web app. |
 

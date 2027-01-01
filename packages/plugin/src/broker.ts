@@ -1,3 +1,14 @@
+import {
+  APPROVAL_OPTIONS,
+  PERMISSION_OPTIONS,
+  RUN_HEADER,
+  SAVE_HEADER,
+  SAVE_OPTIONS,
+  approvalRunPrompt,
+  approvalSavePrompt,
+  permissionHeader,
+  permissionPrompt,
+} from "./interaction-text"
 import type {
   ApprovalDetail,
   InteractionQuestion,
@@ -25,6 +36,13 @@ import { isTerminal, type RunStore } from "./runs"
 import type { AskOptions, AskQuestion } from "./workflow"
 
 export type PermissionDecision = "once" | "always" | "reject"
+
+/**
+ * The outcome of a reply attempt: answered, or why the surface's reply was refused. `not_pending` means the
+ * interaction no longer accepts an answer; `undeliverable` means it is still pending but this attempt could not
+ * reach the host (a decision already in flight, no host hook, the hook threw) — a retry can go through.
+ */
+export type ReplyOutcome = "answered" | "not_pending" | "bad_answers" | "undeliverable"
 
 export interface BrokerOptions {
   store: RunStore
@@ -81,8 +99,8 @@ export interface Broker {
     detail: ApprovalDetail
     signal: AbortSignal
   }): Promise<"once" | "project" | "reject" | null>
-  /** A surface's answer. `false` when the interaction is unknown, settled, or the answer is not acceptable. */
-  reply(runId: string, interactionId: string, answers: string[][]): Promise<boolean>
+  /** A surface's answer, with the refusal reason so the service can tell "not pending" from "does not fit". */
+  reply(runId: string, interactionId: string, answers: string[][]): Promise<ReplyOutcome>
   /** A surface hands the interaction back: fallback for script asks, dismissal for questions, reject for asks. */
   cancel(runId: string, interactionId: string): Promise<boolean>
   /** Release everything a Run is waiting on (the Run ended or stopped). */
@@ -121,22 +139,6 @@ export function toInteractionQuestions(form: readonly AskQuestion[]): Interactio
     custom: question.custom === true,
   }))
 }
-
-const PERMISSION_OPTIONS = [
-  { label: "Allow once", description: "Allow this request only." },
-  { label: "Always allow", description: "Allow matching requests from now on (saved by OpenCode)." },
-  { label: "Reject", description: "Refuse; the Unit is told why." },
-]
-
-const APPROVAL_OPTIONS = [
-  { label: "Run once", description: "Run this inline Workflow now." },
-  { label: "Always for this project", description: "Run inline Workflows in this project without asking." },
-  { label: "Reject", description: "Do not run it." },
-]
-const SAVE_OPTIONS = [
-  { label: "Save", description: "Save it as a durable Workflow. It then runs by name without approval." },
-  { label: "Reject", description: "Do not save it." },
-]
 
 interface Waiter {
   runId: string
@@ -366,8 +368,8 @@ export function createBroker(options: BrokerOptions): Broker {
         origin: "permission",
         questions: [
           {
-            header: `Permission: ${input.detail.action}`,
-            prompt: `A Unit wants to ${input.detail.action}: ${input.detail.resources.join(", ") || "(no resource)"}`,
+            header: permissionHeader(input.detail.action),
+            prompt: permissionPrompt(input.detail.action, input.detail.resources),
             options: PERMISSION_OPTIONS.map((option) => ({ ...option })),
             multiple: false,
             custom: false,
@@ -450,20 +452,19 @@ export function createBroker(options: BrokerOptions): Broker {
         questions: [
           input.detail.action === "save"
             ? {
-                header: "Save inline Workflow?",
-                prompt:
-                  `A model wants to save an inline Workflow as ${input.detail.target ?? "a durable Workflow"} ` +
-                  `(${input.detail.bytes} bytes, sha256 ${input.detail.sha256.slice(0, 12)}). ` +
-                  "A saved Workflow runs by name, without approval, with your permissions.",
+                header: SAVE_HEADER,
+                prompt: approvalSavePrompt(
+                  input.detail.target ?? "a durable Workflow",
+                  input.detail.bytes,
+                  input.detail.sha256.slice(0, 12),
+                ),
                 options: SAVE_OPTIONS.map((option) => ({ ...option })),
                 multiple: false,
                 custom: false,
               }
             : {
-                header: "Run inline Workflow?",
-                prompt:
-                  `A model wants to run an inline Workflow (${input.detail.bytes} bytes, sha256 ${input.detail.sha256.slice(0, 12)}). ` +
-                  "Inline Workflows run with your permissions inside the OpenCode service.",
+                header: RUN_HEADER,
+                prompt: approvalRunPrompt(input.detail.bytes, input.detail.sha256.slice(0, 12)),
                 options: APPROVAL_OPTIONS.map((option) => ({ ...option })),
                 multiple: false,
                 custom: false,
@@ -487,19 +488,22 @@ export function createBroker(options: BrokerOptions): Broker {
       return null
     },
 
-    async reply(runId, interactionId, answers) {
+    async reply(runId, interactionId, answers): Promise<ReplyOutcome> {
       const waiter = waiters.get(interactionId)
-      if (!waiter || waiter.runId !== runId || waiter.sending) return false
-      if (waiter.interaction.form) return false // native forms are answered through OpenCode's form API (the TUI)
+      if (!waiter || waiter.runId !== runId) return "not_pending"
+      if (waiter.sending) return "undeliverable" // a decision is in flight; the interaction itself is fine
+      if (waiter.interaction.form) return "not_pending" // native forms are answered through OpenCode's form API (the TUI)
       const accepted = waiter.accept(answers)
-      if (!accepted) return false
+      if (!accepted) return "bad_answers"
       if (waiter.interaction.kind === "permission" && waiter.interaction.permission) {
         const label = accepted[0]?.[0]
         const decision: PermissionDecision =
           label === "Allow once" ? "once" : label === "Always allow" ? "always" : "reject"
-        return sendPermission(interactionId, waiter, decision, accepted)
+        // No host hook, or the hook threw (e.g. the plugin is reloading): the waiter stays pending and a retry
+        // can go through — "undeliverable", not "not pending". sendPermission's console.warn carries the reason.
+        return (await sendPermission(interactionId, waiter, decision, accepted)) ? "answered" : "undeliverable"
       }
-      return finish(interactionId, { answers: accepted, by: "human", outcome: "answered" })
+      return finish(interactionId, { answers: accepted, by: "human", outcome: "answered" }) ? "answered" : "not_pending"
     },
 
     async cancel(runId, interactionId) {

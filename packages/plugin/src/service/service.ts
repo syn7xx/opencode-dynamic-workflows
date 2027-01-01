@@ -16,7 +16,9 @@ import manifest from "../../package.json" with { type: "json" }
 import type { Broker } from "../broker"
 import type { ReplayPlan, ReplayUnit } from "../context"
 import { runSlot, runSlotsFull, unitSlot } from "../engine-global"
+import { RESTART_TURN_PREFIX } from "../helper-marker"
 import { formatModel, toHostModel, type EngineHost, type HostMessage, type HostModelRef } from "../host"
+import { sessionGoneMessage } from "../interaction-text"
 import { intersectIsolation } from "../isolation"
 import { ownerAlive, type Journal } from "../journal"
 import { hasRelativeImports, loadWorkflow, loadWorkflowConfig, sha256 } from "../loader"
@@ -36,13 +38,21 @@ import {
   type Unit,
   type WorkflowIdentity,
 } from "../protocol"
-import { buildRegistry } from "../registry"
+import { buildRegistry, globalConfigDir } from "../registry"
 import { MAX_RESTARTS } from "../runner"
 import { elideEvent, elideRun, isTerminal, newRun, toLibraryEntry, type RunStore } from "../runs"
 import { toJsonSchema } from "../schema-bridge"
 import type { UnitIndex } from "../units"
 import type { DefineWorkflowConfig, IsolationPolicy } from "../workflow"
-import type { PluginConfig } from "./config"
+import { DEFAULT_CONFIG, type PluginConfig } from "./config"
+import {
+  PACKAGE_DIR,
+  defaultConfigFile,
+  projectConfigEnabled,
+  type SaveSettingsInput,
+  type SettingsOutput,
+} from "./settings"
+import { SettingsFileError, assertConfigTarget, realish, saveOptions } from "./settings-file"
 
 export const PLUGIN_NAME = "@syn7xx/opencode-dynamic-workflows"
 export const PLUGIN_VERSION: string = manifest.version
@@ -102,7 +112,7 @@ export interface ServiceDeps {
   opencodeVersion: string
   cacheDir?: string
   /** Project-level "always allow inline Workflows here" flag (backed by plugin storage). */
-  approvals: { get(): Promise<boolean>; set(): Promise<void> }
+  approvals: { get(): Promise<boolean>; set(): Promise<void>; clear(): Promise<void> }
   gatewayUrl: () => string | null
   /** Whether the running Gateway serves the web app (it is shared by every location, with its own settings). */
   gatewayWeb?: () => boolean
@@ -253,7 +263,16 @@ export function turnBoundaries(
       const message = messages[cursor]!
       if (message.role !== "user") continue
       const text = message.parts.map((part) => ("text" in part ? (part.text ?? "") : "")).join("")
-      if (text !== turn.prompt) continue
+      // The sent message is the prompt either verbatim (Runs started before the helper-session directive
+      // existed), with that directive as a suffix joined by a blank line (runner.ts), or with the restart
+      // prefix before it (a restarted Unit re-opens with "The workflow operator restarted this task…"). A
+      // bare prefix — a user reply that merely starts with the prompt text — is not a turn opening.
+      if (
+        text !== turn.prompt &&
+        !text.startsWith(`${turn.prompt}\n\n`) &&
+        !text.startsWith(`${RESTART_TURN_PREFIX}${turn.prompt}\n\n`)
+      )
+        continue
       starts.set(turn.ordinal, cursor)
       from = cursor + 1
       break
@@ -359,6 +378,45 @@ export class WorkflowService {
     }
   }
 
+  // ------------------------------------------------------------------------------------------------------------
+  // Settings page (desktop Settings › Workflows)
+  // ------------------------------------------------------------------------------------------------------------
+
+  /** Everything the settings page shows: effective options, defaults, project approval, and the config files. */
+  async settings(): Promise<SettingsOutput> {
+    return {
+      config: this.deps.config,
+      defaults: DEFAULT_CONFIG,
+      inlineApproval: await this.deps.approvals.get(),
+      packageDir: PACKAGE_DIR,
+      defaultFile: defaultConfigFile(),
+      globalDir: realish(globalConfigDir()),
+      ...(process.env.OPENCODE_CONFIG_DIR ? { configDir: realish(process.env.OPENCODE_CONFIG_DIR) } : {}),
+      location: this.deps.location,
+      projectConfig: projectConfigEnabled(),
+    }
+  }
+
+  /** Forget "always allow inline Workflows for this project": the inline gate asks a person again. */
+  async resetInlineApproval(): Promise<void> {
+    await this.deps.approvals.clear()
+  }
+
+  /**
+   * Write (or remove) the plugin's options entry in a config file the page may edit. A `forbidden`,
+   * `invalid_args` or `invalid_state` failure is thrown as {@link WorkflowProtocolError} and never writes.
+   */
+  async saveSettings(input: SaveSettingsInput): Promise<{ ok: true; file: string }> {
+    try {
+      assertConfigTarget(input.file, { location: this.deps.location })
+      saveOptions(input.file, input.removeEntry ? { removeEntry: true } : { patch: input.patch ?? {} }, PACKAGE_DIR)
+    } catch (error) {
+      if (error instanceof SettingsFileError) throw new WorkflowProtocolError(error.code, error.message)
+      throw error
+    }
+    return { ok: true, file: input.file }
+  }
+
   async listRuns(input: ListRunsInput = {}): Promise<LibraryEntry[]> {
     const live = this.deps.store
       .list()
@@ -416,10 +474,7 @@ export class WorkflowService {
     try {
       messages = await this.deps.host.session.context({ sessionID: unit.sessionID })
     } catch (error) {
-      throw new WorkflowProtocolError(
-        "not_found",
-        `The Unit's session is gone (${error instanceof Error ? error.message : String(error)}).`,
-      )
+      throw new WorkflowProtocolError("not_found", sessionGoneMessage(error))
     }
     const whole = toTranscript(unit.sessionID, messages)
     // A session can carry several Units (`agent(prompt, { session })`): one conversation, several turns. The
@@ -1015,10 +1070,17 @@ export class WorkflowService {
 
   async replyInteraction(runId: string, interactionId: string, answers: string[][]): Promise<void> {
     this.refuseNativeForm(runId, interactionId)
-    if (!(await this.deps.broker.reply(runId, interactionId, answers))) {
+    const outcome = await this.deps.broker.reply(runId, interactionId, answers)
+    if (outcome === "not_pending") {
+      throw new WorkflowProtocolError("conflict", "That interaction is not pending.")
+    }
+    if (outcome === "bad_answers") {
+      throw new WorkflowProtocolError("conflict", "The answer does not fit this interaction's options.")
+    }
+    if (outcome === "undeliverable") {
       throw new WorkflowProtocolError(
         "conflict",
-        "That interaction is not pending, or the answer does not fit its options.",
+        "The answer could not be delivered; the question is still pending — try again.",
       )
     }
   }

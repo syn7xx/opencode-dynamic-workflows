@@ -42,7 +42,7 @@ function registered(location: string): WorkflowService {
     config: DEFAULT_CONFIG,
     instance: "test",
     opencodeVersion: "2.1.0",
-    approvals: { get: async () => false, set: async () => {} },
+    approvals: { get: async () => false, set: async () => {}, clear: async () => {} },
     gatewayUrl: () => null,
   })
   locationSlot(location).state.service = { service }

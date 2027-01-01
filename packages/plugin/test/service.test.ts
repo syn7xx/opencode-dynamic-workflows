@@ -4,24 +4,38 @@ import { mkdtemp, rm } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 
+import { parse, type ParseError } from "jsonc-parser"
+
 import { createBroker } from "../src/broker"
 import { createJournal, journalRoot, processStartedAt, type Journal, type JournalRecord } from "../src/journal"
-import { emptyUsage, type Run, type Unit } from "../src/protocol"
+import { emptyUsage, WorkflowProtocolError, type Run, type Unit } from "../src/protocol"
+import { globalConfigDir } from "../src/registry"
 import { newRun, createRunStore } from "../src/runs"
-import { DEFAULT_CONFIG } from "../src/service/config"
-import { originalSessions, WorkflowService } from "../src/service/service"
+import { DEFAULT_CONFIG, parseConfig, type PluginConfig } from "../src/service/config"
+import { PLUGIN_NAME, originalSessions, WorkflowService } from "../src/service/service"
+import { SettingsOutput } from "../src/service/settings"
+import { realish } from "../src/service/settings-file"
 import { createUnitIndex } from "../src/units"
 import { createFakeHost, type FakeHostOptions } from "./fake-host"
 
 const project = await mkdtemp(path.join(os.tmpdir(), "wf-service-"))
 afterAll(() => rm(project, { recursive: true, force: true }))
 
-function service(options: { approved?: boolean; attached?: boolean; location?: string; host?: FakeHostOptions } = {}) {
+function service(
+  options: {
+    approved?: boolean
+    attached?: boolean
+    location?: string
+    host?: FakeHostOptions
+    config?: PluginConfig
+  } = {},
+) {
   const index = createUnitIndex()
   const location = options.location ?? project
   const store = createRunStore(location)
   const journal = createJournal(journalRoot(location), { onError: () => {} })
   const host = createFakeHost(index, options.host)
+  let approved = options.approved === true
   return {
     journal,
     store,
@@ -33,10 +47,18 @@ function service(options: { approved?: boolean; attached?: boolean; location?: s
       store,
       journal,
       broker: createBroker({ store, attached: () => options.attached === true }),
-      config: DEFAULT_CONFIG,
+      config: options.config ?? DEFAULT_CONFIG,
       instance: "test",
       opencodeVersion: "2.1.0",
-      approvals: { get: async () => options.approved === true, set: async () => {} },
+      approvals: {
+        get: async () => approved,
+        set: async () => {
+          approved = true
+        },
+        clear: async () => {
+          approved = false
+        },
+      },
       gatewayUrl: () => null,
     }),
   }
@@ -281,7 +303,7 @@ describe("durable resume — a decomposed Workflow resumes from its own journal"
       host: {
         model: caller,
         seedSessions: [{ id: "p" }],
-        reply: (call) => (call.text.includes("b") ? { error: "boom" } : { text: "ok" }),
+        reply: (call) => (call.prompt.includes("b") ? { error: "boom" } : { text: "ok" }),
       },
     })
     const started = await first.service.startRun({ name: "inherit", args: {}, parentSessionID: "p" })
@@ -699,6 +721,69 @@ describe("transcripts", () => {
     expect(bounds.has(2)).toBe(false)
   })
 
+  it("matches the prompt a helper-session directive rides on: the sent text carries it as a suffix", async () => {
+    const { turnBoundaries, toTranscript } = await import("../src/service/service")
+    const out = toTranscript("ses_x", [
+      {
+        type: "user",
+        content: [{ type: "text", text: "review\n\nHelper sessions: create them with `session.create` …" }],
+      },
+      { type: "assistant", content: [{ type: "text", text: "a1" }] },
+    ])
+    const bounds = turnBoundaries(out.messages, [{ ordinal: 1, prompt: "review" }])
+    expect([...bounds.entries()]).toEqual([[1, 0]])
+  })
+
+  it("matches a restarted Unit's turn: the opening carries the restart prefix before the prompt", async () => {
+    const { turnBoundaries, toTranscript } = await import("../src/service/service")
+    const { RESTART_TURN_PREFIX } = await import("../src/helper-marker")
+    const out = toTranscript("ses_x", [
+      { type: "user", content: [{ type: "text", text: "review" }] },
+      { type: "assistant", content: [{ type: "text", text: "a1" }] },
+      {
+        type: "user",
+        content: [
+          {
+            type: "text",
+            text: `${RESTART_TURN_PREFIX}review\n\nHelper sessions: create them with \`session.create\` …`,
+          },
+        ],
+      },
+      { type: "assistant", content: [{ type: "text", text: "a2" }] },
+    ])
+    const bounds = turnBoundaries(out.messages, [
+      { ordinal: 1, prompt: "review" },
+      { ordinal: 2, prompt: "review" },
+    ])
+    expect([...bounds.entries()]).toEqual([
+      [1, 0],
+      [2, 2],
+    ])
+  })
+
+  it("a user reply that merely starts with a prompt is not that turn's opening", async () => {
+    const { turnBoundaries, toTranscript } = await import("../src/service/service")
+    const prompt = "continue\n\nHelper sessions: create them with `session.create` …"
+    const out = toTranscript("ses_x", [
+      { type: "user", content: [{ type: "text", text: prompt }] },
+      { type: "assistant", content: [{ type: "text", text: "a1" }] },
+      // An ask answer in the shared session that happens to begin with the next turn's prompt.
+      { type: "user", content: [{ type: "text", text: "continue with option B" }] },
+      { type: "assistant", content: [{ type: "text", text: "a2" }] },
+      { type: "user", content: [{ type: "text", text: prompt }] },
+      { type: "assistant", content: [{ type: "text", text: "a3" }] },
+    ])
+    const bounds = turnBoundaries(out.messages, [
+      { ordinal: 1, prompt: "continue" },
+      { ordinal: 2, prompt: "continue" },
+    ])
+    // The bare-prefix reply is skipped; turn 2 opens at the real directed prompt.
+    expect([...bounds.entries()]).toEqual([
+      [1, 0],
+      [2, 4],
+    ])
+  })
+
   it("a continued Unit's transcript is its own turn; `whole` returns the conversation", async () => {
     const { service: svc } = service({ approved: true })
     const started = await svc.startRun({
@@ -724,7 +809,7 @@ export default defineWorkflow({
     expect(own.earlier).toBe(2)
     // Only the second turn: its prompt and its answer, nothing from the first.
     expect(own.messages.map((message) => message.role)).toEqual(["user", "assistant"])
-    expect(own.messages[0]!.parts[0]).toMatchObject({ text: "second turn" })
+    expect(own.messages[0]!.parts[0]).toMatchObject({ text: expect.stringContaining("second turn") })
 
     const whole = await svc.getTranscript(run.runId, second.unitId, { whole: true })
     expect(whole.turns).toBe(2)
@@ -735,6 +820,293 @@ export default defineWorkflow({
     const firstTurn = await svc.getTranscript(run.runId, units[0]!.unitId)
     expect(firstTurn.earlier).toBeUndefined()
     expect(firstTurn.messages.map((message) => message.role)).toEqual(["user", "assistant"])
-    expect(firstTurn.messages[0]!.parts[0]).toMatchObject({ text: "first turn" })
+    expect(firstTurn.messages[0]!.parts[0]).toMatchObject({ text: expect.stringContaining("first turn") })
+  })
+})
+
+describe("settings — what the desktop settings page reads and writes", () => {
+  const made: string[] = []
+  afterAll(() => Promise.all(made.map((dir) => rm(dir, { recursive: true, force: true }))))
+  const fresh = async (prefix = "wf-settings-") => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), prefix))
+    made.push(dir)
+    return dir
+  }
+  /** The protocol error code a call failed with ("resolved" when it did not fail). */
+  const codeOf = async (run: () => Promise<unknown>): Promise<string> => {
+    try {
+      await run()
+      return "resolved"
+    } catch (error) {
+      return error instanceof WorkflowProtocolError ? error.code : `unexpected: ${String(error)}`
+    }
+  }
+  /** Set an env var for the calls inside `try`, restoring whatever was there before. */
+  const withEnv = (key: string, value: string | undefined, run: () => Promise<void>): Promise<void> => {
+    const prev = process.env[key]
+    const restore = () => {
+      if (prev === undefined) delete process.env[key]
+      else process.env[key] = prev
+    }
+    if (value === undefined) delete process.env[key]
+    else process.env[key] = value
+    return run().then(restore, (error) => {
+      restore()
+      throw error
+    })
+  }
+
+  it("settings() reports the effective config, defaults, inline approval, dirs and project-config flag", async () => {
+    const { service: svc } = service({
+      approved: true,
+      config: parseConfig({ inline: "bogus", maxConcurrentUnits: 2 }),
+    })
+    delete process.env.OPENCODE_DISABLE_PROJECT_CONFIG
+    delete process.env.OPENCODE_CONFIG_PROJECT_DISABLE
+    const out = await svc.settings()
+    // `config` is the parsed options (invalid `inline` fell back to the default; the valid limit is kept)…
+    expect(out.config).toEqual({ ...DEFAULT_CONFIG, inline: "ask", maxConcurrentUnits: 2 })
+    // …`defaults` is DEFAULT_CONFIG itself.
+    expect(out.defaults).toEqual(DEFAULT_CONFIG)
+    expect(out.inlineApproval).toBe(true)
+    expect(out.projectConfig).toBe(true)
+    expect(out.globalDir).toBe(globalConfigDir())
+    // The plugin's own directory on disk (for the "record written by a path install" case).
+    expect(out.packageDir.endsWith(path.join("packages", "plugin"))).toBe(true)
+    // The output speaks the protocol shape the RPC will publish.
+    expect(SettingsOutput.parse(out)).toEqual(out)
+  })
+
+  it("settings() points defaultFile at the existing global opencode.json(c), else <globalDir>/opencode.jsonc", async () => {
+    const root = await fresh("wf-settings-xdg-")
+    await withEnv("XDG_CONFIG_HOME", path.join(root, "xdg"), async () => {
+      const { service: svc } = service()
+      const dir = globalConfigDir()
+      expect(dir).toBe(path.join(root, "xdg", "opencode"))
+      // The page receives real-pathed files (entry paths arrive realpath'd), so compare canonically —
+      // a temp dir on macOS lives under a symlinked prefix.
+      const real = realish(dir)
+      // Nothing exists yet: the file OpenCode itself would create.
+      expect((await svc.settings()).defaultFile).toBe(path.join(real, "opencode.jsonc"))
+      // An existing opencode.json is preferred over the not-yet-existing jsonc…
+      await Bun.write(path.join(dir, "opencode.json"), "{}")
+      expect((await svc.settings()).defaultFile).toBe(path.join(real, "opencode.json"))
+      // …and when both exist the jsonc wins, like OpenCode's own config writer (last existing candidate).
+      await Bun.write(path.join(dir, "opencode.jsonc"), "{}")
+      expect((await svc.settings()).defaultFile).toBe(path.join(real, "opencode.jsonc"))
+    })
+  })
+
+  it("settings() reports projectConfig: false when project configs are disabled by env", async () => {
+    const { service: svc } = service()
+    await withEnv("OPENCODE_DISABLE_PROJECT_CONFIG", undefined, async () => {
+      await withEnv("OPENCODE_CONFIG_PROJECT_DISABLE", undefined, async () => {
+        expect((await svc.settings()).projectConfig).toBe(true)
+      })
+      expect((await svc.settings()).projectConfig).toBe(true)
+    })
+    await withEnv("OPENCODE_DISABLE_PROJECT_CONFIG", "true", async () => {
+      expect((await svc.settings()).projectConfig).toBe(false)
+    })
+    // The documented alias.
+    await withEnv("OPENCODE_CONFIG_PROJECT_DISABLE", "1", async () => {
+      expect((await svc.settings()).projectConfig).toBe(false)
+    })
+  })
+
+  it("resetInlineApproval clears the project approval, so the inline gate asks again", async () => {
+    const location = await fresh("wf-settings-reset-")
+    const { service: svc } = service({ location, approved: true })
+    expect((await svc.settings()).inlineApproval).toBe(true)
+    await svc.resetInlineApproval()
+    expect((await svc.settings()).inlineApproval).toBe(false)
+    // inlineGate now falls through to a person: an unattached save is refused again, and the script never loads.
+    await expect(svc.saveInline(sideEffect("wfResetGate"), "kept", "p")).rejects.toThrow("no one approved")
+    expect(marked("wfResetGate")).toBe(false)
+  })
+
+  it("saveSettings applies a patch to an allowed config file and keeps the rest verbatim", async () => {
+    const location = await fresh()
+    const file = path.join(location, "opencode.jsonc")
+    await Bun.write(file, '{\n  // kept\n  "plugins": []\n}\n')
+    const { service: svc } = service({ location })
+    const result = await svc.saveSettings({ file, patch: { maxConcurrentUnits: 3, "limits.maxUnits": 7 } })
+    expect(result).toEqual({ ok: true, file })
+    const errors: ParseError[] = []
+    const parsed = parse(await Bun.file(file).text(), errors, { allowTrailingComma: true })
+    expect(errors).toEqual([])
+    expect(parsed).toEqual({
+      plugins: [{ package: PLUGIN_NAME, options: { maxConcurrentUnits: 3, limits: { maxUnits: 7 } } }],
+    })
+    expect(await Bun.file(file).text()).toContain("// kept")
+  })
+
+  it("saveSettings({ removeEntry: true }) removes our entry and keeps the rest", async () => {
+    const location = await fresh()
+    const file = path.join(location, "opencode.json")
+    await Bun.write(
+      file,
+      JSON.stringify({ plugins: [{ package: "other/pkg" }, { package: PLUGIN_NAME, options: { notify: false } }] }),
+    )
+    const { service: svc } = service({ location })
+    expect(await svc.saveSettings({ file, removeEntry: true })).toEqual({ ok: true, file })
+    const errors: ParseError[] = []
+    const parsed = parse(await Bun.file(file).text(), errors, { allowTrailingComma: true })
+    expect(errors).toEqual([])
+    expect(parsed).toEqual({ plugins: [{ package: "other/pkg" }] })
+  })
+
+  it("saveSettings refuses a file outside the editable locations: forbidden, naming the path", async () => {
+    const location = await fresh()
+    const outside = await fresh("wf-settings-outside-")
+    const file = path.join(outside, "opencode.jsonc") // the right name, but not a config location for this project
+    await Bun.write(file, "{}")
+    const { service: svc } = service({ location })
+    expect(await codeOf(() => svc.saveSettings({ file, patch: { notify: false } }))).toBe("forbidden")
+    await expect(svc.saveSettings({ file, patch: { notify: false } })).rejects.toThrow(file)
+    await expect(svc.saveSettings({ file, patch: { notify: false } })).rejects.toThrow(
+      "which the settings page does not edit",
+    )
+    // The wrong file name is refused the same way — and nothing was written anywhere.
+    expect(await codeOf(() => svc.saveSettings({ file: path.join(location, "config.json"), patch: {} }))).toBe(
+      "forbidden",
+    )
+    expect(await Bun.file(file).text()).toBe("{}")
+  })
+
+  it("saveSettings rejects an invalid patch with invalid_args and writes nothing", async () => {
+    const location = await fresh()
+    const file = path.join(location, "opencode.jsonc")
+    const original = '{\n  "plugins": []\n}\n'
+    await Bun.write(file, original)
+    const { service: svc } = service({ location })
+    expect(await codeOf(() => svc.saveSettings({ file, patch: { "gateway.port": 70_000 } }))).toBe("invalid_args")
+    expect(await codeOf(() => svc.saveSettings({ file, patch: { "not.an.option": 1 } }))).toBe("invalid_args")
+    expect(await Bun.file(file).text()).toBe(original)
+  })
+
+  it("saveSettings reports an unparseable file as invalid_state", async () => {
+    const location = await fresh()
+    const file = path.join(location, "opencode.json")
+    await Bun.write(file, "{ not json ]")
+    const { service: svc } = service({ location })
+    expect(await codeOf(() => svc.saveSettings({ file, patch: { notify: false } }))).toBe("invalid_state")
+  })
+})
+
+/**
+ * Stage 3 of plan web-interactions-form-answer-fit: the "service → store" link of the chain that must carry an
+ * answer given outside the desktop (web form via the Gateway route, or any RPC) to the desktop panel. The call
+ * lands in `service.replyInteraction` → `broker.reply` → `store.apply("interaction.resolved")` →
+ * `store.subscribe`. The Gateway hooks exactly this seam (`gateway/server.ts`) and that is all the web needs.
+ * The only bridge that re-emits protocol events onto the OpenCode bus `rpc.workflow.event` — the stream the
+ * desktop panel reads (`gui-ps/host.ts` `subscribeEvents` over `Server.OnEvent`) — is the plugin's rpc bridge
+ * (`host/plugin.ts`, `unsubscribeRpc`), subscribed to its OWN location's `service.deps.store`.
+ *
+ * Stage-3 verdict: THIS link is intact — the test below is green: a store subscriber receives
+ * `interaction.resolved` with the correct `data.interactionId`/`answers`, and the pending card leaves
+ * `run.interactions`. The rest of the chain, by code: the reducer applies the event correctly
+ * (`ui/state.ts` `applyToRun` case "interaction.resolved" removes the card); the panel renders the card from
+ * the live state (`gui-ps/views.ts` `run.interactions[0]`) and `onNotice` (`gui-ps/model.ts`) only raises
+ * toasts; the catch-up is structurally sound — the heartbeat every 20 s (`HEARTBEAT_SECONDS`) calls
+ * `sync.poll()` → `catchup(state.seq)` → RPC `eventsSince` (window `EVENT_WINDOW = 5000`, `runs.ts`;
+ * `ATTACH_TTL_MS` only bounds the attach surface).
+ *
+ * THE GAP (stage 4's target) is DELIVERY inside the desktop host VM: `rpc.events.emit("event", …)`
+ * (`host/plugin.ts`, failures swallowed) → OpenCode bus → `Server.OnEvent("rpc.workflow.event",
+ * { allServers: true })` in the sandbox (`gui-ps/host.ts`, which expects a `{ data: ProtocolEvent }`
+ * envelope). Bun fixtures cannot cover it — there is no VM host here. Two suspects in order: (1) the bus
+ * events never reach the VM, or reach it in a different envelope (if the host delivers the ProtocolEvent
+ * itself, `event.data` is the inner payload and the reducer silently drops it as a foreign event at
+ * `ui/state.ts` `applyEvent` because `event.location` is undefined); (2) if a stuck card outlives the 20 s
+ * heartbeat in practice, the VM heartbeat itself (`task.delay`) or the busy-queue (`GuiSync.receive` while
+ * `busy`) is also suspect — instrument `subscribeEvents` and `poll()` in the VM first. Note the
+ * multi-location asymmetry seen along the way: run-scoped RPC methods resolve the owning instance
+ * (`serviceForRun`), but `listRuns`/`eventsSince`/`attach` and the bridge subscription serve the instance's
+ * own location only, so a Run of another location is neither listed nor catch-up-able from a panel bound to
+ * its own directory (the observed stuck-card repro must be the same-location case).
+ *
+ * Stage-4 verdict: suspect (1) is refuted by the installed host types (`@opencode/plugin` 2.6.7): `Server.OnEvent`
+ * fires `ServerEvent<T> = { type, data: T, … }` and the RPC runtime publishes the emitted payload as `data`
+ * verbatim (`rpc-runtime`'s `event()` validates `event.data` against the event schema), so `gui-ps/host.ts`
+ * unwraps it correctly; suspect (2) is VM-runtime behavior unverifiable from bun. The actual in-repo gap was the
+ * state that HOLDS the card: the desktop's answer mode (`PanelState.answer`) was never pruned when the
+ * interaction settled elsewhere — the TUI has that prune (`src/tui/views.tsx`), the Psychoscript port lost it
+ * (its `ask.settledElsewhere` copy existed in every locale catalog with no user). Stage 4 restored it:
+ * `settledElsewhere` (`src/ui/answer.ts`, regression-tested in `test/tui/answer.test.ts`) wired into the run
+ * pane (`gui-ps/views.ts`), so any state refresh — live event or heartbeat catch-up — clears the held form.
+ */
+describe("an API answer reaches store subscribers as interaction.resolved", () => {
+  it("replyInteraction publishes the resolved record with the answered interactionId, and the pending card leaves", async () => {
+    const { service: svc, store } = service({ attached: true })
+    const resolved: Array<{ seq: number; runId: string; data: { interactionId: string; answers?: string[][] } }> = []
+    const off = store.subscribe((event) => {
+      if (event.type === "interaction.resolved")
+        resolved.push({
+          seq: event.seq,
+          runId: event.runId,
+          data: event.data as { interactionId: string; answers?: string[][] },
+        })
+    })
+
+    const started = await svc.startRun({ source: sideEffect("wfAnswerEvent"), parentSessionID: "p" })
+    let pending = store.get(started.runId)?.interactions[0]
+    for (let tries = 0; !pending && tries < 50; tries++) {
+      await Bun.sleep(10)
+      pending = store.get(started.runId)?.interactions[0]
+    }
+    expect(pending?.approval?.action).toBe("run")
+
+    // The web form / RPC path: the same call the Gateway route and the rpc bridge make.
+    await svc.replyInteraction(started.runId, pending!.interactionId, [["Run once"]])
+    await started.done
+
+    const record = resolved.find((entry) => entry.runId === started.runId)
+    expect(record).toBeDefined()
+    expect(record!.data.interactionId).toBe(pending!.interactionId)
+    expect(record!.data.answers).toEqual([["Run once"]])
+    // The reducer's input is correct: the card is out of the live state the panel renders from.
+    expect(store.get(started.runId)?.interactions).toEqual([])
+    off()
+  })
+
+  it("replyInteraction tells an unknown or settled interaction from an answer that does not fit", async () => {
+    const { service: svc, store } = service({ attached: true })
+    const started = await svc.startRun({ source: sideEffect("wfAnswerFit"), parentSessionID: "p" })
+    let pending = store.get(started.runId)?.interactions[0]
+    for (let tries = 0; !pending && tries < 50; tries++) {
+      await Bun.sleep(10)
+      pending = store.get(started.runId)?.interactions[0]
+    }
+    expect(pending?.approval?.action).toBe("run")
+
+    // Distinct conflict texts over the same error kind: already-answered/absent vs mismatched answer.
+    await expect(svc.replyInteraction(started.runId, "no-such-interaction", [["Run once"]])).rejects.toThrow(
+      "That interaction is not pending.",
+    )
+    await expect(svc.replyInteraction(started.runId, pending!.interactionId, [["Bogus"]])).rejects.toThrow(
+      "The answer does not fit this interaction's options.",
+    )
+
+    // Clean up: the bad answer left the approval pending.
+    await svc.replyInteraction(started.runId, pending!.interactionId, [["Run once"]])
+    await started.done
+  })
+})
+
+describe("parseConfig — startMode", () => {
+  it("defaults to background when the option is absent", () => {
+    expect(parseConfig(undefined).startMode).toBe("background")
+    expect(parseConfig({}).startMode).toBe("background")
+  })
+  it("keeps startMode: sync", () => {
+    expect(parseConfig({ startMode: "sync" }).startMode).toBe("sync")
+  })
+  it("keeps startMode: background", () => {
+    expect(parseConfig({ startMode: "background" }).startMode).toBe("background")
+  })
+  it("falls back to background for any other value", () => {
+    expect(parseConfig({ startMode: "bogus" }).startMode).toBe("background")
+    expect(parseConfig({ startMode: 1 }).startMode).toBe("background")
   })
 })

@@ -194,11 +194,12 @@ export async function drive(
   text: string,
   title = "live driver",
 ): Promise<{ sessionID: string; messages: any[] }> {
-  const [providerID, id] = LIVE_MODEL.split("/", 2) as [string, string]
+  const [providerID, raw] = LIVE_MODEL.split("/", 2) as [string, string]
+  const [id, variant] = raw.split("#", 2)
   const session = await server.client.session.create({
     title,
     agent: "build",
-    model: { providerID, id },
+    model: { providerID, id, variant },
     location: { directory: server.project },
   } as never)
   await server.client.session.prompt({ sessionID: session.id, text } as never)

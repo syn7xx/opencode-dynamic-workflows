@@ -5,7 +5,8 @@ Agent guidance for this repo. The plugin, its TUI, the authoring API and the Gat
 
 - Target OpenCode **2.1.0+** only. Use V2 sources only: https://opencode.ai/v2/docs/ and the installed
   `@opencode/*` types.
-- Before you finish a change, run `bun run check` (format, lint, types, tests, protocol schemas, README copy).
+- `bun run check` is the gate (format, lint, types, tests, protocol schemas, README copy) — git hooks run
+  it at commit/push; run it early, and never pipe it through `tail`.
 - Change the root `README.md`, never `packages/plugin/README.md`; regenerate the npm copy with
   `bun run packages/plugin/script/sync-readme.ts`.
 - Commit and pull request titles follow Conventional Commits; see `CONTRIBUTING.md`.

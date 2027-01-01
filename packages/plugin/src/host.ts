@@ -27,6 +27,8 @@ export interface HostCreateInput {
   metadata: Record<string, unknown>
   permissions: HostPermissionRule[]
   location?: { directory: string }
+  /** Parent session: desktop (2.6.0+) hides children from the top-level list until "subagents" is enabled. */
+  parentID?: string
 }
 
 export interface HostTokens {

@@ -9,7 +9,14 @@
  */
 import type { PendingInteraction, Run, Unit, WorkflowListing } from "../protocol"
 import { errorText } from "../ui/api"
-import { cleanupPending as runCleanupPending, cleanupRun as runCleanupRun, type CleanupOutcome } from "../ui/cleanup"
+import {
+  cleanupPending as runCleanupPending,
+  cleanupRun as runCleanupRun,
+  fetchHelperSessions,
+  type CleanupDiscovery,
+  type CleanupOutcome,
+  type ListSessions,
+} from "../ui/cleanup"
 import { emptyState, type SyncState } from "../ui/state"
 import { createApi, subscribeEvents, type ServerLike } from "./host"
 import { GuiSync } from "./sync"
@@ -221,19 +228,31 @@ export class WorkflowController {
     await this.guard("Restart Unit", () => this.api.restartUnit({ runId, unitId }))
   }
 
-  /** Delete one terminal Run's Unit sessions; `remove` is the host's delete-session call. Null on failure. */
-  async cleanupRun(run: Run, remove: (sessionID: string) => Promise<void>): Promise<CleanupOutcome | null> {
-    const outcome = await this.guard("Clean up", () => runCleanupRun(run, { api: this.api, remove }))
+  /** Discover a terminal Run's helpers before its confirm dialog; the error line reports a failure. */
+  async discoverCleanup(run: Run, list: ListSessions): Promise<CleanupDiscovery | null> {
+    return (await this.guard("Clean up", () => fetchHelperSessions(run, list))) ?? null
+  }
+
+  /** Delete one terminal Run's Unit and helper sessions; `io` is the host's delete-session and list calls. */
+  async cleanupRun(
+    run: Run,
+    io: { remove: (sessionID: string, directory: string | undefined) => Promise<void>; list: ListSessions },
+    discovery?: CleanupDiscovery,
+  ): Promise<CleanupOutcome | null> {
+    const outcome = await this.guard("Clean up", () => runCleanupRun(run, { api: this.api, ...io }, discovery))
     if (outcome) await this.sync.hydrate(run.runId)
     return outcome ?? null
   }
 
-  /** Delete the Unit sessions of every finished Run marked for cleanup. Null on failure. */
-  async cleanupPending(remove: (sessionID: string) => Promise<void>): Promise<CleanupOutcome[] | null> {
+  /** Delete the Unit and helper sessions of every finished Run marked for cleanup. Null on failure. */
+  async cleanupPending(io: {
+    remove: (sessionID: string, directory: string | undefined) => Promise<void>
+    list: ListSessions
+  }): Promise<CleanupOutcome[] | null> {
     const finished = Object.values(this.state.runs)
       .map((slot) => slot.entry)
       .filter((entry) => !entry.live)
-    const outcomes = await this.guard("Clean up", () => runCleanupPending(finished, { api: this.api, remove }))
+    const outcomes = await this.guard("Clean up", () => runCleanupPending(finished, { api: this.api, ...io }))
     if (outcomes) await this.sync.resync("cleanup")
     return outcomes ?? null
   }

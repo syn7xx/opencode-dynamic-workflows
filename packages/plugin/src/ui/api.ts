@@ -18,6 +18,7 @@ import type {
   RunStatus,
   Unit,
 } from "../protocol"
+import type { SaveSettingsInput, SettingsOutput } from "../protocol/settings"
 
 export interface WorkflowApi {
   info(): Promise<InfoOutput>
@@ -50,6 +51,9 @@ export interface WorkflowApi {
     epoch?: string
   }): Promise<{ events: ProtocolEvent[]; complete: boolean; latest: number; epoch?: string }>
   pair(): Promise<{ code: string; expiresAt: number; url: string }>
+  settings(): Promise<SettingsOutput>
+  saveSettings(input: SaveSettingsInput): Promise<{ ok: true }>
+  resetInlineApproval(): Promise<{ ok: true }>
 }
 
 /** The RPC event stream, as the OpenCode client delivers it (`rpc.workflow.event`). */
@@ -84,6 +88,9 @@ const METHODS = [
   "detach",
   "eventsSince",
   "pair",
+  "settings",
+  "saveSettings",
+  "resetInlineApproval",
 ] as const satisfies ReadonlyArray<keyof WorkflowApi>
 
 /** Bind a raw RPC client (from `client.rpc(WorkflowRpc)`) to one location. */

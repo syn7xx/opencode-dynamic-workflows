@@ -18,6 +18,7 @@ import { cleanupPending, pairDevice } from "./flows"
 import type { ServerLike } from "./host"
 import { plural, t } from "./i18n"
 import { WorkflowController } from "./model"
+import { SettingsController, settingsEntries } from "./settings"
 import { renderStrip } from "./strip"
 import { renderPanel, type Loop } from "./views"
 
@@ -225,6 +226,60 @@ export default plugin.defineWindow((ctx) => {
     group: group(),
     keywords: "workflow pair browser device",
     run: () => void pairDevice(ctx, defaultController()),
+  })
+
+  // Desktop Settings › Workflows: status and options, editable per scope (global / this project). The
+  // controller loads outside of renders; its contribution joins `refreshers`, so a state change also
+  // re-runs the page.
+  const settings = new SettingsController({ ctx, server, changed: changedAndRefresh })
+  // `title` and `entries` are strings frozen at registration (the host indexes `entries` without drawing the
+  // page), so a language change must re-register — but only that: `refreshers` fires on every Run event and
+  // keystroke, and a Withdraw + Add there tears the page down mid-typing (the fields stop accepting input).
+  // The quota page's guard: re-register on a signature change, else keep the contribution (the render memo
+  // still picks up controller state).
+  let settingsPage: ReturnType<typeof ctx.AddSettingsPage> | null = null
+  let settingsSignature = ""
+  const registerSettingsPage = (): void => {
+    const signature = JSON.stringify([
+      t(ctx, "panel.title"),
+      t(ctx, "settings.description"),
+      settings.out?.inlineApproval === true,
+      settings.gatewayOn,
+    ])
+    if (settingsPage !== null && signature === settingsSignature) return
+    settingsSignature = signature
+    settingsPage?.Withdraw()
+    settingsPage = ctx.AddSettingsPage({
+      id: "settings",
+      title: t(ctx, "panel.title"),
+      description: t(ctx, "settings.description"),
+      icon: "task",
+      entries: settingsEntries(ctx, settings.out?.inlineApproval === true, settings.gatewayOn),
+      render: (view) => settings.render(view),
+      renderActions: (view) => settings.renderActions(view),
+    })
+  }
+  registerSettingsPage()
+  refreshers.push({ Refresh: registerSettingsPage })
+
+  // The page shows the project it was opened from: Settings detaches the routed session, so remember the
+  // last routed directory while it stays defined (the quota page's trick) and re-read on a change.
+  const routed = ctx.GetService("Sessions").Routed()?.directory
+  if (routed) settings.directory = routed
+  ctx.GetService("Sessions").RoutedChanged.Connect((session) => {
+    const directory = session?.directory
+    if (!directory || directory === settings.directory) return
+    settings.directory = directory
+    void settings.load()
+  })
+  void settings.load()
+
+  ctx.AddCommand({
+    id: "settings",
+    title: t(ctx, "command.openSettings"),
+    group: group(),
+    keywords: "workflow settings options config",
+    run: () => ctx.GetService("Layout").OpenSettings("settings"),
   })
 
   ctx.Disposing.Connect(() => {

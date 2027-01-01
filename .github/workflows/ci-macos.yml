@@ -1,0 +1,36 @@
+name: CI (macOS)
+
+# The macOS runner pool is the smallest one GitHub Actions offers, and a macOS job can sit in the queue for hours
+# while the Linux and Windows jobs of the same commit finish in a minute. So macOS is deliberately NOT a required
+# check on `main`: it runs on a pull request only when asked for with the `ci:macos` label, or on demand.
+#
+# Ask for it when the change touches the host adapter, path handling, the TUI, the desktop plugin, or anything
+# platform-specific. Development happens on macOS, so local testing usually covers it already.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  # Its own group and never cancel-in-progress: a job that waited hours for a runner must not be thrown away by the
+  # next push to the same branch. The Linux/Windows workflow cancels superseded runs; this one queues instead.
+  group: ci-macos-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (macos-15)
+    # A `synchronize` event re-runs a labelled pull request for each new commit, which is what you want once the
+    # label is on. Without the label the job is skipped, so it never blocks anything.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ci:macos')
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun test

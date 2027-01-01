@@ -9,6 +9,7 @@
  */
 import type { PendingInteraction, Run, WorkflowListing } from "../protocol"
 import { findForm, formAnswer } from "../ui/answer"
+import { cleanupTargets, type ListSessions, unitOnlyDiscovery } from "../ui/cleanup"
 import { savedArgs, workflowName } from "../ui/format"
 import { prettyJson } from "./format"
 import { t } from "./i18n"
@@ -34,13 +35,41 @@ function directoryOf(ctx: PluginContext): string | undefined {
   return ctx.GetService("Sessions").Routed()?.directory
 }
 
-/** Best-effort removal of one session (a Unit's transcript), through the server the surface talks to. */
-export function removeSession(ctx: PluginContext, sessionID: string): Promise<void> {
-  return serverOf(ctx)
-    .RequestAsync("DELETE", `/api/session/${encodeURIComponent(sessionID)}`, undefined, {
-      directory: directoryOf(ctx),
-    })
-    .then(() => undefined)
+/**
+ * Removal of one session (a Unit's transcript), through the server the surface talks to. `directory` is the
+ * session's own location (the Run's, or the Unit's for worktree Units); the routed session's directory is only
+ * the fallback. A 404 is "already gone": it resolves, so the caller counts the session as deleted even when the
+ * client's error text names nothing ("HTTP 404"). Every other failure throws the response's message — a refusal
+ * the person must see.
+ */
+export async function removeSession(ctx: PluginContext, sessionID: string, directory?: string): Promise<void> {
+  const res = await serverOf(ctx).RequestAsync("DELETE", `/api/session/${encodeURIComponent(sessionID)}`, undefined, {
+    directory: directory ?? directoryOf(ctx),
+  })
+  if (res.status === 404) return
+  // `ok` is the host's 2xx verdict; the status check is belt-and-braces for a host that sets `ok` on an error.
+  if (!res.ok || res.status >= 400) throw new Error(res.error || res.text || `HTTP ${res.status}`)
+}
+
+/**
+ * The listing half of helper discovery: `GET /api/session` scoped to a directory (the same routing as
+ * `removeSession`), `parentID` narrowing to a Unit's exact children, `cursor` walking the pages.
+ */
+function listSessions(ctx: PluginContext): ListSessions {
+  return async ({ parentID, directory, cursor }) => {
+    const query = [
+      parentID && `parentID=${encodeURIComponent(parentID)}`,
+      cursor && `cursor=${encodeURIComponent(cursor)}`,
+    ]
+      .filter(Boolean)
+      .join("&")
+    const res = await serverOf(ctx).RequestAsync<{
+      data?: Array<{ id: string; title?: string | null }>
+      cursor?: { next?: string | null }
+    }>("GET", `/api/session${query ? `?${query}` : ""}`, undefined, { directory: directory ?? directoryOf(ctx) })
+    if (!res.ok || res.status >= 400) throw new Error(res.error || res.text || `HTTP ${res.status}`)
+    return { data: res.json?.data ?? [], cursor: { next: res.json?.cursor?.next ?? null } }
+  }
 }
 
 /**
@@ -94,20 +123,29 @@ export async function replyInteraction(
   }
 }
 
-/** Delete the Unit sessions of every finished Run marked for cleanup, and report the outcome. */
+/** Delete the Unit and helper sessions of every finished Run marked for cleanup, and report the outcome. */
 export async function cleanupPending(ctx: PluginContext, controller: WorkflowController): Promise<void> {
-  const outcomes = await controller.cleanupPending((id) => removeSession(ctx, id))
+  const outcomes = await controller.cleanupPending({
+    remove: (id, directory) => removeSession(ctx, id, directory),
+    list: listSessions(ctx),
+  })
   if (!outcomes) return
   const deleted = outcomes.reduce((sum, outcome) => sum + outcome.deleted, 0)
+  const failures = outcomes.flatMap((outcome) => outcome.failures)
   const toast = ctx.GetService("Toast")
   if (outcomes.length === 0) {
     toast.Show({ title: t(ctx, "toast.noSaved"), description: "" })
     return
   }
-  toast.Show({
-    title: t(ctx, "toast.cleaned", { runs: outcomes.length, deleted }),
-    variant: "success",
-  })
+  if (failures.length)
+    toast.Show({
+      title: t(ctx, "toast.cleanupFailed", { deleted, failed: failures.length, error: failures[0]!.error }),
+    })
+  else
+    toast.Show({
+      title: t(ctx, "toast.cleaned", { runs: outcomes.length, deleted }),
+      variant: "success",
+    })
 }
 
 /** Ask for a one-use pairing code and show it, so a browser on another device can pair. */
@@ -212,25 +250,48 @@ export async function saveRun(
   if (saved) ctx.GetService("Toast").Show({ title: t(ctx, "toast.saved", { key: saved.key }), variant: "success" })
 }
 
-/** Delete a terminal Run's Unit sessions, after a confirmation. */
+/** Delete a terminal Run's Unit and helper sessions, after a confirmation that states the volume honestly. */
 export async function deleteUnits(ctx: PluginContext, controller: WorkflowController, run: Run): Promise<void> {
-  const targets = [...new Set(run.units.map((unit) => unit.sessionID).filter((id): id is string => !!id))]
-  if (targets.length === 0) {
+  const io = {
+    remove: (id: string, directory: string | undefined) => removeSession(ctx, id, directory),
+    list: listSessions(ctx),
+  }
+  // Discovery before the confirm: the text's numbers are exactly what cleanupRun then deletes (passed through).
+  // A failed listing falls back to Unit sessions only — a broken listing must not block what is reachable.
+  const discovery = (await controller.discoverCleanup(run, io.list)) ?? unitOnlyDiscovery(run)
+  if (discovery.targets.length === 0) {
     ctx.GetService("Toast").Show({ title: t(ctx, "toast.noSessions") })
     return
   }
+  const units = cleanupTargets(run).length
+  const marked = discovery.targets.length - units
   const ok = await ctx.GetService("Dialog").ConfirmAsync({
     title: t(ctx, "confirm.deleteTitle"),
-    body: t(ctx, "confirm.deleteBody", { count: targets.length, name: workflowName(run) }),
+    body: t(ctx, "confirm.deleteBody", {
+      count: units,
+      name: workflowName(run),
+      helpers: marked + discovery.cascadeCount,
+      marked,
+      cascade: discovery.cascadeCount,
+    }),
     confirmLabel: t(ctx, "confirm.delete"),
     destructive: true,
   })
   if (!ok) return
-  const outcome = await controller.cleanupRun(run, (id) => removeSession(ctx, id))
-  if (outcome)
+  const outcome = await controller.cleanupRun(run, io, discovery)
+  if (!outcome) return
+  if (outcome.failures.length)
+    ctx.GetService("Toast").Show({
+      title: t(ctx, "toast.cleanupFailed", {
+        deleted: outcome.deleted,
+        failed: outcome.failures.length,
+        error: outcome.failures[0]!.error,
+      }),
+    })
+  else
     ctx.GetService("Toast").Show({
       title: t(ctx, "toast.cleaned", { runs: 1, deleted: outcome.deleted }),
-      variant: outcome.failures.length ? "default" : "success",
+      variant: "success",
     })
 }
 

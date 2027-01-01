@@ -1,5 +1,5 @@
 import type { WorkflowListing } from "@syn7xx/opencode-dynamic-workflows/protocol"
-import { createMemo, createResource, createSignal, For, onCleanup, onMount, Show } from "solid-js"
+import { createEffect, createMemo, createResource, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 
 import {
   ActionButton,
@@ -18,25 +18,27 @@ import {
   elapsed,
   formatCost,
   formatCount,
+  fullTime,
   relativeTime,
   shortId,
   shortLocation,
   tokenBreakdown,
   totalTokens,
 } from "./format"
+import { plural, t } from "./i18n/i18n"
 import { navigate, runPath } from "./router"
 import { describeFields, parseArgs, templateFor } from "./schema"
 import { filterLibrary, phasePosition, type LibraryFilter } from "./state"
 
-const STATUS_FILTERS: { value: LibraryFilter["status"]; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "live", label: "Live" },
-  { value: "waiting", label: "Waiting" },
-  { value: "running", label: "Running" },
-  { value: "succeeded", label: "Succeeded" },
-  { value: "failed", label: "Failed" },
-  { value: "stopped", label: "Stopped" },
-  { value: "interrupted", label: "Interrupted" },
+const STATUS_FILTERS: { value: LibraryFilter["status"]; key: string }[] = [
+  { value: "all", key: "filter.all" },
+  { value: "live", key: "filter.live" },
+  { value: "waiting", key: "filter.waiting" },
+  { value: "running", key: "filter.running" },
+  { value: "succeeded", key: "filter.succeeded" },
+  { value: "failed", key: "filter.failed" },
+  { value: "stopped", key: "filter.stopped" },
+  { value: "interrupted", key: "filter.interrupted" },
 ]
 
 export function LibraryPage() {
@@ -46,13 +48,19 @@ export function LibraryPage() {
   const [filter, setFilter] = createSignal<LibraryFilter>({ status: "all", search: "", location: "all" })
   let search: HTMLInputElement | undefined
   const onKey = (event: KeyboardEvent) => {
-    if (event.key === "/" && !(event.target as HTMLElement).closest("input, textarea, select, [contenteditable]")) {
+    if (
+      (event.key === "/" || event.code === "Slash") &&
+      !(event.target as HTMLElement).closest("input, textarea, select, [contenteditable]")
+    ) {
       event.preventDefault()
       search?.focus()
     }
   }
+  createEffect(() => {
+    document.title = t("app.title")
+  })
   onMount(() => {
-    document.title = "Workflows"
+    document.title = t("app.title")
     window.addEventListener("keydown", onKey)
   })
   onCleanup(() => window.removeEventListener("keydown", onKey))
@@ -73,8 +81,7 @@ export function LibraryPage() {
             </svg>
           </span>
           <div>
-            <strong>{waiting().length === 1 ? "A Run is" : `${waiting().length} Runs are`} waiting on you.</strong>{" "}
-            Answer on the Run before automation takes the answer back.
+            <strong>{plural("library.waitingBanner", waiting().length)}</strong> {t("library.waitingHint")}
             <div class="links">
               <For each={waiting().slice(0, 5)}>
                 {(entry) => (
@@ -91,21 +98,21 @@ export function LibraryPage() {
       <section class="panel" aria-labelledby="runs-title">
         <header class="panel-head wrap">
           <h1 id="runs-title">
-            Runs{" "}
+            {t("library.title")}{" "}
             <span class="muted num">
               {visible().length === runs().length ? runs().length : `${visible().length}/${runs().length}`}
             </span>
           </h1>
           <div class="filters" role="search">
             <label class="sr-only" for="run-search">
-              Search Runs
+              {t("library.searchLabel")}
             </label>
             <input
               id="run-search"
               ref={search}
               class="input input-sm"
               type="search"
-              placeholder="Search (press /)"
+              placeholder={t("library.searchPlaceholder")}
               aria-keyshortcuts="/"
               value={filter().search}
               onInput={(event) => setFilter({ ...filter(), search: event.currentTarget.value })}
@@ -116,7 +123,7 @@ export function LibraryPage() {
                 }
               }}
             />
-            <div class="segmented" role="radiogroup" aria-label="Status filter" onKeyDown={radioKeys}>
+            <div class="segmented" role="radiogroup" aria-label={t("aria.statusFilter")} onKeyDown={radioKeys}>
               <For each={STATUS_FILTERS}>
                 {(option) => (
                   <button
@@ -128,14 +135,14 @@ export function LibraryPage() {
                     class="seg"
                     onClick={() => setFilter({ ...filter(), status: option.value })}
                   >
-                    {option.label}
+                    {t(option.key)}
                   </button>
                 )}
               </For>
             </div>
             <Show when={multiLocation()}>
               <label class="sr-only" for="run-location">
-                Location
+                {t("col.location")}
               </label>
               <select
                 id="run-location"
@@ -143,7 +150,7 @@ export function LibraryPage() {
                 value={filter().location}
                 onChange={(event) => setFilter({ ...filter(), location: event.currentTarget.value })}
               >
-                <option value="all">All locations</option>
+                <option value="all">{t("library.allLocations")}</option>
                 <For each={locations()}>
                   {(location) => <option value={location}>{shortLocation(location)}</option>}
                 </For>
@@ -156,10 +163,10 @@ export function LibraryPage() {
           fallback={
             <Empty>
               {!loaded()
-                ? "Loading Runs…"
+                ? t("library.loadingRuns")
                 : runs().length === 0
-                  ? "No Runs yet. Start a Workflow below, or from an OpenCode session."
-                  : "No Runs match the filter."}
+                  ? t("library.noRuns")
+                  : t("library.noMatches")}
             </Empty>
           }
         >
@@ -167,16 +174,16 @@ export function LibraryPage() {
             <table class="table" onKeyDown={rowKeys}>
               <thead>
                 <tr>
-                  <th>Workflow</th>
-                  <th>Status</th>
-                  <th>Phase</th>
-                  <th>Units</th>
-                  <th class="r">Tokens</th>
-                  <th class="r">Cost</th>
-                  <th class="r">Elapsed</th>
-                  <th class="r">Started</th>
+                  <th>{t("col.workflow")}</th>
+                  <th>{t("col.status")}</th>
+                  <th>{t("col.phase")}</th>
+                  <th>{t("col.units")}</th>
+                  <th class="r">{t("col.tokens")}</th>
+                  <th class="r">{t("col.cost")}</th>
+                  <th class="r">{t("col.elapsed")}</th>
+                  <th class="r">{t("col.started")}</th>
                   <Show when={multiLocation()}>
-                    <th>Location</th>
+                    <th>{t("col.location")}</th>
                   </Show>
                 </tr>
               </thead>
@@ -196,10 +203,10 @@ export function LibraryPage() {
                       <td class="nowrap">
                         <StatusBadge status={entry.status} />
                         <Show when={entry.live}>
-                          <Tag tone="live">live</Tag>
+                          <Tag tone="live">{t("conn.live")}</Tag>
                         </Show>
                         <Show when={entry.waiting}>
-                          <Tag tone="attention">waiting</Tag>
+                          <Tag tone="attention">{t("tag.waiting")}</Tag>
                         </Show>
                       </td>
                       <td class="muted truncate">{phasePosition(entry) ?? "—"}</td>
@@ -211,10 +218,10 @@ export function LibraryPage() {
                           value={entry.settledUnits}
                           total={entry.units}
                           failed={entry.failedUnits}
-                          label="Units settled"
+                          label={t("aria.unitsSettled")}
                         />
                         <Show when={entry.failedUnits > 0}>
-                          <span class="err small"> {entry.failedUnits} failed</span>
+                          <span class="err small"> {plural("count.failed", entry.failedUnits)}</span>
                         </Show>
                       </td>
                       <td class="r num" title={tokenBreakdown(entry.usage)}>
@@ -226,7 +233,7 @@ export function LibraryPage() {
                           ? "—"
                           : elapsed(entry.startedAt, entry.endedAt, app.now())}
                       </td>
-                      <td class="r muted nowrap" title={new Date(entry.startedAt).toLocaleString()}>
+                      <td class="r muted nowrap" title={fullTime(entry.startedAt)}>
                         {relativeTime(entry.startedAt, app.now())}
                       </td>
                       <Show when={multiLocation()}>
@@ -254,13 +261,10 @@ function WorkflowsPanel() {
   return (
     <section class="panel" aria-labelledby="workflows-title">
       <header class="panel-head">
-        <h2 id="workflows-title">Durable Workflows</h2>
-        <span class="muted small">saved under .opencode/workflows/</span>
+        <h2 id="workflows-title">{t("library.durableWorkflows")}</h2>
+        <span class="muted small">{t("library.savedUnder")}</span>
       </header>
-      <Show
-        when={locations().length > 0}
-        fallback={<p class="muted pad">No location is registered with the Gateway.</p>}
-      >
+      <Show when={locations().length > 0} fallback={<p class="muted pad">{t("library.noLocations")}</p>}>
         <For each={locations()}>
           {(location) => <LocationWorkflows location={location} showLocation={locations().length > 1} />}
         </For>
@@ -283,13 +287,10 @@ function LocationWorkflows(props: { location: string; showLocation: boolean }) {
         </h3>
       </Show>
       <Show when={!listing.error} fallback={<ErrorNote error={listing.error} retry={() => void refetch()} />}>
-        <Show when={listing()} fallback={<p class="muted pad">Loading…</p>}>
+        <Show when={listing()} fallback={<p class="muted pad">{t("state.loading")}</p>}>
           {(data) => (
             <>
-              <Show
-                when={data().workflows.length > 0}
-                fallback={<p class="muted pad">No durable Workflows in this project.</p>}
-              >
+              <Show when={data().workflows.length > 0} fallback={<p class="muted pad">{t("library.noWorkflows")}</p>}>
                 <ul class="workflows">
                   <For each={data().workflows}>
                     {(workflow) => <WorkflowRow location={props.location} workflow={workflow} />}
@@ -298,7 +299,7 @@ function LocationWorkflows(props: { location: string; showLocation: boolean }) {
               </Show>
               <Show when={data().failures.length > 0}>
                 <div class="note note-error">
-                  <strong>Workflows that failed to load:</strong>
+                  <strong>{t("library.loadFailures")}</strong>
                   <ul class="plain">
                     <For each={data().failures}>
                       {(failure) => (
@@ -315,8 +316,9 @@ function LocationWorkflows(props: { location: string; showLocation: boolean }) {
                   <For each={data().collisions}>
                     {(collision) => (
                       <div>
-                        <span class="mono">{collision.key}</span>: using <span class="mono">{collision.kept}</span>,
-                        shadowing <span class="mono">{collision.shadowed}</span>
+                        <span class="mono">{collision.key}</span>: {t("library.using")}{" "}
+                        <span class="mono">{collision.kept}</span>, {t("library.shadowing")}{" "}
+                        <span class="mono">{collision.shadowed}</span>
                       </div>
                     )}
                   </For>
@@ -352,16 +354,16 @@ function WorkflowRow(props: { location: string; workflow: WorkflowListing }) {
           </Show>
           <span class="muted truncate wf-desc">{w().description}</span>
           <Show when={w().phases.length > 0}>
-            <span class="muted small nowrap">{w().phases.length} phases</span>
+            <span class="muted small nowrap">{plural("count.phases", w().phases.length)}</span>
           </Show>
           <span class="btn btn-xs" aria-hidden="true">
-            Start…
+            {t("library.start")}
           </span>
         </summary>
         <div class="wf-body">
           <Show when={w().whenToUse}>
             <p>
-              <span class="muted">When to use:</span> {w().whenToUse}
+              <span class="muted">{t("library.whenToUse")}</span> {w().whenToUse}
             </p>
           </Show>
           <Show when={w().phases.length > 0}>
@@ -387,12 +389,12 @@ function WorkflowRow(props: { location: string; workflow: WorkflowListing }) {
           >
             <Show when={fields().length > 0}>
               <table class="table fields">
-                <caption class="sr-only">Arguments</caption>
+                <caption class="sr-only">{t("library.arguments")}</caption>
                 <thead>
                   <tr>
-                    <th>Argument</th>
-                    <th>Type</th>
-                    <th>Description</th>
+                    <th>{t("col.argument")}</th>
+                    <th>{t("col.type")}</th>
+                    <th>{t("col.description")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -412,7 +414,10 @@ function WorkflowRow(props: { location: string; workflow: WorkflowListing }) {
               </table>
             </Show>
             <label class="field" for={`${id()}-args`}>
-              <span class="field-label">Args (JSON){w().args ? "" : " — this Workflow declares none"}</span>
+              <span class="field-label">
+                {t("library.argsJson")}
+                {w().args ? "" : t("library.argsNone")}
+              </span>
               <textarea
                 id={`${id()}-args`}
                 class="mono"
@@ -445,10 +450,10 @@ function WorkflowRow(props: { location: string; workflow: WorkflowListing }) {
                   navigate(runPath(runId))
                 }}
               >
-                Start Run
+                {t("library.startRun")}
               </ActionButton>
               <button type="button" class="btn btn-ghost btn-sm" onClick={() => setText(template())}>
-                Reset args
+                {t("library.resetArgs")}
               </button>
             </div>
           </form>

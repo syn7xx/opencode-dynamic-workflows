@@ -3,6 +3,7 @@ import { createMemo, For, Show } from "solid-js"
 
 import { Link } from "./components"
 import { shortId } from "./format"
+import { locale, plural, setLocale, t, type Locale } from "./i18n/i18n"
 import { navigate, runPath } from "./router"
 import { ThemeToggle } from "./theme-toggle"
 
@@ -41,7 +42,7 @@ export function RunsRail(props: RailProps) {
   const blocked = createMemo(() => rows().filter((entry) => entry.waiting).length)
 
   return (
-    <aside class="rail" aria-label="Runs">
+    <aside class="rail" aria-label={t("rail.runsLabel")}>
       <div class="rail-head">
         <Link href="/" class="brand">
           <span class="brand-mark" aria-hidden="true">
@@ -61,23 +62,23 @@ export function RunsRail(props: RailProps) {
       </div>
 
       <div class="rail-label">
-        <span class="cap">Runs</span>
+        <span class="cap">{t("rail.runsLabel")}</span>
         <span class="mono muted">{total()}</span>
         <Show when={props.runs.length > SHOWN}>
-          <span class="muted small">· newest {SHOWN}</span>
+          <span class="muted small">· {t("rail.newest", { count: SHOWN })}</span>
         </Show>
         <Show when={blocked() > 0}>
           {/* Counted from the Runs on screen, which is what the red edges below show. */}
-          <span class="muted small">· {blocked()} blocked</span>
+          <span class="muted small">· {plural("rail.blocked", blocked())}</span>
         </Show>
       </div>
 
-      <nav class="rack" aria-label="All Runs">
+      <nav class="rack" aria-label={t("rail.allRuns")}>
         <Show when={!props.runsLoaded}>
-          <p class="muted small pad">Loading Runs…</p>
+          <p class="muted small pad">{t("rail.loading")}</p>
         </Show>
         <Show when={props.runsLoaded && rows().length === 0}>
-          <p class="muted small pad">No Runs yet.</p>
+          <p class="muted small pad">{t("rail.empty")}</p>
         </Show>
         <For each={rows()}>
           {(entry) => (
@@ -97,7 +98,7 @@ export function RunsRail(props: RailProps) {
               </span>
               <Show when={entry.waiting}>
                 <span class="rack-flag" aria-hidden="true" />
-                <span class="sr-only">Waiting on a person</span>
+                <span class="sr-only">{t("rail.waitingOnPerson")}</span>
               </Show>
             </Link>
           )}
@@ -114,23 +115,29 @@ export function RunsRail(props: RailProps) {
               if (first && first !== props.runId) navigate(runPath(first))
               else document.getElementById("run-waiting")?.scrollIntoView({ block: "start" })
             }}
-            title={
-              props.unattended === 1
-                ? "1 Run is waiting on a person"
-                : `${props.unattended} Runs are waiting on a person`
-            }
+            title={plural("rail.unattendedTitle", props.unattended)}
           >
             <span class="lamp" aria-hidden="true" />
-            {props.unattended === 1 ? "1 waiting on you" : `${props.unattended} waiting on you`}
+            {plural("rail.unattended", props.unattended)}
           </button>
         </Show>
         <span class="spacer" />
+        <select
+          class="btn btn-ghost btn-xs lang-select"
+          title={t("app.langTitle")}
+          aria-label={t("app.langTitle")}
+          value={locale()}
+          onChange={(event) => setLocale(event.currentTarget.value as Locale)}
+        >
+          <option value="ru">Русский</option>
+          <option value="en">English</option>
+        </select>
         <ThemeToggle />
         <Show when={props.version}>
           <span class="mono muted">v{props.version}</span>
         </Show>
         <button type="button" class="btn btn-ghost btn-xs" onClick={() => props.onPair()} title={props.pairLabel}>
-          {props.paired ? "paired" : "pair"}
+          {props.paired ? t("app.paired") : t("action.pair")}
         </button>
       </div>
     </aside>

@@ -16,6 +16,7 @@
  */
 import type { z } from "zod"
 
+import { helperPromptDirective, RESTART_TURN_PREFIX } from "./helper-marker"
 import {
   finalAssistant,
   type EngineHost,
@@ -375,11 +376,27 @@ async function runUnitUnsafe(
     }
   } else {
     try {
+      // Link the Unit to its parent so desktop keeps it out of the top-level list. The parent may be gone
+      // (deleted since the Run started): any read failure creates the Unit unlinked, exactly as before.
+      // A Unit with its own location (a worktree or an explicit `location`) is never linked: OpenCode ignores
+      // `location` when `parentID` is set and creates the child in the parent's directory, which would silently run
+      // the Unit in the launching session's checkout instead of its own. Such a Unit stays a top-level session,
+      // as it was before linking existed.
+      // The read is raced against abort: a hung parent read must not outlive the Unit's deadline.
+      const reading = Promise.resolve(host.session.get({ sessionID: spec.parentSessionID })).then(
+        (parent) => ({ parent }),
+        () => ({ parent: null }),
+      )
+      const read = await Promise.race([reading, aborted.then((why) => ({ why }))])
+      if ("why" in read)
+        return fail(interruptedBeforeSession(read.why), read.why === "stopped" || read.why === "aborted")
+      const link = read.parent && !spec.unitLocation
       const creating = Promise.resolve(
         host.session.create({
           title: unitTitle(spec.workflow, spec.label, spec.subagent),
           agent: spec.subagent,
           ...(spec.model ? { model: spec.model } : {}),
+          ...(link ? { parentID: spec.parentSessionID } : {}),
           metadata: {
             workflow: {
               protocol: 1,
@@ -623,7 +640,9 @@ async function runUnitUnsafe(
 
   try {
     const retries = spec.schema ? Math.max(0, spec.retries ?? DEFAULT_RETRIES) : 0
-    let text = spec.prompt
+    // The helper-session convention rides on every prompt (see helper-marker.ts): this is the only place the
+    // Unit's own session id and the Run's id are known together.
+    let text = `${spec.prompt}\n\n${helperPromptDirective(spec.runId, sessionID)}`
     let lastText: string | undefined
     let lastError: string | undefined
 
@@ -669,7 +688,8 @@ async function runUnitUnsafe(
         binding.result = undefined
         binding.lastError = undefined
         binding.restarts += 1
-        text = `The workflow operator restarted this task. Start again from the beginning:\n\n${spec.prompt}`
+        // The restart text is built from the raw prompt, so the directive goes here too.
+        text = `${RESTART_TURN_PREFIX}${spec.prompt}\n\n${helperPromptDirective(spec.runId, sessionID)}`
         turn -= 1
         continue
       }

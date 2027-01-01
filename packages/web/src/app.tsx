@@ -6,6 +6,7 @@ import { ErrorNote, Link } from "./components"
 import { App as AppCtx, type AppContext } from "./context"
 import { shortId } from "./format"
 import { EventHub, type LocationStatus } from "./hub"
+import { locale, t } from "./i18n/i18n"
 import { LibraryPage } from "./library"
 import { RunsRail } from "./rail"
 import { currentPath, parseRoute, runPath } from "./router"
@@ -72,7 +73,7 @@ export function App() {
     setToasts((list) => [...list.slice(-4), { ...toast, id }])
     setLiveText(toast.message)
     setTimeout(
-      () => setToasts((list) => list.filter((t) => t.id !== id)),
+      () => setToasts((list) => list.filter((toast_) => toast_.id !== id)),
       toast.tone === "error" ? 9000 : toast.tone === "attention" ? 12000 : 4000,
     )
   }
@@ -125,6 +126,10 @@ export function App() {
     for (const { location } of loaded.locations) hub.ensure(location)
     hub.retain(loaded.locations.map((entry) => entry.location))
   }
+  // index.html ships `lang="en"`: keep it in step with the locale, or assistive tech voices Russian text in English.
+  createEffect(() => {
+    document.documentElement.lang = locale()
+  })
   // A token was issued or dropped: the header's paired state comes from the Gateway, so ask again.
   createEffect(on(tokenRevision, () => void (info() && reloadInfo().catch(() => {})), { defer: true }))
 
@@ -185,12 +190,12 @@ export function App() {
           })
           const what =
             interaction.kind === "permission"
-              ? "a permission decision"
+              ? t("toast.permission")
               : interaction.kind === "approval"
-                ? "approval to run an inline Workflow"
-                : "an answer"
-          const message = `A Run needs ${what} (${shortId(event.runId)}).`
-          // On that Run's page the ask is on screen already: announce it, but skip the visual toast.
+                ? t("toast.approval")
+                : t("toast.answer")
+          const message = t("toast.runNeeds", { what, id: shortId(event.runId) })
+          // On that Run's page the panel is right there: announce it, but skip the visual toast.
           if (runId() === event.runId) setLiveText(message)
           else
             push({ message, tone: "attention", href: runPath(event.runId), interactionId: interaction.interactionId })
@@ -265,14 +270,15 @@ export function App() {
 
   const connection = createMemo(() => {
     const values = [...statuses().values()]
-    if (values.length === 0) return { state: "idle" as const, label: "no streams" }
-    if (values.some((status) => status === "unauthorized")) return { state: "error" as const, label: "not authorized" }
+    if (values.length === 0) return { state: "idle" as const, label: t("conn.noStreams") }
+    if (values.some((status) => status === "unauthorized"))
+      return { state: "error" as const, label: t("conn.unauthorized") }
     // A stream that ended for good (a 404: an older Gateway, a location this process no longer serves) never
     // reconnects; showing it as "connecting" would be a lie.
-    if (values.some((status) => status === "closed")) return { state: "error" as const, label: "disconnected" }
-    if (values.every((status) => status === "open")) return { state: "ok" as const, label: "live" }
-    if (values.some((status) => status === "retrying")) return { state: "warn" as const, label: "reconnecting" }
-    return { state: "warn" as const, label: "connecting" }
+    if (values.some((status) => status === "closed")) return { state: "error" as const, label: t("conn.disconnected") }
+    if (values.every((status) => status === "open")) return { state: "ok" as const, label: t("conn.live") }
+    if (values.some((status) => status === "retrying")) return { state: "warn" as const, label: t("conn.reconnecting") }
+    return { state: "warn" as const, label: t("conn.connecting") }
   })
   // Only complain about a stream that stayed down for a few seconds.
   const [stale, setStale] = createSignal(false)
@@ -295,7 +301,7 @@ export function App() {
   return (
     <>
       <a class="skip" href="#main">
-        Skip to content
+        {t("app.skipToContent")}
       </a>
       <div class="shell">
         <Show when={info()}>
@@ -313,10 +319,10 @@ export function App() {
               paired={Boolean(loaded().auth.device)}
               pairLabel={
                 loaded().auth.device
-                  ? `Paired as ${loaded().auth.device!.name}`
+                  ? t("app.pairedAs", { name: loaded().auth.device!.name })
                   : loaded().auth.loopback
-                    ? "Read-only · pair this browser to control Runs"
-                    : "Pair this browser"
+                    ? t("app.readOnlyPairLong")
+                    : t("app.pairThisBrowser")
               }
               onPair={() => void requestPairing()}
             />
@@ -325,7 +331,7 @@ export function App() {
         <div class="shell-body">
           <Show when={stale()}>
             <div class="banner" role="status">
-              Live updates are disconnected; figures may be stale. Reconnecting…
+              {t("app.staleBanner")}
             </div>
           </Show>
 
@@ -333,11 +339,7 @@ export function App() {
             <Switch>
               <Match when={needsPairing()}>
                 <div class="page narrow">
-                  <PairingForm
-                    intro="This Gateway needs a device token for this browser. Open the Workflows panel in the OpenCode TUI and create a pairing code, then enter it here."
-                    onPaired={() => void boot()}
-                    api={api}
-                  />
+                  <PairingForm intro={t("app.pairingIntro")} onPaired={() => void boot()} api={api} />
                 </div>
               </Match>
               <Match when={bootError()}>
@@ -375,7 +377,7 @@ export function App() {
               </Match>
               <Match when={true}>
                 <div class="page">
-                  <p class="muted">Connecting to the Gateway…</p>
+                  <p class="muted">{t("app.connecting")}</p>
                 </div>
               </Match>
             </Switch>
@@ -392,15 +394,18 @@ export function App() {
             <div class="toast" data-tone={toast.tone} role={toast.tone === "error" ? "alert" : undefined}>
               <span>{toast.message}</span>
               <Show when={toast.href}>
-                <Link href={toast.href!} onClick={() => setToasts((list) => list.filter((t) => t.id !== toast.id))}>
-                  Open
+                <Link
+                  href={toast.href!}
+                  onClick={() => setToasts((list) => list.filter((toast_) => toast_.id !== toast.id))}
+                >
+                  {t("action.open")}
                 </Link>
               </Show>
               <button
                 type="button"
                 class="btn btn-ghost btn-xs"
-                aria-label="Dismiss"
-                onClick={() => setToasts((list) => list.filter((t) => t.id !== toast.id))}
+                aria-label={t("action.dismiss")}
+                onClick={() => setToasts((list) => list.filter((toast_) => toast_.id !== toast.id))}
               >
                 <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
                   <path
@@ -437,9 +442,9 @@ export function App() {
 function NotFound() {
   return (
     <div class="page narrow">
-      <h1>Not found</h1>
+      <h1>{t("app.notFound")}</h1>
       <p>
-        <Link href="/">Back to the library</Link>
+        <Link href="/">{t("app.backToLibrary")}</Link>
       </p>
     </div>
   )
@@ -495,12 +500,12 @@ function PairingForm(props: {
         void submit()
       }}
     >
-      <h1>Pair this browser</h1>
+      <h1>{t("app.pairTitle")}</h1>
       <Show when={props.intro}>
         <p>{props.intro}</p>
       </Show>
       <label class="field">
-        <span class="field-label">Pairing code</span>
+        <span class="field-label">{t("app.pairingCode")}</span>
         <input
           class="input mono code-input"
           autocomplete="one-time-code"
@@ -513,7 +518,7 @@ function PairingForm(props: {
         />
       </label>
       <label class="field">
-        <span class="field-label">Device name</span>
+        <span class="field-label">{t("app.deviceName")}</span>
         <input class="input" value={name()} onInput={(event) => setName(event.currentTarget.value)} />
       </label>
       <Show when={error()}>
@@ -523,7 +528,7 @@ function PairingForm(props: {
       </Show>
       <div class="controls">
         <button type="submit" class="btn btn-primary" disabled={busy() || !code().trim()}>
-          Pair
+          {t("action.pair")}
         </button>
         <Show when={props.loopback}>
           <button
@@ -531,13 +536,13 @@ function PairingForm(props: {
             class="btn"
             disabled={busy()}
             onClick={() => void local()}
-            title="This browser runs on the Gateway's machine"
+            title={t("app.pairLocalTitle")}
           >
-            Pair this local browser
+            {t("app.pairLocal")}
           </button>
         </Show>
       </div>
-      <p class="muted small">The token is kept in this browser's local storage and sent only in request headers.</p>
+      <p class="muted small">{t("app.tokenNote")}</p>
     </form>
   )
 }
@@ -554,17 +559,14 @@ function PairingDialog(props: {
     <dialog
       ref={dialog}
       class="dialog"
-      aria-label="Pair this browser"
+      aria-label={t("app.pairTitle")}
       onCancel={(event) => {
         event.preventDefault()
         props.onClose(false)
       }}
     >
       <PairingForm
-        intro={
-          props.reason ??
-          "Control actions need a device token. Get a pairing code from the Workflows panel in the OpenCode TUI."
-        }
+        intro={props.reason ?? t("app.pairDialogIntro")}
         api={props.api}
         loopback={props.loopback}
         onPaired={() => props.onClose(true)}
@@ -572,7 +574,7 @@ function PairingDialog(props: {
       <div class="controls">
         <span class="spacer" />
         <button type="button" class="btn btn-ghost btn-sm" onClick={() => props.onClose(false)}>
-          Cancel
+          {t("action.cancel")}
         </button>
       </div>
     </dialog>
