@@ -18,7 +18,7 @@ import {
   type CleanupDeps,
   type ListSessions,
 } from "../../src/ui/cleanup"
-import { startLive, until, type LiveServer } from "./harness"
+import { startLive, succeeded, until, untilRun, warmUp, type LiveServer } from "./harness"
 
 // Units have no native session-create/fork tools — a helper-creating Unit uses its own opencode client (the
 // Recipe-Master precedent this plan came from). The workflow hands the Unit the ready fixture client and one
@@ -64,41 +64,7 @@ describe("helper-session cleanup (live)", () => {
       await server.client.session.remove({ sessionID }, at)
     }
     list = (input) => server.client.session.list(input)
-    // 2.7.0 serve loads config plugins lazily on the first session activity, not at boot: give it one warm-up
-    // turn (bounded — a stalled provider must not hang the hook), then wait for the workflow RPC to appear.
-    const settle = async (id: string, ms: number): Promise<void> => {
-      let timer: ReturnType<typeof setTimeout> | undefined
-      try {
-        await Promise.race([
-          server.client.session.wait({ sessionID: id } as never),
-          new Promise((_, reject) => {
-            timer = setTimeout(() => reject(new Error(`warm-up turn did not settle in ${ms}ms`)), ms)
-          }),
-        ])
-      } finally {
-        clearTimeout(timer)
-      }
-    }
-    let warmed = false
-    for (let attempt = 0; attempt < 2 && !warmed; attempt++) {
-      const warm = await server.client.session.create({ title: "warmup", agent: "build" } as never)
-      try {
-        await server.client.session.prompt({ sessionID: warm.id, text: "Reply with exactly: OK" } as never)
-        await settle(warm.id, 90_000)
-        warmed = true
-      } catch (error) {
-        console.log(`warm-up attempt ${attempt + 1} failed: ${error}`)
-      }
-    }
-    if (!warmed) throw new Error("the warm-up turn failed twice — the model provider is not answering")
-    await until(async () => {
-      try {
-        await api.info()
-        return true
-      } catch {
-        return false
-      }
-    }, 30_000)
+    await warmUp(server)
   })
   afterAll(async () => {
     await server?.stop()
@@ -109,11 +75,7 @@ describe("helper-session cleanup (live)", () => {
     const started = await api.startRun({
       source: HELPERS(path.resolve(import.meta.dir, "helper-client.ts"), server.url, server.password),
     })
-    const run = await until(async () => {
-      const { run: current } = await api.getRun({ runId: started.runId })
-      if (current.status === "failed") throw new Error(`Run failed: ${current.error}`)
-      return current.status === "succeeded" ? current : undefined
-    }, 240_000)
+    const run = await untilRun(server, started.runId, succeeded, 240_000)
     const unitID = run.units.map((unit) => unit.sessionID).find((id): id is string => !!id)!
     expect(unitID).toBeString()
     // keep: the finished Run is NOT marked for cleanup — nothing is deleted on its own.
@@ -163,11 +125,7 @@ describe("helper-session cleanup (live)", () => {
       patch: { retention: "delete-on-success" },
     })
     const started = await api.startRun({ source: SIMPLE })
-    const run = await until(async () => {
-      const { run: current } = await api.getRun({ runId: started.runId })
-      if (current.status === "failed") throw new Error(`Run failed: ${current.error}`)
-      return current.status === "succeeded" ? current : undefined
-    }, 240_000)
+    const run = await untilRun(server, started.runId, succeeded, 240_000)
     // Marked, not deleted: deletion waits for a surface action.
     expect(run.cleanup).toBe("pending")
 

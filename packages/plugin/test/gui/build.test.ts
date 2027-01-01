@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
-import { existsSync, readFileSync, readdirSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
 import path from "node:path"
 
 /**
@@ -15,6 +16,52 @@ import path from "node:path"
 const guiDir = path.resolve(import.meta.dir, "..", "..", "gui")
 const manifestPath = path.join(guiDir, "plugin.toml")
 const initPath = path.join(guiDir, "init.js")
+
+// Why a rebuild into a throwaway folder instead of mtimes or hashing a hand-maintained input list: the bundle's
+// inputs reach beyond `src/gui-ps/` (the shared core `src/ui/**`, root `runs.ts`/`progress.ts`/`helper-marker.ts`,
+// `src/protocol/`, `package.json`'s version), so a list would rot — one missed entry is a false green — while the
+// rebuild takes ~15 ms and a content comparison does not react to `touch` or the clock.
+test.skipIf(!existsSync(initPath))("the built GUI plugin folder matches a fresh build", async () => {
+  const tmp = mkdtempSync(path.join(tmpdir(), "gui-fresh-"))
+  try {
+    // The build must run from the repo root — the same cwd as `bun run build:gui-ps` and the acceptance suite's
+    // `bun run build`: path comments inside the bundle are relative to the cwd
+    // (`// packages/plugin/src/gui-ps/init.ts`), so a build from the package directory differs byte-for-byte
+    // (checked 01.01: cmp → exit 1, first divergence at line 60) — without the explicit cwd this test is always
+    // red. Async spawn: spawnSync would block the event loop.
+    const proc = Bun.spawn(["bun", "packages/plugin/script/build-gui-ps.ts", "--out", tmp], {
+      cwd: path.resolve(import.meta.dir, "..", "..", "..", ".."),
+      stdout: "pipe",
+      stderr: "pipe",
+    })
+    await proc.exited
+    if (proc.exitCode !== 0) {
+      throw new Error(`fresh gui build failed:\n${await new Response(proc.stderr).text()}`)
+    }
+
+    const stale: string[] = []
+    const differs = (rel: string) => {
+      const built = path.join(guiDir, rel)
+      return !existsSync(built) || !readFileSync(path.join(tmp, rel)).equals(readFileSync(built))
+    }
+    for (const rel of ["init.js", "plugin.toml"]) if (differs(rel)) stale.push(rel)
+    const freshLocales = readdirSync(path.join(tmp, "locales"))
+      .filter((n) => n.endsWith(".json"))
+      .toSorted()
+    for (const name of freshLocales) if (differs(`locales/${name}`)) stale.push(`locales/${name}`)
+    // A catalog a fresh build would not produce is stale too: the build wipes the output folder before writing.
+    for (const name of readdirSync(path.join(guiDir, "locales"))) {
+      if (name.endsWith(".json") && !freshLocales.includes(name)) stale.push(`locales/${name}`)
+    }
+    if (stale.length > 0) {
+      throw new Error(
+        `gui/ is stale — run bun run build:gui-ps (OpenCode Desktop loads this folder): ${stale.join(", ")}`,
+      )
+    }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
 
 test.skipIf(!existsSync(initPath))("the built GUI plugin folder is a valid plugin.toml + init.js", () => {
   // 1. The manifest names a window entry that exists and a contract the host understands.

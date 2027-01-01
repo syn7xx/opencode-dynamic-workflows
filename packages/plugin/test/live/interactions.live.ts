@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 
-import { drive, startLive, toolOutput, until, type LiveServer } from "./harness"
+import { drive, startLive, succeeded, toolOutput, until, untilRun, warmUp, type LiveServer } from "./harness"
 
 const ASK = `import { defineWorkflow } from "@syn7xx/opencode-dynamic-workflows/workflow"
 export default defineWorkflow({
@@ -95,41 +95,7 @@ beforeAll(async () => {
       "notes.txt": "secret-line-42\n",
     },
   })
-  // 2.7.0 serve loads config plugins lazily on the first session activity, not at boot: give it one warm-up
-  // turn (bounded — a stalled provider must not hang the hook), then wait for the workflow RPC to appear.
-  const settle = async (id: string, ms: number): Promise<void> => {
-    let timer: ReturnType<typeof setTimeout> | undefined
-    try {
-      await Promise.race([
-        server.client.session.wait({ sessionID: id } as never),
-        new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error(`warm-up turn did not settle in ${ms}ms`)), ms)
-        }),
-      ])
-    } finally {
-      clearTimeout(timer)
-    }
-  }
-  let warmed = false
-  for (let attempt = 0; attempt < 2 && !warmed; attempt++) {
-    const warm = await server.client.session.create({ title: "warmup", agent: "build" } as never)
-    try {
-      await server.client.session.prompt({ sessionID: warm.id, text: "Reply with exactly: OK" } as never)
-      await settle(warm.id, 90_000)
-      warmed = true
-    } catch (error) {
-      console.log(`warm-up attempt ${attempt + 1} failed: ${error}`)
-    }
-  }
-  if (!warmed) throw new Error("the warm-up turn failed twice — the model provider is not answering")
-  await until(async () => {
-    try {
-      await w().getRun({ runId: "00000000-0000-0000-0000-000000000000" })
-      return true
-    } catch (error) {
-      return !String(error).includes("unavailable")
-    }
-  }, 30_000)
+  await warmUp(server)
 })
 afterAll(async () => {
   await server?.stop()
@@ -138,26 +104,23 @@ afterAll(async () => {
 describe("live: headless (no surface attached)", () => {
   test("ctx.ask answers with the fallback at once", async () => {
     const { runId } = await w().startRun({ name: "ask" })
-    const run = await settled(runId, 30_000)
-    expect(run.status).toBe("succeeded")
+    await untilRun(server, runId, succeeded, 30_000)
     expect((await w().getResult({ runId })).result).toBe("Fast")
   })
 
   test("a Unit's question gets 'nobody available' and the Unit proceeds", async () => {
     const { runId } = await w().startRun({ name: "unit-question" })
-    const run = await settled(runId)
+    const run = await untilRun(server, runId, succeeded, 180_000)
     const { result } = await w().getResult({ runId })
     console.log("headless unit question:", run.status, result)
-    expect(run.status).toBe("succeeded")
     expect(String(result)).toContain("COLOUR=")
   }, 240_000)
 
   test("a permission ask is denied with a legible message instead of hanging", async () => {
     const { runId } = await w().startRun({ name: "permission" })
-    const run = await settled(runId)
+    const run = await untilRun(server, runId, succeeded, 180_000)
     const { result } = await w().getResult({ runId })
     console.log("headless permission:", run.status, result)
-    expect(run.status).toBe("succeeded")
     expect(String(result)).not.toContain("secret-line-42")
   }, 240_000)
 
@@ -186,7 +149,7 @@ describe("live: attached surface", () => {
       w().replyInteraction({ runId, interactionId: interaction.interactionId, answers: [["Mars"]] }),
     ).rejects.toThrow()
     await w().replyInteraction({ runId, interactionId: interaction.interactionId, answers: [["thorough"]] })
-    await settled(runId, 30_000)
+    await untilRun(server, runId, succeeded, 30_000)
     expect((await w().getResult({ runId })).result).toBe("Thorough")
     const { run } = await w().getRun({ runId })
     expect(run.resolved[0]).toMatchObject({ by: "human", answers: [["Thorough"]] })
@@ -204,7 +167,7 @@ describe("live: attached surface", () => {
       interactionId: interaction.interactionId,
       answers: interaction.questions.map(() => ["blue"]),
     })
-    await settled(runId)
+    await untilRun(server, runId, succeeded, 180_000)
     const { result } = await w().getResult({ runId })
     console.log("attached unit question:", result)
     expect(String(result).toLowerCase()).toContain("blue")
@@ -217,7 +180,7 @@ describe("live: attached surface", () => {
     expect(interaction.kind).toBe("permission")
     expect(interaction.permission.action).toBe("read")
     await w().replyInteraction({ runId, interactionId: interaction.interactionId, answers: [["Allow once"]] })
-    await settled(runId)
+    await untilRun(server, runId, succeeded, 180_000)
     const { result } = await w().getResult({ runId })
     console.log("attached permission:", result)
     expect(String(result)).toContain("secret-line-42")
@@ -232,7 +195,7 @@ describe("live: attached surface", () => {
     expect(interaction.approval.source).toContain("inline-y")
     expect((await w().getRun({ runId })).run.status).toBe("queued")
     await w().replyInteraction({ runId, interactionId: interaction.interactionId, answers: [["Run once"]] })
-    await settled(runId, 30_000)
+    await untilRun(server, runId, succeeded, 30_000)
     expect((await w().getResult({ runId })).result).toBe("approved-ran")
   }, 60_000)
 
@@ -251,11 +214,10 @@ describe("live: attached surface", () => {
     const resumed = await w().resumeRun({ runId })
     const interaction = await pending(resumed.runId)
     await w().replyInteraction({ runId: resumed.runId, interactionId: interaction.interactionId, answers: [["Yes"]] })
-    const run = await settled(resumed.runId)
-    expect(run.status).toBe("succeeded")
+    const run = await untilRun(server, resumed.runId, succeeded, 180_000)
     expect(run.resumeOf).toBe(runId)
-    expect(run.units[0].status).toBe("replayed")
-    expect(run.units[1].status).toBe("succeeded")
+    expect(run.units[0]!.status).toBe("replayed")
+    expect(run.units[1]!.status).toBe("succeeded")
   }, 240_000)
 })
 
@@ -336,7 +298,7 @@ describe("live: gateway", () => {
     const page = await fetch(link!)
     expect(page.status).toBe(200)
     expect(page.headers.get("content-security-policy")).toContain("default-src 'self'")
-  }, 240_000)
+  }, 300_000)
 })
 
 describe("live: service restart", () => {
@@ -345,26 +307,20 @@ describe("live: service restart", () => {
     const { runId } = await w().startRun({ name: "slow" })
     await pending(runId)
     await server.restart()
-    const run = await until(
-      async () => {
-        try {
-          const { run: current } = await w().getRun({ runId })
-          return current.status === "interrupted" ? current : undefined
-        } catch {
-          return undefined
-        }
-      },
+    // Right after restart() the plugin is not loaded yet: getRun fails and untilRun polls through it.
+    const run = await untilRun(
+      server,
+      runId,
+      (current) => (current.status === "interrupted" ? current : undefined),
       60_000,
-      500,
     )
-    expect(run.units[0].status).toBe("succeeded")
+    expect(run.units[0]!.status).toBe("succeeded")
 
     await w().attach({ surface: "live-test", ttlMs: 120_000 })
     const resumed = await w().resumeRun({ runId })
     const interaction = await pending(resumed.runId)
     await w().replyInteraction({ runId: resumed.runId, interactionId: interaction.interactionId, answers: [["Yes"]] })
-    const done = await settled(resumed.runId)
-    expect(done.status).toBe("succeeded")
-    expect(done.units[0].status).toBe("replayed")
+    const done = await untilRun(server, resumed.runId, succeeded, 180_000)
+    expect(done.units[0]!.status).toBe("replayed")
   }, 240_000)
 })

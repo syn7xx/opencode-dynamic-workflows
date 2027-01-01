@@ -18,11 +18,30 @@
  *
  *     bun run packages/plugin/script/build-gui-ps.ts
  */
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 const root = path.resolve(import.meta.dir, "..")
-const outDir = path.join(root, "gui")
+
+// Optional `--out <dir>` (default `gui/`), used by the freshness test in `test/gui/build.test.ts` to build into a
+// throwaway folder. The recursive rmSync below wipes the output folder, so an explicit --out is refused unless it
+// is a nonexistent or empty directory; the default `gui/` skips the guard — after a failed build `gui/` is
+// incomplete and a guarded rebuild would refuse to fix it.
+let outDir = path.join(root, "gui")
+const outFlag = process.argv.indexOf("--out")
+if (outFlag !== -1) {
+  const value = process.argv[outFlag + 1]
+  if (!value) {
+    console.error("--out requires a directory argument")
+    process.exit(1)
+  }
+  outDir = path.resolve(value)
+  if (existsSync(outDir) && readdirSync(outDir).length > 0) {
+    console.error(`--out ${outDir} is not an empty directory — refusing to build over it`)
+    process.exit(1)
+  }
+}
+
 const pkgVersion = (await Bun.file(path.join(root, "package.json")).json()).version as string
 
 rmSync(outDir, { recursive: true, force: true })

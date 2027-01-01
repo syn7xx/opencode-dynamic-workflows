@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { existsSync } from "node:fs"
 import path from "node:path"
 
-import { startLive, until, type LiveServer } from "./harness"
+import { drive, startLive, succeeded, toolOutput, until, untilRun, warmUp, type LiveServer } from "./harness"
 
 const CHILD = `import { defineWorkflow, z } from "@syn7xx/opencode-dynamic-workflows/workflow"
 export default defineWorkflow({
@@ -44,6 +44,7 @@ beforeAll(async () => {
     },
     commit: true,
   })
+  await warmUp(server)
 })
 const kept: string[] = []
 afterAll(async () => {
@@ -56,31 +57,20 @@ afterAll(async () => {
 })
 
 const w = () => server.workflow as any
-const settled = (runId: string) =>
-  until(
-    async () => {
-      const { run } = await w().getRun({ runId })
-      return run.status !== "running" && run.status !== "queued" ? run : undefined
-    },
-    240_000,
-    500,
-  )
 
 describe("live: features", () => {
   test("ctx.workflow runs a saved Workflow as a step", async () => {
     const { runId } = await w().startRun({ name: "parent" })
-    const run = await settled(runId)
-    expect(run.status).toBe("succeeded")
+    const run = (await untilRun(server, runId, succeeded, 240_000)) as any
     expect((await w().getResult({ runId })).result).toEqual({ nested: "NESTED" })
     expect(run.units[0].label).toBe("child › shout")
   }, 240_000)
 
   test("worktree Units: an unchanged one is removed, a changed one kept; the checkout is untouched", async () => {
     const { runId } = await w().startRun({ name: "edit" })
-    const run = await settled(runId)
+    const run = (await untilRun(server, runId, succeeded, 240_000)) as any
     const { result } = await w().getResult({ runId })
     console.log("worktrees kept:", JSON.stringify(result), run.errors)
-    expect(run.status).toBe("succeeded")
     kept.push(...result.map((tree: any) => tree.directory))
     expect(result).toHaveLength(1)
     expect(result[0].unit).toBe("writer a")
@@ -104,24 +94,14 @@ describe("live: features", () => {
   })
 
   test("a background Run started by the model posts a notification into its session", async () => {
-    const [providerID, id] = (process.env.WF_LIVE_MODEL ?? "claude-work/claude-opus-5-5").split("/", 2) as [
-      string,
-      string,
-    ]
-    const session = (await server.client.session.create({
-      title: "bg driver",
-      agent: "build",
-      model: { providerID, id },
-      location: { directory: server.project },
-    } as never)) as any
-    await server.client.session.prompt({
-      sessionID: session.id,
-      text: 'Call the workflow tool with {"name":"child","args":{"word":"later"},"background":true}. Then reply with exactly: STARTED',
-    } as never)
-    await server.client.session.wait({ sessionID: session.id })
+    const { sessionID } = await drive(
+      server,
+      'Call the workflow tool with {"name":"child","args":{"word":"later"},"background":true}. Then reply with exactly: STARTED',
+      "bg driver",
+    )
     const notice = await until(
       async () => {
-        const messages = (await server.client.session.context({ sessionID: session.id })) as any[]
+        const messages = (await server.client.session.context({ sessionID })) as any[]
         return messages.find((m) => m.type === "user" && String(m.text ?? "").includes("[workflow notification]"))
       },
       120_000,
@@ -131,5 +111,29 @@ describe("live: features", () => {
     console.log(text)
     expect(text).toContain("ended `succeeded`")
     expect(text).toContain("LATER")
+  }, 300_000)
+
+  // The only test allowed to depend on the startMode default: when the default flips, only this one updates.
+  test("without the startMode option and the background argument the tool answers in the background", async () => {
+    const { sessionID, messages } = await drive(
+      server,
+      'Call the workflow tool with {"name":"child","args":{"word":"default"}}. Then reply with exactly: STARTED',
+      "bg default driver",
+    )
+    const output = toolOutput(messages, "workflow") ?? ""
+    console.log(output)
+    expect(output).toContain("Started child in the background")
+    const notice = await until(
+      async () => {
+        const context = (await server.client.session.context({ sessionID })) as any[]
+        return context.find((m) => m.type === "user" && String(m.text ?? "").includes("[workflow notification]"))
+      },
+      120_000,
+      1_000,
+    )
+    const text = String(notice.text)
+    console.log(text)
+    expect(text).toContain("ended `succeeded`")
+    expect(text).toContain("DEFAULT")
   }, 300_000)
 })
