@@ -1,6 +1,7 @@
 import { createSignal, type JSX } from "solid-js"
 
-import { applyTheme, MODE_LABEL, nextTheme, readTheme, type ThemeMode } from "./theme"
+import { t } from "./i18n/i18n"
+import { applyTheme, MODE_KEY, nextTheme, readTheme, type ThemeMode } from "./theme"
 
 /**
  * One button, three stops: system → light → dark. A switch for the theme is a small, repeated action, so it is a
@@ -21,11 +22,11 @@ export function ThemeToggle(): JSX.Element {
       type="button"
       class="btn btn-ghost btn-xs theme-toggle"
       onClick={advance}
-      title={`Theme: ${MODE_LABEL[mode()]} — switch to ${MODE_LABEL[nextTheme(mode())]}`}
-      aria-label={`Theme: ${MODE_LABEL[mode()]}. Switch to ${MODE_LABEL[nextTheme(mode())]}`}
+      title={t("theme.title", { current: t(MODE_KEY[mode()]), next: t(MODE_KEY[nextTheme(mode())]) })}
+      aria-label={t("theme.label", { current: t(MODE_KEY[mode()]), next: t(MODE_KEY[nextTheme(mode())]) })}
     >
       <ThemeIcon mode={mode()} />
-      <span class="theme-toggle-label">{MODE_LABEL[mode()]}</span>
+      <span class="theme-toggle-label">{t(MODE_KEY[mode()])}</span>
     </button>
   )
 }

@@ -9,6 +9,13 @@ export default {
   "nav.library": "Library",
   "app.langTitle": "Switch the interface language",
 
+  // Theme switch
+  "theme.system": "System",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
+  "theme.title": "Theme: {{current}} — switch to {{next}}",
+  "theme.label": "Theme: {{current}}. Switch to {{next}}",
+
   // The Runs rack
   "rail.runsLabel": "Runs",
   "rail.allRuns": "All Runs",
@@ -31,6 +38,9 @@ export default {
   "conn.live": "live",
   "conn.reconnecting": "reconnecting",
   "conn.connecting": "connecting",
+  "conn.open": "open",
+  "conn.closed": "closed",
+  "conn.retrying": "retrying",
   "app.staleBanner": "Live updates are disconnected; figures may be stale. Reconnecting…",
   "app.readOnlyPair": "Read-only · pair to control",
   "app.paired": "paired",

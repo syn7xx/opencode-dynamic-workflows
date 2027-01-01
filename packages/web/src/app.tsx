@@ -312,7 +312,9 @@ export function App() {
               runId={runId()}
               connState={connection().state}
               connLabel={connection().label}
-              connTitle={[...statuses().entries()].map(([location, status]) => `${location}: ${status}`).join("\n")}
+              connTitle={[...statuses().entries()]
+                .map(([location, status]) => `${location}: ${t(`conn.${status}`)}`)
+                .join("\n")}
               unattended={unattended().length}
               unattendedRunId={unattended()[0]?.runId ?? null}
               version={loaded().plugin.version}

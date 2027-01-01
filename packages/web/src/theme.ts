@@ -7,10 +7,11 @@ export type ThemeMode = "system" | "light" | "dark"
 export const THEME_KEY = "workflows.theme"
 const ORDER: ThemeMode[] = ["system", "light", "dark"]
 
-export const MODE_LABEL: Record<ThemeMode, string> = {
-  system: "System",
-  light: "Light",
-  dark: "Dark",
+/** The mode's own name, as a catalog key: the switch's label and its tooltip are both localized from it. */
+export const MODE_KEY: Record<ThemeMode, string> = {
+  system: "theme.system",
+  light: "theme.light",
+  dark: "theme.dark",
 }
 
 export function readTheme(): ThemeMode {

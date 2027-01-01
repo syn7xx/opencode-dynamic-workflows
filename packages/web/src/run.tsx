@@ -329,7 +329,7 @@ function RunHeader(props: { run: Run; live: boolean }) {
           </ActionButton>
         </Show>
         <span class="spacer" />
-        <CopyButton text={link()} label="Copy link" />
+        <CopyButton text={link()} label={t("action.copyLink")} />
       </div>
       <Show when={terminal()}>
         <div class="run-controls" role="toolbar" aria-label="Finished Run controls">

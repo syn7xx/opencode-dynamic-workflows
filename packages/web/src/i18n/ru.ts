@@ -14,6 +14,13 @@ export default {
   "nav.library": "Библиотека",
   "app.langTitle": "Сменить язык интерфейса",
 
+  // Переключатель темы
+  "theme.system": "Системная",
+  "theme.light": "Светлая",
+  "theme.dark": "Тёмная",
+  "theme.title": "Тема: {{current}} — переключить на «{{next}}»",
+  "theme.label": "Тема: {{current}}. Переключить на «{{next}}»",
+
   // Рейл запусков
   "rail.runsLabel": "Запуски",
   "rail.allRuns": "Все запуски",
@@ -42,6 +49,9 @@ export default {
   "conn.live": "онлайн",
   "conn.reconnecting": "переподключение",
   "conn.connecting": "подключение",
+  "conn.open": "открыто",
+  "conn.closed": "закрыто",
+  "conn.retrying": "повтор",
   "app.staleBanner": "Живые обновления прервались; данные могут быть неактуальными. Переподключаемся…",
   "app.readOnlyPair": "Только чтение · подключить для управления",
   "app.paired": "подключено",
