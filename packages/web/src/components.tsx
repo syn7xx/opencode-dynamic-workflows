@@ -396,7 +396,9 @@ export function ScrollRegion(props: { class: string; label: string; children: JS
   const measure = () => {
     if (!element) return
     const cut = element.scrollWidth > element.clientWidth + 1
-    setOverflows(cut)
+    // A region that stops overflowing while it holds focus must keep its tab stop: dropping it there sends the
+    // keyboard user back to <body>, and the next Tab restarts at the top of the document.
+    setOverflows(cut || element.contains(document.activeElement))
     element.dataset.overflow = cut ? "cut" : "none"
   }
   onMount(() => {
@@ -406,9 +408,12 @@ export function ScrollRegion(props: { class: string; label: string; children: JS
     observer.observe(element)
     const mutation = new MutationObserver(measure)
     mutation.observe(element, { childList: true, subtree: true, characterData: true })
+    // Releasing focus re-measures, so the tab stop the focus was holding goes away with it.
+    element.addEventListener("blur", measure, true)
     onCleanup(() => {
       observer.disconnect()
       mutation.disconnect()
+      element?.removeEventListener("blur", measure, true)
     })
   })
   return (

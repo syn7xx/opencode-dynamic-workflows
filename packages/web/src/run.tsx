@@ -532,9 +532,15 @@ function UnitsTable(props: { run: Run; phase: string | null; bare?: boolean }) {
                 data-status={unit.status}
                 data-waiting={waiting().has(unit.unitId) ? "" : undefined}
               >
-                <div class="unit-strip" aria-hidden="true">
-                  <span class="unit-mark">{TICK[unit.status] ?? ""}</span>
-                  <span class="unit-ord num">{String(unit.ordinal).padStart(2, "0")}</span>
+                <div class="unit-strip">
+                  {/* The mark and the ordinal are decoration; the state word beside them is the only place a Unit's
+                      status is stated, so it must stay in the accessibility tree. */}
+                  <span class="unit-mark" aria-hidden="true">
+                    {TICK[unit.status] ?? ""}
+                  </span>
+                  <span class="unit-ord num" aria-hidden="true">
+                    {String(unit.ordinal).padStart(2, "0")}
+                  </span>
                   <span class="unit-state">{statusLabel(unit.status)}</span>
                 </div>
                 <div class="unit-body">

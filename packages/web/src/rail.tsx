@@ -35,10 +35,10 @@ export interface RailProps {
  */
 const SHOWN = 40
 
-/** The locales the footer offers, with both a code for the switch and a name for the menu. */
-const LANGS: { code: Locale; name: string; label: string }[] = [
-  { code: "ru", name: "Русский", label: "Русский" },
-  { code: "en", name: "English", label: "English" },
+/** The locales the footer offers, with a code for the switch and a name for its tooltip. */
+const LANGS: { code: Locale; name: string }[] = [
+  { code: "ru", name: "Русский" },
+  { code: "en", name: "English" },
 ]
 
 export function RunsRail(props: RailProps) {
