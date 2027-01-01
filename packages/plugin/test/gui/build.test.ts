@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
@@ -39,20 +39,21 @@ test.skipIf(!existsSync(initPath))("the built GUI plugin folder matches a fresh 
       throw new Error(`fresh gui build failed:\n${await new Response(proc.stderr).text()}`)
     }
 
+    const walk = (root: string): string[] =>
+      readdirSync(root, { recursive: true })
+        .map((entry) => String(entry))
+        .filter((p) => statSync(path.join(root, p)).isFile())
+    const fresh = walk(tmp)
+    const freshSet = new Set(fresh)
     const stale: string[] = []
     const differs = (rel: string) => {
       const built = path.join(guiDir, rel)
       return !existsSync(built) || !readFileSync(path.join(tmp, rel)).equals(readFileSync(built))
     }
-    for (const rel of ["init.js", "plugin.toml"]) if (differs(rel)) stale.push(rel)
-    const freshLocales = readdirSync(path.join(tmp, "locales"))
-      .filter((n) => n.endsWith(".json"))
-      .toSorted()
-    for (const name of freshLocales) if (differs(`locales/${name}`)) stale.push(`locales/${name}`)
-    // A catalog a fresh build would not produce is stale too: the build wipes the output folder before writing.
-    for (const name of readdirSync(path.join(guiDir, "locales"))) {
-      if (name.endsWith(".json") && !freshLocales.includes(name)) stale.push(`locales/${name}`)
-    }
+    for (const rel of fresh) if (differs(rel)) stale.push(rel)
+    // Anything a fresh build would not produce is stale too — anywhere under gui/, not only locales/: the build
+    // wipes the output folder before writing, so a leftover file means the folder does not match a fresh build.
+    for (const rel of walk(guiDir)) if (!freshSet.has(rel)) stale.push(rel)
     if (stale.length > 0) {
       throw new Error(
         `gui/ is stale — run bun run build:gui-ps (OpenCode Desktop loads this folder): ${stale.join(", ")}`,
