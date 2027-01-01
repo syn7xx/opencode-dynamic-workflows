@@ -29,7 +29,7 @@ import {
 import { InteractionsPanel } from "./interactions"
 import { navigate, runPath, unitPath } from "./router"
 import { createRunData, type RunData } from "./run-data"
-import { phasePosition, phaseRows, unitCounts } from "./state"
+import { phaseRows, unitCounts } from "./state"
 import { UnitControls, UnitDetail } from "./unit"
 
 export function RunPage(props: { runId: string; unitId?: string }) {
@@ -101,20 +101,50 @@ function Breadcrumb(props: { runId: string; run?: Run; unitId?: string }) {
 }
 
 function RunBody(props: { run: Run; data: RunData }) {
+  const app = useApp()
   const [phaseFilter, setPhaseFilter] = createSignal<string | null>(null)
+  // Opening a Run is attending to it: the rail's call for this Run goes out, and returns only if something new
+  // arrives. The ask card still shows the question — the call is a summons, not the answer.
+  createEffect(
+    on(
+      () => props.run.waiting,
+      (waiting) => {
+        if (waiting) app.markSeen(props.run.runId)
+      },
+      { defer: false },
+    ),
+  )
   return (
     <>
       <RunHeader run={props.run} live={props.data.view().live} />
-      <InteractionsPanel run={props.run} />
-      <Phases
-        run={props.run}
-        selected={phaseFilter()}
-        onSelect={(phase) => setPhaseFilter((current) => (current === phase ? null : phase))}
-      />
-      <UnitsTable run={props.run} phase={phaseFilter()} />
-      <div class="grid-2">
-        <ResultPanel run={props.run} />
-        <ActivityPanel run={props.run} activity={props.data.view().activity} />
+      <div class="split">
+        <section class="panel phase-register" aria-labelledby="units-title">
+          <header class="panel-head">
+            <h2 id="units-title">
+              Units <span class="muted num">{props.run.units.length}</span>
+            </h2>
+            <Show when={phaseFilter()}>
+              <Tag tone="info">{phaseFilter()}</Tag>
+            </Show>
+            <span class="spacer" />
+            <Show when={phaseFilter()}>
+              <button type="button" class="btn btn-ghost btn-xs" onClick={() => setPhaseFilter(null)}>
+                All Units
+              </button>
+            </Show>
+          </header>
+          <Phases
+            run={props.run}
+            selected={phaseFilter()}
+            onSelect={(phase) => setPhaseFilter((current) => (current === phase ? null : phase))}
+          />
+          <UnitsTable run={props.run} phase={phaseFilter()} bare />
+        </section>
+        <div class="split-aside">
+          <InteractionsPanel run={props.run} />
+          <ActivityPanel run={props.run} activity={props.data.view().activity} />
+          <ResultPanel run={props.run} />
+        </div>
       </div>
       <Show when={props.run.errors.length > 0}>
         <ErrorsPanel run={props.run} />
@@ -127,10 +157,40 @@ function RunHeader(props: { run: Run; live: boolean }) {
   const app = useApp()
   const counts = createMemo(() => unitCounts(props.run.units))
   const r = () => props.run
+  /** The phase figure as a position, "3/4": the band's label already says what the number is. */
+  const phaseFigure = createMemo(() => {
+    const current = r().currentPhase
+    if (!current) return "—"
+    const index = r().phases.indexOf(current)
+    // A phase the engine never declared is still a real answer: show its name rather than a position it has not got.
+    return index === -1 ? current : `${index + 1}/${r().phases.length}`
+  })
   const terminal = () => r().status !== "running" && r().status !== "queued"
   const [rerunFailed, setRerunFailed] = createSignal(true)
   const [saveName, setSaveName] = createSignal("")
   const link = () => `${window.location.origin}${runPath(r().runId)}`
+
+  // The band keeps a ghost of the figure each cell held before it moved, so a reader arriving mid-Run can see that
+  // something changed rather than only what it is now. A value that has not moved shows no ghost at all.
+  const [was, setWas] = createSignal<{ phase: string; units: string; failed: string } | null>(null)
+  const now = createMemo(() => ({
+    phase: phaseFigure(),
+    units: `${counts().settled}/${counts().total}`,
+    failed: String(counts().failed),
+  }))
+  createEffect(
+    on(now, (current, previous) => {
+      if (
+        previous &&
+        (previous.phase !== current.phase || previous.units !== current.units || previous.failed !== current.failed)
+      )
+        setWas({
+          phase: previous.phase !== current.phase ? previous.phase : "",
+          units: previous.units !== current.units ? previous.units : "",
+          failed: previous.failed !== current.failed ? previous.failed : "",
+        })
+    }),
+  )
 
   return (
     <header class="run-header panel">
@@ -155,16 +215,21 @@ function RunHeader(props: { run: Run; live: boolean }) {
         <Show when={r().background}>
           <Tag tone="muted">background</Tag>
         </Show>
-        <span class="spacer" />
-        <CopyButton text={link()} label="Copy link" />
       </div>
       <Show when={r().workflow.description}>
         <p class="muted run-desc">{r().workflow.description}</p>
       </Show>
       <ScrollRegion class="stats" label="Run figures">
-        <Stat label="Phase" value={phasePosition(r()) ?? "—"} title={r().currentPhase ?? undefined} />
+        <Stat
+          label="Phase"
+          value={<span class="num">{phaseFigure()}</span>}
+          title={r().currentPhase ?? "The Run has no current phase"}
+          was={was()?.phase || undefined}
+        />
         <Stat
           label="Units"
+          units
+          title={`${counts().settled} of ${counts().total} Units settled${counts().running + counts().repairing > 0 ? `, ${counts().running + counts().repairing} active` : ""}${counts().failed > 0 ? `, ${counts().failed} failed` : ""}`}
           value={
             <span class="units-stat">
               <span class="num">
@@ -181,7 +246,18 @@ function RunHeader(props: { run: Run; live: boolean }) {
               </Show>
             </span>
           }
+          was={was()?.units || undefined}
         />
+        {/* A Run can be blocked and have failures at the same time; the band states both rather than trading one
+            for the other. The Waiting cell is the only figure allowed the reserved red. */}
+        <Show when={r().waiting}>
+          <Stat
+            label="Waiting"
+            attention
+            value={<span class="num">{r().interactions.length}</span>}
+            title="Interactions waiting on a person before automation takes them back"
+          />
+        </Show>
         <Stat
           label="Failed"
           value={
@@ -193,6 +269,7 @@ function RunHeader(props: { run: Run; live: boolean }) {
             </span>
           }
           title="Units that ended failed; stopped Units are counted separately"
+          was={was()?.failed || undefined}
         />
         <Stat
           label="Elapsed"
@@ -207,7 +284,7 @@ function RunHeader(props: { run: Run; live: boolean }) {
         <Stat label="Cost" value={<span class="num">{formatCost(r().usage.cost)}</span>} />
         <Show when={r().budget.total !== null}>
           <Stat
-            label={r().budget.hard ? "Budget · output (hard)" : "Budget · output"}
+            label={r().budget.hard ? "Budget (hard)" : "Budget"}
             value={
               <span class="num">
                 {formatCount(r().tokensSpent)}/{formatCount(r().budget.total ?? 0)}
@@ -225,7 +302,7 @@ function RunHeader(props: { run: Run; live: boolean }) {
           }
         />
       </ScrollRegion>
-      <div class="controls" role="toolbar" aria-label="Run controls">
+      <div class="run-controls" role="toolbar" aria-label="Run controls">
         <Show when={!terminal()}>
           <ActionButton
             tone="danger"
@@ -236,7 +313,11 @@ function RunHeader(props: { run: Run; live: boolean }) {
             Stop Run
           </ActionButton>
         </Show>
-        <Show when={terminal()}>
+        <span class="spacer" />
+        <CopyButton text={link()} label="Copy link" />
+      </div>
+      <Show when={terminal()}>
+        <div class="run-controls" role="toolbar" aria-label="Finished Run controls">
           <span class="control-group">
             <ActionButton
               tone="primary"
@@ -298,19 +379,19 @@ function RunHeader(props: { run: Run; live: boolean }) {
           <Show when={r().cleanup !== "none"}>
             <Tag tone="muted">cleanup {r().cleanup}</Tag>
           </Show>
-        </Show>
-        <span class="spacer" />
-        <Show when={r().resumeOf}>
-          {(of) => (
-            <span class="small muted">
-              resumes{" "}
-              <Link href={runPath(of())} class="mono">
-                {shortId(of())}
-              </Link>
-            </span>
-          )}
-        </Show>
-      </div>
+          <span class="spacer" />
+          <Show when={r().resumeOf}>
+            {(of) => (
+              <span class="small muted">
+                resumes{" "}
+                <Link href={runPath(of())} class="mono">
+                  {shortId(of())}
+                </Link>
+              </span>
+            )}
+          </Show>
+        </div>
+      </Show>
     </header>
   )
 }
@@ -319,64 +400,145 @@ function Phases(props: { run: Run; selected: string | null; onSelect: (phase: st
   const rows = createMemo(() => phaseRows(props.run))
   return (
     <Show when={props.run.phases.length > 0}>
-      <section class="panel" aria-labelledby="phases-title">
-        <header class="panel-head">
-          <h2 id="phases-title">Phases</h2>
-          <Show when={!props.run.phasesDeclared}>
-            <span class="muted small">as reached (not declared up front)</span>
-          </Show>
-          <Show when={props.selected}>
-            <button type="button" class="btn btn-ghost btn-xs" onClick={() => props.onSelect(props.selected!)}>
-              Show all Units
-            </button>
-          </Show>
-        </header>
-        <ol class="phases">
-          <For each={rows().phases}>
-            {(phase, index) => {
-              const counts = () => unitCounts(phase.units)
-              return (
-                <li
-                  class="phase"
-                  data-state={phase.state}
-                  data-selected={props.selected === phase.name ? "" : undefined}
+      <Show when={!props.run.phasesDeclared}>
+        <p class="muted small pad" style={{ "padding-bottom": "0" }}>
+          Phases as reached, not declared up front.
+        </p>
+      </Show>
+      <ol class="phases" aria-label="Phases">
+        <For each={rows().phases}>
+          {(phase, index) => {
+            const counts = () => unitCounts(phase.units)
+            return (
+              <li class="phase" data-state={phase.state}>
+                <button
+                  type="button"
+                  class="phase-btn"
+                  aria-pressed={props.selected === phase.name}
+                  onClick={() => props.onSelect(phase.name)}
+                  title={`Show only ${phase.name}'s Units`}
                 >
-                  <button
-                    type="button"
-                    class="phase-btn"
-                    aria-pressed={props.selected === phase.name}
-                    onClick={() => props.onSelect(phase.name)}
-                    title="Show only this phase's Units"
-                  >
-                    <span class="phase-index num">
-                      <span>{index() + 1}</span>
-                    </span>
-                    <span class="phase-name">{phase.name}</span>
-                    <span class="phase-units num muted">
-                      <Show when={counts().total > 0}>
-                        {counts().settled}/{counts().total}
-                        <Show when={counts().failed > 0}>
-                          <span class="err"> · {counts().failed} failed</span>
-                        </Show>
+                  <span class="phase-index num" aria-hidden="true">
+                    <span>{index() + 1}</span>
+                  </span>
+                  <span class="phase-name">{phase.name}</span>
+                  <span class="phase-units num">
+                    <Show when={counts().total > 0}>
+                      {counts().settled}/{counts().total}
+                      <Show when={counts().failed > 0}>
+                        <span class="err"> · {counts().failed}</span>
                       </Show>
-                    </span>
-                  </button>
-                </li>
-              )
-            }}
-          </For>
-        </ol>
-      </section>
+                    </Show>
+                  </span>
+                </button>
+              </li>
+            )
+          }}
+        </For>
+      </ol>
     </Show>
   )
 }
 
-function UnitsTable(props: { run: Run; phase: string | null }) {
+/** What is drawn inside a Unit's tick. The mark carries the state, so the row survives colour blindness. */
+const TICK: Record<string, string> = {
+  succeeded: "✓",
+  failed: "✕",
+  running: "▸",
+  repairing: "~",
+  stopped: "–",
+  interrupted: "–",
+}
+
+function UnitsTable(props: { run: Run; phase: string | null; bare?: boolean }) {
   const app = useApp()
   const units = createMemo(() =>
     props.phase ? props.run.units.filter((unit) => unit.phase === props.phase) : props.run.units,
   )
-  return (
+  /** Units holding a pending interaction: the rows a person is blocking, marked as such in the register. */
+  const waiting = createMemo(() => new Set(props.run.interactions.map((interaction) => interaction.unitId)))
+  const body = (
+    <Show when={units().length > 0} fallback={<p class="muted pad">No Units yet.</p>}>
+      <ScrollRegion class="table-scroll" label="Units">
+        <table class="table" onKeyDown={rowKeys}>
+          <thead>
+            <tr>
+              <th style={{ width: "26px" }}>
+                <span class="sr-only">State</span>
+              </th>
+              <th>Unit</th>
+              <th class="col-phase">Phase</th>
+              <th>Status</th>
+              <th class="col-model">Model</th>
+              <th class="col-result">Result path</th>
+              <th class="r col-tokens">Tokens</th>
+              <th class="r col-cost">Cost</th>
+              <th class="r col-time">Time</th>
+              <th>
+                <span class="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <For each={units()}>
+              {(unit) => (
+                <tr data-status={unit.status} data-waiting={waiting().has(unit.unitId) ? "" : undefined}>
+                  {/* The tick is the state, drawn by what is inside it: a check, a cross, a wedge. */}
+                  <td>
+                    <span class="tick" data-status={unit.status} aria-hidden="true">
+                      {TICK[unit.status] ?? ""}
+                    </span>
+                  </td>
+                  <td class="unit-cell">
+                    <Link href={unitPath(props.run.runId, unit.unitId)} data-row-link>
+                      {unit.label ?? unit.subagent}
+                    </Link>
+                    <span class="muted small"> {unit.label ? unit.subagent : ""}</span>
+                    <Show when={unit.schema}>
+                      <Tag tone="muted" title="Asked for a typed result">
+                        typed
+                      </Tag>
+                    </Show>
+                  </td>
+                  <td class="muted col-phase">{unit.phase ?? "—"}</td>
+                  <td>
+                    <StatusBadge status={unit.status} title={unit.error} />
+                  </td>
+                  <td
+                    class="mono small truncate col-model"
+                    title={[
+                      unit.model.resolved ?? unit.model.requested ?? "—",
+                      unit.model.requested && unit.model.requested !== unit.model.resolved
+                        ? `requested ${unit.model.requested}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  >
+                    {unit.model.resolved ?? unit.model.requested ?? "—"}
+                  </td>
+                  <td class="mono small col-result" title={unit.resultPath ?? undefined}>
+                    {unit.resultPath ?? "—"}
+                  </td>
+                  <td class="r num col-tokens" title={tokenBreakdown(unit.usage)}>
+                    {formatCount(totalTokens(unit.usage))}
+                  </td>
+                  <td class="r num col-cost">{formatCost(unit.usage.cost)}</td>
+                  <td class="r num col-time">{elapsed(unit.startedAt, unit.endedAt, app.now())}</td>
+                  <td class="r nowrap col-actions">
+                    <UnitControls run={props.run} unit={unit} compact />
+                  </td>
+                </tr>
+              )}
+            </For>
+          </tbody>
+        </table>
+      </ScrollRegion>
+    </Show>
+  )
+  return props.bare ? (
+    body
+  ) : (
     <section class="panel" aria-labelledby="units-title">
       <header class="panel-head">
         <h2 id="units-title">
@@ -386,79 +548,7 @@ function UnitsTable(props: { run: Run; phase: string | null }) {
           <Tag tone="info">phase: {props.phase}</Tag>
         </Show>
       </header>
-      <Show when={units().length > 0} fallback={<p class="muted pad">No Units yet.</p>}>
-        <ScrollRegion class="table-scroll" label="Units">
-          <table class="table" onKeyDown={rowKeys}>
-            <thead>
-              <tr>
-                <th class="r">#</th>
-                <th>Unit</th>
-                <th>Phase</th>
-                <th>Status</th>
-                <th>Model</th>
-                <th>Result path</th>
-                <th class="r">Attempts</th>
-                <th class="r">Tokens</th>
-                <th class="r">Cost</th>
-                <th class="r">Time</th>
-                <th>Session</th>
-                <th>
-                  <span class="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <For each={units()}>
-                {(unit) => (
-                  <tr data-status={unit.status}>
-                    <td class="r num muted">{unit.ordinal}</td>
-                    <td class="unit-cell">
-                      <Link href={unitPath(props.run.runId, unit.unitId)} data-row-link>
-                        {unit.label ?? unit.subagent}
-                      </Link>
-                      <span class="muted small"> {unit.label ? unit.subagent : ""}</span>
-                      <Show when={unit.schema}>
-                        <Tag tone="muted" title="Asked for a typed result">
-                          typed
-                        </Tag>
-                      </Show>
-                    </td>
-                    <td class="muted">{unit.phase ?? "—"}</td>
-                    <td>
-                      <StatusBadge status={unit.status} title={unit.error} />
-                    </td>
-                    <td
-                      class="mono small truncate"
-                      title={
-                        unit.model.requested && unit.model.requested !== unit.model.resolved
-                          ? `requested ${unit.model.requested}`
-                          : undefined
-                      }
-                    >
-                      {unit.model.resolved ?? unit.model.requested ?? "—"}
-                    </td>
-                    <td class="mono small">{unit.resultPath ?? "—"}</td>
-                    <td class="r num">{unit.attempts.length || "—"}</td>
-                    <td class="r num" title={tokenBreakdown(unit.usage)}>
-                      {formatCount(totalTokens(unit.usage))}
-                    </td>
-                    <td class="r num">{formatCost(unit.usage.cost)}</td>
-                    <td class="r num">{elapsed(unit.startedAt, unit.endedAt, app.now())}</td>
-                    <td class="mono small">
-                      <Show when={unit.sessionID} fallback={<span class="muted">—</span>}>
-                        <span>{unit.sessionID}</span>
-                      </Show>
-                    </td>
-                    <td class="r nowrap">
-                      <UnitControls run={props.run} unit={unit} compact />
-                    </td>
-                  </tr>
-                )}
-              </For>
-            </tbody>
-          </table>
-        </ScrollRegion>
-      </Show>
+      {body}
     </section>
   )
 }
@@ -571,7 +661,11 @@ function ActivityPanel(props: { run: Run; activity: ActivityEntry[] }) {
         >
           <For each={entries()}>
             {(entry) => (
-              <li class="activity-row" data-kind={entry.kind}>
+              <li
+                class="activity-row"
+                data-kind={entry.kind}
+                data-failed={/\bfail(ed|ure)?\b|\berror\b/i.test(entry.message) ? "" : undefined}
+              >
                 <span class="mono muted">{clockTime(entry.time)}</span>
                 <span class="activity-kind">{entry.kind}</span>
                 <span class="activity-msg">

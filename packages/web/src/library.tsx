@@ -1,4 +1,4 @@
-import type { LibraryEntry, WorkflowListing } from "@syn7xx/opencode-dynamic-workflows/protocol"
+import type { WorkflowListing } from "@syn7xx/opencode-dynamic-workflows/protocol"
 import { createMemo, createResource, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 
 import {
@@ -26,7 +26,7 @@ import {
 } from "./format"
 import { navigate, runPath } from "./router"
 import { describeFields, parseArgs, templateFor } from "./schema"
-import { filterLibrary, phasePosition, upsertLibraryEntry, type LibraryFilter } from "./state"
+import { filterLibrary, phasePosition, type LibraryFilter } from "./state"
 
 const STATUS_FILTERS: { value: LibraryFilter["status"]; label: string }[] = [
   { value: "all", label: "All" },
@@ -39,67 +39,12 @@ const STATUS_FILTERS: { value: LibraryFilter["status"]; label: string }[] = [
   { value: "interrupted", label: "Interrupted" },
 ]
 
-const POLL_MS = 10_000
-
 export function LibraryPage() {
   const app = useApp()
-  const [runs, setRuns] = createSignal<LibraryEntry[]>([])
-  const [loaded, setLoaded] = createSignal(false)
-  const [error, setError] = createSignal<unknown>(null)
+  const runs = app.runs
+  const loaded = app.runsLoaded
   const [filter, setFilter] = createSignal<LibraryFilter>({ status: "all", search: "", location: "all" })
   let search: HTMLInputElement | undefined
-  let inflight = false
-  let again = false
-
-  const fetchRuns = async () => {
-    if (inflight) {
-      again = true
-      return
-    }
-    inflight = true
-    try {
-      setRuns(await app.api.listRuns({ limit: 500 }))
-      setError(null)
-      setLoaded(true)
-    } catch (caught) {
-      setError(caught)
-    } finally {
-      inflight = false
-      if (again) {
-        again = false
-        void fetchRuns()
-      }
-    }
-  }
-
-  // `library.changed` → refetch soon; other Run events → refetch at most every 2 s (progress figures);
-  // plus a 10 s fallback poll while the tab is visible.
-  let soon: ReturnType<typeof setTimeout> | undefined
-  let lastProgress = 0
-  const schedule = (delay: number) => {
-    if (soon) return
-    soon = setTimeout(() => {
-      soon = undefined
-      void fetchRuns()
-    }, delay)
-  }
-  const unlisten = app.hub.listen({
-    event(event) {
-      if (event.type === "library.changed") {
-        setRuns((current) => upsertLibraryEntry(current, event.data as LibraryEntry))
-        schedule(150)
-      } else if (event.runId && Date.now() - lastProgress > 2000) {
-        lastProgress = Date.now()
-        schedule(2000)
-      }
-    },
-    resync() {
-      schedule(0)
-    },
-  })
-  const poll = setInterval(() => {
-    if (!document.hidden) void fetchRuns()
-  }, POLL_MS)
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "/" && !(event.target as HTMLElement).closest("input, textarea, select, [contenteditable]")) {
       event.preventDefault()
@@ -108,15 +53,9 @@ export function LibraryPage() {
   }
   onMount(() => {
     document.title = "Workflows"
-    void fetchRuns()
     window.addEventListener("keydown", onKey)
   })
-  onCleanup(() => {
-    unlisten()
-    clearInterval(poll)
-    if (soon) clearTimeout(soon)
-    window.removeEventListener("keydown", onKey)
-  })
+  onCleanup(() => window.removeEventListener("keydown", onKey))
 
   const locations = () => app.info().locations.map((entry) => entry.location)
   const visible = createMemo(() => filterLibrary(runs(), filter()))
@@ -212,9 +151,6 @@ export function LibraryPage() {
             </Show>
           </div>
         </header>
-        <Show when={error()}>
-          <ErrorNote error={error()} retry={() => void fetchRuns()} />
-        </Show>
         <Show
           when={visible().length > 0}
           fallback={

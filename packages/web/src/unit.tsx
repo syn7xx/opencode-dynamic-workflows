@@ -145,7 +145,7 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
               <Stat label="Cost" value={<span class="num">{formatCost(u().usage.cost)}</span>} />
               <Stat label="Unit #" value={<span class="num">{u().ordinal}</span>} />
             </ScrollRegion>
-            <div class="controls">
+            <div class="run-controls">
               <UnitControls run={props.run} unit={u()} />
               <span class="spacer" />
               <Show when={u().sessionID}>
@@ -154,12 +154,12 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
                 </span>
                 <CopyButton text={u().sessionID!} label="Copy session id" />
               </Show>
+              <Show when={u().location && u().location !== props.run.location}>
+                <span class="small muted">
+                  Runs in <span class="mono">{u().location}</span>
+                </span>
+              </Show>
             </div>
-            <Show when={u().location && u().location !== props.run.location}>
-              <p class="small muted">
-                Runs in <span class="mono">{u().location}</span>
-              </p>
-            </Show>
           </header>
 
           <Show when={interactions().length > 0}>

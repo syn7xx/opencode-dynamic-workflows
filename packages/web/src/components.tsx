@@ -253,11 +253,36 @@ export function ActionButton(props: {
   )
 }
 
-export function Stat(props: { label: string; value: JSX.Element; title?: string }) {
+/**
+ * One cell of the figure band. `was` is the figure this cell held before it changed: the band keeps a ghost of the
+ * last value so a reader arriving mid-Run can see that something moved, not just what it is now. `attention` marks the
+ * cell that counts a person's block — the only figure allowed the reserved red.
+ */
+export function Stat(props: {
+  label: string
+  value: JSX.Element
+  was?: string
+  title?: string
+  attention?: boolean
+  /** The Units cell: it holds a meter and a live count as well as a figure, so it may claim extra width. */
+  units?: boolean
+}) {
   return (
-    <div class="stat" title={props.title}>
-      <div class="stat-label">{props.label}</div>
-      <div class="stat-value">{props.value}</div>
+    <div
+      class="stat"
+      title={props.title}
+      data-attention={props.attention ? "" : undefined}
+      data-units={props.units ? "" : undefined}
+    >
+      <span class="stat-label">{props.label}</span>
+      <div class="stat-value">
+        {props.value}
+        <Show when={props.was}>
+          <span class="stat-was" aria-hidden="true">
+            {props.was}
+          </span>
+        </Show>
+      </div>
     </div>
   )
 }
@@ -300,11 +325,17 @@ export function ErrorNote(props: { error: unknown; retry?: () => void }) {
 }
 
 /** A horizontally scrolling strip that is only a tab stop while it actually overflows, so no keyboard user lands on
- *  a region with nothing to scroll. */
+ *  a region with nothing to scroll. `data-overflow` lets the sheet draw a continuation fade only when content is
+ *  genuinely cut off, and keeps a sticky first column from showing where nothing scrolls. */
 export function ScrollRegion(props: { class: string; label: string; children: JSX.Element; "aria-label"?: string }) {
   let element: HTMLDivElement | undefined
   const [overflows, setOverflows] = createSignal(false)
-  const measure = () => setOverflows(!!element && element.scrollWidth > element.clientWidth + 1)
+  const measure = () => {
+    if (!element) return
+    const cut = element.scrollWidth > element.clientWidth + 1
+    setOverflows(cut)
+    element.dataset.overflow = cut ? "cut" : "none"
+  }
   onMount(() => {
     measure()
     if (!element) return

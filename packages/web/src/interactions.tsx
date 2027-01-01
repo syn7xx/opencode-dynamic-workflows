@@ -4,7 +4,7 @@ import type {
   ResolvedInteraction,
   Run,
 } from "@syn7xx/opencode-dynamic-workflows/protocol"
-import { createMemo, createSignal, For, Index, Show } from "solid-js"
+import { createMemo, createSignal, For, Index, onCleanup, onMount, Show } from "solid-js"
 
 import { ActionButton, CodeBlock, Link, Tag } from "./components"
 import { useApp } from "./context"
@@ -34,14 +34,15 @@ export function InteractionsPanel(props: { run: Run }) {
   return (
     <section
       class="panel interactions"
+      id="run-waiting"
       aria-labelledby="interactions-title"
       data-attention={pending().length > 0 ? "" : undefined}
     >
       <header class="panel-head">
         <h2 id="interactions-title">
-          Interactions
+          {pending().length > 0 ? "Waiting on you" : "Interactions"}
           <Show when={pending().length > 0}>
-            <Tag tone="attention">{pending().length} waiting</Tag>
+            <span class="muted num">{pending().length}</span>
           </Show>
         </h2>
       </header>
@@ -76,6 +77,21 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
   }
   const reply = (answers: string[][]) => app.api.reply(props.run.runId, i().interactionId, answers)
   const titleId = () => `ix-${i().interactionId}`
+  const answers = () => (i().kind === "question" && oneClick() ? (i().questions[0]?.options ?? []) : [])
+
+  // The plates advertise 1–9, so the keys work: a digit answers with that option while this card is on screen.
+  const onKey = (event: KeyboardEvent) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    if ((event.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable]")) return
+    const options = answers()
+    if (options.length === 0) return
+    const digit = Number(event.key)
+    if (!Number.isInteger(digit) || digit < 1 || digit > options.length) return
+    event.preventDefault()
+    void reply([[options[digit - 1]!.label]])
+  }
+  onMount(() => window.addEventListener("keydown", onKey))
+  onCleanup(() => window.removeEventListener("keydown", onKey))
 
   return (
     <article class="ix-card" data-kind={i().kind} aria-labelledby={titleId()}>
@@ -91,9 +107,15 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
         </Show>
         <span class="spacer" />
         <Show when={i().graceEndsAt !== null}>
-          <Tag tone="attention" title="When automation takes this interaction back">
-            automation in {formatDuration(Math.max(0, (i().graceEndsAt ?? 0) - app.now()))}
-          </Tag>
+          {(() => {
+            // A deadline that has passed must not read "automation in 0ms": it says the answer is overdue instead.
+            const left = () => (i().graceEndsAt ?? 0) - app.now()
+            return (
+              <Tag tone="attention" title="When automation takes this interaction back">
+                {left() <= 0 ? "automation overdue" : `automation in ${formatDuration(left())}`}
+              </Tag>
+            )
+          })()}
         </Show>
         <span class="muted small" title={new Date(i().raisedAt).toLocaleString()}>
           {relativeTime(i().raisedAt, app.now())}
@@ -152,21 +174,31 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
           }
         >
           <For each={i().questions}>{(question) => <QuestionText question={question} hideOptions />}</For>
-          <div class="ix-actions">
-            <For each={i().questions[0]?.options ?? []}>
+          <div class="ix-options">
+            <For each={answers()}>
               {(option, index) => (
-                <ActionButton
-                  tone={option.label === "Reject" ? "danger" : index() === 0 ? "primary" : "default"}
+                <button
+                  type="button"
+                  class="opt"
+                  data-tone={option.label === "Reject" ? "danger" : index() === 0 ? "primary" : undefined}
                   title={option.description}
-                  onAction={() => reply([[option.label]])}
-                  done={`Answered: ${option.label}`}
+                  onClick={() => void reply([[option.label]])}
                 >
-                  {option.label}
-                </ActionButton>
+                  <b>{option.label}</b>
+                  <Show when={option.description}>
+                    <span>{option.description}</span>
+                  </Show>
+                  <Show when={index() < 9}>
+                    <span class="opt-key" aria-hidden="true">
+                      {index() + 1}
+                    </span>
+                  </Show>
+                </button>
               )}
             </For>
-            <Show when={i().kind === "question"}>
-              <span class="spacer" />
+          </div>
+          <Show when={i().kind === "question"}>
+            <div class="ix-actions">
               <ActionButton
                 tone="ghost"
                 onAction={() => app.api.cancel(props.run.runId, i().interactionId)}
@@ -175,8 +207,8 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
               >
                 Dismiss
               </ActionButton>
-            </Show>
-          </div>
+            </div>
+          </Show>
         </Show>
       </Show>
     </article>

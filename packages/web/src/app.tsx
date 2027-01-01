@@ -1,4 +1,4 @@
-import type { PendingInteraction } from "@syn7xx/opencode-dynamic-workflows/protocol"
+import type { LibraryEntry, PendingInteraction } from "@syn7xx/opencode-dynamic-workflows/protocol"
 import { createEffect, createMemo, createSignal, For, Match, on, onCleanup, onMount, Show, Switch } from "solid-js"
 
 import { ApiError, createApi, localTokenStorage, type GatewayInfo, type TokenStorage } from "./api"
@@ -7,9 +7,10 @@ import { App as AppCtx, type AppContext } from "./context"
 import { shortId } from "./format"
 import { EventHub, type LocationStatus } from "./hub"
 import { LibraryPage } from "./library"
+import { RunsRail } from "./rail"
 import { currentPath, parseRoute, runPath } from "./router"
 import { RunPage } from "./run"
-import { ThemeToggle } from "./theme-toggle"
+import { upsertLibraryEntry } from "./state"
 
 interface Toast {
   id: number
@@ -39,6 +40,19 @@ export function App() {
   const [liveText, setLiveText] = createSignal("")
   const [statuses, setStatuses] = createSignal<Map<string, LocationStatus>>(new Map())
   const [pairing, setPairing] = createSignal<{ reason?: string; resolve: (ok: boolean) => void } | null>(null)
+  /**
+   * Runs with an interaction waiting on a person, and how many. This is the call in the rail: it is driven by the same
+   * events the rest of the app already reads, and it goes out when the interaction resolves on any surface.
+   */
+  const [pending, setPending] = createSignal<Map<string, number>>(new Map())
+  /** Runs whose call the reader has already answered or opened; those stop being counted until something new arrives. */
+  const [seen, setSeen] = createSignal<Set<string>>(new Set())
+  /**
+   * Every Run the Gateway knows about, kept live at the shell so the rail can list them on every route. The library page
+   * reads the same list, so it no longer polls separately; a 10 s fallback poll stays while the tab is visible.
+   */
+  const [runs, setRuns] = createSignal<LibraryEntry[]>([])
+  const [runsLoaded, setRunsLoaded] = createSignal(false)
   let toastId = 0
 
   const hub = new EventHub({
@@ -69,6 +83,42 @@ export function App() {
       setPairing({ reason, resolve })
     })
 
+  const markSeen = (runId: string) => setSeen((current) => new Set(current).add(runId))
+  /**
+   * Runs waiting on a person that the reader has not attended to yet — what the rail's call stands for. The list the
+   * Gateway returns is authoritative (`waiting`), so the call works on a first load with no events; `pending` adds the
+   * count for a Run whose interaction arrived while this tab was open.
+   */
+  const unattended = createMemo(() => {
+    const seenNow = seen()
+    return runs()
+      .filter((entry) => entry.waiting && !seenNow.has(entry.runId))
+      .map((entry) => ({ runId: entry.runId, count: pending().get(entry.runId) ?? 1 }))
+  })
+
+  // The rail's list. One request for every Run, refreshed on `library.changed`, on a throttled Run event, on a stream
+  // resync and by a 10 s fallback poll — the same cadence the library page used when it owned this list.
+  let runsInflight = false
+  let runsAgain = false
+  const fetchRuns = async () => {
+    if (runsInflight) {
+      runsAgain = true
+      return
+    }
+    runsInflight = true
+    try {
+      setRuns(await api.listRuns({ limit: 500 }))
+      setRunsLoaded(true)
+    } catch {
+      // A failed poll leaves the last good list on screen; the connection strip already reports the outage.
+    } finally {
+      runsInflight = false
+      if (runsAgain) {
+        runsAgain = false
+        void fetchRuns()
+      }
+    }
+  }
   const reloadInfo = async () => {
     const loaded = await api.info()
     setInfo(loaded)
@@ -87,6 +137,7 @@ export function App() {
         setBootError(null)
         for (const { location } of loaded.locations) hub.ensure(location)
         hub.retain(loaded.locations.map((entry) => entry.location))
+        void fetchRuns()
         return
       } catch (error) {
         if (error instanceof ApiError && error.code === "unauthorized") {
@@ -113,11 +164,25 @@ export function App() {
     const refreshInfo = setInterval(() => {
       if (info() && !document.hidden) void reloadInfo().catch(() => {})
     }, 30_000)
+    const pollRuns = setInterval(() => {
+      if (!document.hidden) void fetchRuns()
+    }, 10_000)
     const offStatus = hub.onStatus((map) => setStatuses(new Map(map)))
     const offEvents = hub.listen({
       event(event) {
         if (event.type === "interaction.pending") {
           const interaction = event.data as PendingInteraction
+          setPending((current) => {
+            const next = new Map(current)
+            next.set(event.runId, (next.get(event.runId) ?? 0) + 1)
+            return next
+          })
+          setSeen((current) => {
+            if (!current.has(event.runId)) return current
+            const next = new Set(current)
+            next.delete(event.runId)
+            return next
+          })
           const what =
             interaction.kind === "permission"
               ? "a permission decision"
@@ -125,24 +190,57 @@ export function App() {
                 ? "approval to run an inline Workflow"
                 : "an answer"
           const message = `A Run needs ${what} (${shortId(event.runId)}).`
-          // On that Run's page the panel is right there: announce it, but skip the visual toast.
+          // On that Run's page the ask is on screen already: announce it, but skip the visual toast.
           if (runId() === event.runId) setLiveText(message)
           else
             push({ message, tone: "attention", href: runPath(event.runId), interactionId: interaction.interactionId })
         } else if (event.type === "interaction.resolved") {
           const id = (event.data as { interactionId?: string }).interactionId
+          setPending((current) => {
+            const count = current.get(event.runId) ?? 0
+            if (count === 0) return current
+            const next = new Map(current)
+            if (count <= 1) next.delete(event.runId)
+            else next.set(event.runId, count - 1)
+            return next
+          })
           setToasts((list) => list.filter((toast) => toast.interactionId !== id))
+        } else if (event.type === "library.changed") {
+          setRuns((current) => upsertLibraryEntry(current, event.data as LibraryEntry))
+          scheduleRuns(150)
+        } else if (event.runId) {
+          scheduleRuns(2000)
         }
+      },
+      resync() {
+        scheduleRuns(0)
       },
     })
     onCleanup(() => {
       clearInterval(tick)
       clearInterval(refreshInfo)
+      clearInterval(pollRuns)
+      if (runsSoon) clearTimeout(runsSoon)
       offStatus()
       offEvents()
       hub.close()
     })
   })
+
+  // Progress events arrive per Run; refresh the rail at most every 2 s rather than on each one.
+  let runsSoon: ReturnType<typeof setTimeout> | undefined
+  let lastProgress = 0
+  const scheduleRuns = (delay: number) => {
+    if (runsSoon) return
+    if (delay === 2000) {
+      if (Date.now() - lastProgress < 2000) return
+      lastProgress = Date.now()
+    }
+    runsSoon = setTimeout(() => {
+      runsSoon = undefined
+      void fetchRuns()
+    }, delay)
+  }
 
   const route = createMemo(() => parseRoute(currentPath().split("?")[0] ?? "/"))
   const runId = createMemo(() => {
@@ -153,6 +251,17 @@ export function App() {
     const r = route()
     return r.name === "unit" ? r.unitId : undefined
   }
+
+  // A Run opened from a pasted link is not in the rail yet: ask for the list again as soon as such a Run is routed to.
+  createEffect(
+    on(
+      runId,
+      (id) => {
+        if (id && runsLoaded() && !runs().some((entry) => entry.runId === id)) scheduleRuns(0)
+      },
+      { defer: true },
+    ),
+  )
 
   const connection = createMemo(() => {
     const values = [...statuses().values()]
@@ -188,92 +297,91 @@ export function App() {
       <a class="skip" href="#main">
         Skip to content
       </a>
-      <header class="topbar">
-        <Link href="/" class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <circle cx="3" cy="8" r="2" fill="currentColor" />
-              <circle cx="13" cy="3" r="1.6" fill="currentColor" opacity="0.55" />
-              <circle cx="13" cy="13" r="1.6" fill="currentColor" opacity="0.55" />
-              <path d="M4.8 7.1 11.4 3.6M4.8 8.9l6.6 3.5" stroke="currentColor" stroke-width="1.2" opacity="0.55" />
-            </svg>
-          </span>
-          Workflows
-        </Link>
-        <span class="spacer" />
+      <div class="shell">
         <Show when={info()}>
           {(loaded) => (
-            <>
-              <span
-                class="conn"
-                data-state={connection().state}
-                title={[...statuses().entries()].map(([location, status]) => `${location}: ${status}`).join("\n")}
-              >
-                <span class="dot" aria-hidden="true" />
-                {connection().label}
-              </span>
-              <Show
-                when={loaded().auth.device}
-                fallback={
-                  <button type="button" class="btn btn-ghost btn-xs" onClick={() => void requestPairing()}>
-                    {loaded().auth.loopback ? "Read-only · pair to control" : "Pair"}
-                  </button>
-                }
-              >
-                <span class="muted small" title="This browser holds a Gateway token with control scope">
-                  paired{loaded().auth.device ? ` · ${loaded().auth.device!.name}` : ""}
-                </span>
-              </Show>
-              <span class="muted small mono">v{loaded().plugin.version}</span>
-            </>
+            <RunsRail
+              runs={runs()}
+              runsLoaded={runsLoaded()}
+              runId={runId()}
+              connState={connection().state}
+              connLabel={connection().label}
+              connTitle={[...statuses().entries()].map(([location, status]) => `${location}: ${status}`).join("\n")}
+              unattended={unattended().length}
+              unattendedRunId={unattended()[0]?.runId ?? null}
+              version={loaded().plugin.version}
+              paired={Boolean(loaded().auth.device)}
+              pairLabel={
+                loaded().auth.device
+                  ? `Paired as ${loaded().auth.device!.name}`
+                  : loaded().auth.loopback
+                    ? "Read-only · pair this browser to control Runs"
+                    : "Pair this browser"
+              }
+              onPair={() => void requestPairing()}
+            />
           )}
         </Show>
-        <ThemeToggle />
-      </header>
+        <div class="shell-body">
+          <Show when={stale()}>
+            <div class="banner" role="status">
+              Live updates are disconnected; figures may be stale. Reconnecting…
+            </div>
+          </Show>
 
-      <Show when={stale()}>
-        <div class="banner" role="status">
-          Live updates are disconnected; figures may be stale. Reconnecting…
+          <main id="main" tabIndex={-1}>
+            <Switch>
+              <Match when={needsPairing()}>
+                <div class="page narrow">
+                  <PairingForm
+                    intro="This Gateway needs a device token for this browser. Open the Workflows panel in the OpenCode TUI and create a pairing code, then enter it here."
+                    onPaired={() => void boot()}
+                    api={api}
+                  />
+                </div>
+              </Match>
+              <Match when={bootError()}>
+                <div class="page narrow">
+                  <ErrorNote error={bootError()} retry={() => void boot()} />
+                </div>
+              </Match>
+              <Match when={info()}>
+                {(loaded) => (
+                  <AppCtx.Provider
+                    value={{
+                      api,
+                      hub,
+                      info: loaded,
+                      now,
+                      announce,
+                      requestPairing,
+                      pending,
+                      seen,
+                      markSeen,
+                      runs,
+                      runsLoaded,
+                    }}
+                  >
+                    <Switch fallback={<NotFound />}>
+                      <Match when={route().name === "library"}>
+                        <LibraryPage />
+                      </Match>
+                      <Match when={runId()} keyed>
+                        {(id) => <RunPage runId={id} unitId={unitId()} />}
+                      </Match>
+                    </Switch>
+                  </AppCtx.Provider>
+                )}
+              </Match>
+              <Match when={true}>
+                <div class="page">
+                  <p class="muted">Connecting to the Gateway…</p>
+                </div>
+              </Match>
+            </Switch>
+          </main>
         </div>
-      </Show>
-
-      <main id="main" tabIndex={-1}>
-        <Switch>
-          <Match when={needsPairing()}>
-            <div class="page narrow">
-              <PairingForm
-                intro="This Gateway needs a device token for this browser. Open the Workflows panel in the OpenCode TUI and create a pairing code, then enter it here."
-                onPaired={() => void boot()}
-                api={api}
-              />
-            </div>
-          </Match>
-          <Match when={bootError()}>
-            <div class="page narrow">
-              <ErrorNote error={bootError()} retry={() => void boot()} />
-            </div>
-          </Match>
-          <Match when={info()}>
-            {(loaded) => (
-              <AppCtx.Provider value={{ api, hub, info: loaded, now, announce, requestPairing }}>
-                <Switch fallback={<NotFound />}>
-                  <Match when={route().name === "library"}>
-                    <LibraryPage />
-                  </Match>
-                  <Match when={runId()} keyed>
-                    {(id) => <RunPage runId={id} unitId={unitId()} />}
-                  </Match>
-                </Switch>
-              </AppCtx.Provider>
-            )}
-          </Match>
-          <Match when={true}>
-            <div class="page">
-              <p class="muted">Connecting to the Gateway…</p>
-            </div>
-          </Match>
-        </Switch>
-      </main>
+      </div>
 
       <div class="sr-only" aria-live="polite" aria-atomic="true">
         {liveText()}

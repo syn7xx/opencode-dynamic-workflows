@@ -1,61 +1,53 @@
 ---
 name: Workflows web
-description: The browser surface of opencode-dynamic-workflows — a quiet operational console for live Workflow Runs.
+description: The browser surface of opencode-dynamic-workflows — a working card drawer for live Workflow Runs.
 colors:
-  paper: "#e6e8ed"
-  panel: "#fbfbfc"
-  panel-soft: "#f2f3f6"
-  sunken: "#e2e5ea"
-  hairline: "#d4d8df"
-  hairline-strong: "#a8b0bc"
-  ink: "#141920"
-  ink-secondary: "#525a67"
-  ink-tertiary: "#5f6773"
-  indigo: "#4b45d4"
-  indigo-hover: "#3f39b6"
-  indigo-soft: "#e9eafc"
-  indigo-line: "#cbcbf7"
-  settled: "#0e6f42"
-  settled-soft: "#e4f3eb"
-  live: "#1c57c2"
-  live-soft: "#e6eeff"
-  caution: "#8d5305"
-  caution-soft: "#faf0dc"
-  failed: "#b22323"
-  failed-soft: "#fae9e9"
-  repair: "#682ec7"
-  repair-soft: "#f0eafd"
-  attention: "#a34d07"
-  attention-soft: "#fcf0e0"
-  paper-dark: "#0a0c10"
-  panel-dark: "#111419"
-  ink-dark: "#e8ebf0"
-  indigo-dark: "#8f8bf7"
-  settled-dark: "#4ade80"
-  live-dark: "#7ba4ff"
-  failed-dark: "#ff8b8b"
+  paper: "#e9edea"
+  rail: "#e2e8e4"
+  card: "#fcfdfc"
+  card-soft: "#f2f5f3"
+  sunken: "#e4e9e6"
+  rule: "#cfd7d2"
+  rule-strong: "#a7b3ad"
+  ink: "#101a16"
+  ink-secondary: "#4d5a55"
+  ink-tertiary: "#5a6962"
+  live-blue: "#1c5b8c"
+  live-blue-hover: "#164a73"
+  live-blue-soft: "#e5eef6"
+  settled-green: "#146b46"
+  settled-green-soft: "#e2f0e9"
+  failed-red: "#a8271c"
+  failed-red-soft: "#fbeae7"
+  caution-amber: "#8a5a10"
+  caution-amber-soft: "#faf0dd"
+  repair-violet: "#5b3a92"
+  repair-violet-soft: "#efeafa"
+  attention-red: "#a8271c"
+  attention-red-soft: "#fbeae7"
+  tick-empty: "#6f7d76"
 typography:
   display:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "20px"
+    fontSize: "25px"
     fontWeight: 600
-    lineHeight: 1.2
-    letterSpacing: "-0.02em"
+    lineHeight: 1.05
+    letterSpacing: "-0.018em"
   title:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "15px"
+    fontSize: "19px"
     fontWeight: 600
-    lineHeight: 1.4
+    lineHeight: 1.2
     letterSpacing: "-0.012em"
   body:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "14px"
+    fontSize: "13.5px"
     fontWeight: 400
     lineHeight: 1.5
     letterSpacing: "0em"
   body-small:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "13px"
+    fontSize: "12.5px"
     fontWeight: 400
     lineHeight: 1.5
   meta:
@@ -68,7 +60,7 @@ typography:
     fontSize: "11px"
     fontWeight: 600
     lineHeight: 1.4
-    letterSpacing: "0.06em"
+    letterSpacing: "0.07em"
   figure:
     fontFamily: "Spline Sans Mono, ui-monospace, monospace"
     fontSize: "12.5px"
@@ -80,305 +72,332 @@ typography:
     fontWeight: 400
     lineHeight: 1.6
 rounded:
-  xs: "4px"
-  sm: "6px"
-  md: "8px"
-  lg: "12px"
+  xs: "2px"
+  sm: "3px"
+  md: "4px"
+  lg: "6px"
   pill: "999px"
 spacing:
   xs: "4px"
-  sm: "8px"
+  sm: "7px"
   md: "12px"
-  lg: "16px"
-  xl: "20px"
-  page: "72px"
+  lg: "14px"
+  xl: "18px"
+  rail: "238px"
 components:
   button:
-    backgroundColor: "{colors.panel}"
+    backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.xs}"
     height: "28px"
-    padding: "0 11px"
+    padding: "0 10px"
   button-primary:
-    backgroundColor: "{colors.indigo}"
-    textColor: "{colors.panel}"
-    rounded: "{rounded.sm}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.card}"
+    rounded: "{rounded.xs}"
     height: "28px"
   button-primary-hover:
-    backgroundColor: "{colors.indigo-hover}"
+    backgroundColor: "{colors.live-blue}"
   button-danger:
-    backgroundColor: "{colors.panel}"
-    textColor: "{colors.failed}"
-    rounded: "{rounded.sm}"
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.failed-red}"
+    rounded: "{rounded.xs}"
     height: "28px"
   input:
-    backgroundColor: "{colors.panel}"
+    backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
-    padding: "6px 9px"
+    rounded: "{rounded.xs}"
+    padding: "6px 8px"
   status-pill:
-    backgroundColor: "{colors.sunken}"
+    backgroundColor: "{colors.card-soft}"
     textColor: "{colors.ink-secondary}"
-    rounded: "{rounded.pill}"
-    height: "20px"
-  panel:
-    backgroundColor: "{colors.panel}"
+    rounded: "{rounded.xs}"
+    height: "19px"
+  tag:
+    backgroundColor: "{colors.card-soft}"
+    textColor: "{colors.ink-secondary}"
+    rounded: "{rounded.xs}"
+    height: "19px"
+  card:
+    backgroundColor: "{colors.card}"
     rounded: "{rounded.md}"
-    padding: "16px"
-  table-head-cell:
+    padding: "12px 14px"
+  rail-row:
+    backgroundColor: "{colors.rail}"
+    textColor: "{colors.ink}"
+    padding: "7px 12px 8px 14px"
+  tick:
+    backgroundColor: "{colors.card}"
     textColor: "{colors.ink-tertiary}"
+    rounded: "{rounded.xs}"
+    size: "16px"
+  table-head-cell:
+    textColor: "{colors.ink-secondary}"
     typography: "{typography.label}"
-    padding: "7px 16px"
+    padding: "7px 8px"
 ---
 
 # Design System: Workflows web
 
 ## Overview
 
-**Creative North Star: "The Quiet Console"**
+**Creative North Star: "The Working Card Drawer"**
 
-This is a screen somebody leaves open for an hour and glances at from across the room, then reads closely to
-answer one question. It is cool paper and one indigo voice: nothing glows, nothing pulses for decoration, and the
-only saturated colour on the page is a state. The console earns attention by being orderly — a hairline grid, one
-aligned table, figures that line up under figures — never by being loud.
+This is the drawer a reference library keeps behind the desk: every Run is a card standing in a rack, and the card you
+pull is typed, ruled and ticked by hand. It is read twice — glanced at from across the room to see whether anything is
+blocked, then read closely to answer one question about one Unit — so the screen is built to reward both distances.
 
-Every page is built from the same three moves: a band of small tracked labels over tabular figures, a single
-hairline-ruled panel per job, and state colour confined to a pill, a tag or a meter. The Run page puts the thing
-that is waiting on a person above the Run's own description; the library puts the same alert above the table.
-Chrome recedes so the answer does not have to be hunted.
+Two moves carry the whole app. A rack down the left lists every Run as a row with its own progress ticked inside it, so
+the state of the whole desk is legible without opening anything. The open Run is a single card: a typed band of figures,
+a strip of index tabs for the phases, and the Units as one register whose first column is a tick. The tick is the
+signature: a small square holding a check, a cross or a wedge, so a row's state survives colour blindness and a scan
+down the column reads like a worked ledger. The only mark allowed to burn at full strength is the one thing waiting on a
+person.
 
-Rejected deliberately: the monitoring-dashboard reflex. No coloured gradient header, no same-size icon-and-heading
-card grid, no ring gauge or sparkline standing in for content, no oversized hero metric with a small label under
-it. The page that a category ships by default was chosen here as the _bar to reach_, and then executed straight.
+Rejected deliberately: the monitoring-dashboard reflex. No row of equal stat tiles with icons, no ring gauge or sparkline
+standing in for content, no card grid, no coloured header. Where a coloured plate is used it means a person is blocking
+a Run — the strongest statement the app can make, and one it makes once.
 
 **Key Characteristics:**
 
-- Soft paper ground (`#e6e8ed`) with near-white panels (`#fbfbfc`); the same scale inverted on `#0a0c10` in dark.
-- One accent (indigo `#4b45d4`); every other colour is a state with a soft fill and a matching hairline.
-- Archivo for language, Spline Sans Mono for every figure, id, path and code sample.
-- 1 px hairlines instead of shadows; the shadow ladder is reserved for things that float over the page.
-- Tabular figures everywhere a number can change.
-- One theme source: every palette value is a `light-dark()` pair, and `color-scheme` alone picks the side. The OS is
-  followed by default; the top bar's switch pins light or dark.
+- Cool green-grey paper (`#e9edea`) with the rail a step grayer (`#e2e8e4`), cards a whisper off white (`#fcfdfc`).
+- One working accent (`#1c5b8c`) for links, focus and the current cue; every other colour is a state.
+- Archivo for language, Spline Sans Mono for every figure, id, path and result key — both self-hosted.
+- 1 px rules only; radii of 2–4 px; a shadow means the element floats.
+- The tick as the unit of state, the index tab as the unit of progress.
+- One theme source: every palette value is a `light-dark()` pair, and `color-scheme` alone picks the side.
 
 ## Colors
 
-A restrained palette: neutrals tinted cool, one indigo accent, and five state roles that each own a text, soft
-fill and hairline.
+A restrained palette: neutrals tinted cool green, one working blue, and five state roles that each own a text, a soft
+fill and a hairline.
 
-Every value below is written once as `--token: light-dark(#light, #dark)` in `:root`; the dark column is not a
-separate block. `color-scheme` selects the side, so a theme is switched by one attribute and the two palettes can
-never drift apart.
+Every value is written once as `--token: light-dark(#light, #dark)` in `:root`; the dark side is not a separate block.
+`color-scheme` selects which half applies, so a theme switches by one attribute and the two renditions can never drift.
 
 ### Primary
 
-- **Indigo** (`#4b45d4`, dark `#8f8bf7`): primary buttons, links, the current phase bead, focus rings, and the
-  `live` tag. Its soft fill (`#e9eafc`) marks the selected row and the current phase cell.
+- **Live Blue** (`#1c5b8c`, dark `#77b0dd`): links, the current phase tab's underline, focus rings, the running tick,
+  and the `live` tag. Its soft fill (`#e5eef6`) marks a running row and the current phase tab.
+
+### Tertiary (state)
+
+- **Settled Green** (`#146b46` on `#e2f0e9`): a Unit that finished, and a closed phase tab.
+- **Failed Red** (`#a8271c` on `#fbeae7`): a failed Unit or Run, and every destructive control.
+- **Caution Amber** (`#8a5a10` on `#faf0dd`): stopped or interrupted work.
+- **Repair Violet** (`#5b3a92` on `#efeafa`): a Unit being repaired.
+- **Attention Red** (`#a8271c` on `#fbeae7` on light, `#e8544a` on `#2c1512` on dark): a person is needed. The
+  strongest colour in the system, and the only one allowed a filled plate.
 
 ### Neutral
 
-- **Paper** (`#e6e8ed`): the page field behind panels; the ground the whole shell is read against. A step darker
-  than white on purpose: a screen watched for an hour should not glare, and a panel should be found by its hairline
-  rather than by being the brightest thing on it.
-- **Panel** (`#fbfbfc`): every panel, popover, dialog and input. A whisper off white, so it separates from the
-  paper by a subtle step rather than by contrast. Never tinted for emphasis — emphasis is a border.
-- **Panel soft** (`#f2f3f6`): table heads, the figure band, and the quiet half of a two-tone row.
-- **Sunken** (`#e2e5ea`): code blocks, segmented-control tracks, collapsed-control fills.
-- **Hairline** (`#d4d8df`) and **Hairline strong** (`#a8b0bc`): the only two border values; strong is for inputs
-  and buttons that must be found, hairline for structure.
-- **Ink** (`#141920`), **Ink secondary** (`#525a67`), **Ink tertiary** (`#5f6773`): three text weights. Tertiary is
-  for tracked labels and table heads only, never for a paragraph.
-
-### Tertiary (state colours)
-
-- **Settled** (`#0e6f42` on `#e4f3eb`): a Unit that finished.
-- **Live** (`#1c57c2` on `#e6eeff`): running, and the `live` tag next to a status.
-- **Caution** (`#8d5305` on `#faf0dc`): stopped or interrupted.
-- **Failed** (`#b22323` on `#fae9e9`): a failed Unit or Run, and destructive controls.
-- **Repair** (`#682ec7` on `#f0eafd`): a Unit being repaired.
-- **Attention** (`#a34d07` on `#fcf0e0`, border `#e7d0a5`): a person is needed. The strongest state in the
-  system, and the only one whose border may be drawn at full strength on a whole panel.
+- **Paper** (`#e9edea`): the page field the cards are read against. A step down from white on purpose — a screen
+  watched for an hour should not glare.
+- **Rail** (`#e2e8e4`): the rack's ground, deliberately a step darker than the page so the drawer reads as a frame
+  holding the work rather than another card.
+- **Card** (`#fcfdfc`): every card, popover, dialog and input. Never tinted for emphasis — emphasis is a rule.
+- **Card soft** (`#f2f5f3`): table heads, the figure band, quiet halves of a two-tone row.
+- **Sunken** (`#e4e9e6`): code blocks, segmented-control tracks.
+- **Rule** (`#cfd7d2`) and **Rule strong** (`#a7b3ad`): the only two border values. Strong is for inputs, buttons and
+  the top edge of a register; rule is for structure.
+- **Ink** (`#101a16`), **Ink secondary** (`#4d5a55`), **Ink tertiary** (`#5a6962`): three text weights. Tertiary is for
+  a disabled mark only, never for a paragraph or a label.
+- **Tick empty** (`#6f7d76`): the unfilled tick in the rail. Dark enough to read as a mark (≥3:1 on the rail in both
+  themes).
 
 ### Named Rules
 
-**The State-Inside-a-Pill Rule.** A state colour fills a pill, a tag, a meter or a single bead — never a panel, a
-row, or a header. The one exception is the attention panel, whose whole surface may tint because a person is
-blocking the Run.
+**The Reserved Red Rule.** Attention red means one thing: a person is blocking a Run. It fills a plate, an edge, or a
+single cell — and it appears at most once per surface as a fill. Never decorative, never a hover colour, never used for
+a generic error (that is Failed Red).
 
-**The No Gray Rule.** Secondary text on a coloured surface is tinted from that colour's own hue, not gray. A gray
-sentence inside an amber panel is a defect.
+**The One Source of Colour Rule.** A colour is defined once, as a `light-dark()` pair, and read through a variable.
+Never write a hex value into a rule, never add a `prefers-color-scheme` block, and never set a colour that differs
+between themes outside the token list.
 
 ## Typography
 
-**Display / Body Font:** Archivo (variable 400–600, self-hosted from `src/fonts/` so Vite copies it into the
-hashed `assets/` directory and the Gateway can cache it forever), with the platform
-sans as fallback. It carries a tight, modern grotesque with slightly squared terminals that stays legible at 11 px
-and still reads as a display face at 19 px.
+**Display / Body Font:** Archivo (variable 400–600, self-hosted from `src/fonts/` so Vite copies it into the hashed
+`assets/` directory and the Gateway can cache it forever), with the platform sans as fallback. A tight grotesque with
+slightly squared terminals that stays legible at 11 px and carries a name at 25 px.
 
-Both faces ship under the SIL Open Font License 1.1; the licence texts travel with the `.woff2` files in
-`public/fonts/` as `OFL-Archivo.txt` and `OFL-SplineSansMono.txt`, because the built app (fonts included) is
-published inside the npm package.
+**Label / Figure Font:** Spline Sans Mono (400), the only monospace on the page. Monospace means _this is data_: ids,
+paths, token counts, costs, timings, code, tool output. It is never a "technical" costume for prose.
 
-**Label / Figure Font:** Spline Sans Mono (400, `/fonts/spline-sans-mono-400-*.woff2`), the only monospace on the
-page. Monospace means _this is data_: ids, paths, token counts, costs, timings, code, tool output. It is never used
-as a "technical" costume for prose.
+Both faces ship under the SIL Open Font License 1.1; the licence texts travel in `public/fonts/` as `OFL-Archivo.txt`
+and `OFL-SplineSansMono.txt`, because the built app (fonts included) is published inside the npm package.
 
 ### Hierarchy
 
-- **Display** (600, `--text-display` 20px, 1.2, −0.02em): the workflow or unit name at the top of a page. One per page.
-- **Title** (600, `--text-title` 15px, 1.4, −0.012em): panel headings. Always paired with a count in a sunken pill.
-- **Body** (400, `--text-md` 14px, 1.5): everything read in sentences; the question prompt is 14px at up to 78ch.
-- **Body small** (400, `--text-sm` 13px, 1.5): table cells, activity rows, transcript text.
-- **Meta** (400, `--text-meta` 12px, 1.45): timings beside a row, breadcrumb ids, tag text.
-- **Label** (600, `--text-label` 11px, 1.4, 0.06em, uppercase): figure-band labels, table heads, activity kinds.
-- **Figure** (Spline Sans Mono 400, `--text-code` 12.5px): every value in the figure band and every numeric table
-  column, with `font-variant-numeric: tabular-nums`.
-- **Code** (Spline Sans Mono 400, `--text-code` 12.5px, 1.6): code blocks, JSON, tool output, numbered lines.
+- **Display** (600, 25px, 1.05, −0.018em): the workflow or Unit name at the top of a card. One per page.
+- **Title** (600, 19px, 1.2): figures in the band, and the ask itself inside the waiting card.
+- **Body** (400, 13.5px, 1.5): everything read in sentences; the description is capped near 74ch.
+- **Body small** (400, 12.5px, 1.5): table cells, tick rows, transcript text.
+- **Meta** (400, 12px, 1.45): timings beside a row, breadcrumb ids, tag text.
+- **Label** (600, 11px, 1.4, 0.07em, uppercase): band labels, table heads, phase tab names.
+- **Figure** (Spline Sans Mono 400, 12.5px): every value in the band and every numeric column, with
+  `font-variant-numeric: tabular-nums`.
+- **Code** (Spline Sans Mono 400, 12.5px, 1.6): code blocks, JSON, tool output, numbered lines.
 
 ### Named Rules
 
-**The Two-Voice Rule.** Language is Archivo; data is Spline Sans Mono. A figure set in Archivo, or a sentence set
-in mono, is a defect — the reader uses the face switch to know whether a number can be compared.
+**The Two-Voice Rule.** Language is Archivo; data is Spline Sans Mono. A figure set in Archivo, or a sentence set in
+mono, is a defect — the reader uses the face switch to know whether a number can be compared.
 
-**The Real Scale Rule.** Seven token steps only, and every size in the sheet names one: 20 / 15 / 14 / 13 / 12.5 /
-12 / 11 (`--text-display` … `--text-label`). A new size is a new role, and a role must be used on at least three
-surfaces before it earns a step. Reading size is 14px — the app is read, not glanced at — and nothing that carries a
-sentence ever drops below 13px; 11px belongs to tracked uppercase labels alone.
+**The Real Scale Rule.** Seven steps only: 25 / 19 / 13.5 / 12.5 / 12 / 11 plus the 12.5 figure step. Nothing carrying
+a sentence drops below 12.5 px; 11 px belongs to tracked labels, figures and the tick glyph alone.
 
 ## Layout
 
-A single centred column, max-width 1320px, 20px side padding (12px under 720px), 18px top and 72px bottom. Panels
-stack with a 14px gap; inside a panel, 16px padding and 42px minimum header height. The 4 px spacing rhythm runs
-4 / 8 / 12 / 16 / 20.
+A fixed 238 px rail holding the rack, beside `1fr` of work: breadcrumb, the Run's card, then a `1fr / 328px` split with
+the registers on the left and the ask, notes and result in the right column. Side padding is 18 px (12 px under 720 px),
+12 px between regions, a 12 px gap inside the split.
 
-The Run page order is fixed: breadcrumb → run header with the
-figure band → attention panel (only when a person is needed) → phase stepper → Units table → result and activity in
-a two-column grid (one column under 1000px) → errors. Under 720px the attention panel is reordered above the run
-header, so a phone's first screen is the question.
+The Run card's order is fixed: card head (name, id, state pills) → description → the figure band → the controls strip.
+The band and the controls cancel the card's side padding and rule their own edges, so whichever comes last closes the
+card with no blank strip beneath it.
 
-The figure band is one row of equal, hairline-divided cells whose width follows their content; on a phone it
-scrolls sideways with a mask fade at the right edge instead of stacking into a wall of tiles. Tables scroll
-horizontally inside a focusable region once their columns exceed the viewport (the Units table does below roughly
-1100px); the phone never reflows a table into cards.
+Breakpoints: the split collapses to one column at 1040 px and the ask moves **above** the registers, because a blocked
+Run outranks its table on a narrow screen too. The rail folds into a horizontal strip under the top of the page at
+900 px, and its rows scroll sideways with the red edge turned into a bottom edge. Under 720 px the band scrolls
+sideways with a mask fade instead of stacking into a wall of tiles, and every control clears 28 px.
 
-**The One Table Rule.** A page has one structural table. Lists of Runs, Units and attempts are tables; everything
-else is a panel of rows, never a grid of cards.
+**The One Register Rule.** A page has one structural table. The Units are a table; activity, the result and the ask are
+panels of rows. A list never becomes a grid of cards.
+
+**The Honest Band Rule.** The figure band's cells share its width (`flex: 1 1 84px`) and hold at least what their
+longest unbreakable word or figure needs (`min-width: min-content`). Nothing is ever truncated: a label may take a
+second line, and the band takes a second row rather than cutting a figure. Each cell is a column — label above, figure
+below — so figures in a row share one baseline however many lines a label took. The Units cell grows faster
+(`flex: 1.6 1 140px`) because it carries a meter and a live count. Under 720 px the band scrolls sideways with its mask
+fade instead, which is the same honesty at a narrower width.
+
+**The Hairline-By-Gap Rule.** The band draws its cell separations as a 1 px `gap` over a `--border`-coloured band, with
+each cell repainting `--surface-2` on top. A `border-right` closes only at `:last-child`, which stops working the moment
+the band wraps: a second row would have no rule above it, and row one would keep a stray tick at the band's edge. The
+gap draws every separation in both directions for any number of rows, so a wrapped band still reads.
+
+**The Short Label Rule.** A band label names its figure in one word where it can — "Budget", not "Budget · output",
+because the figure beside it is already output tokens and the cell's `title` states exactly what is counted. A label
+long enough to wrap costs the whole band a line and 17 px of height, which is a real price for a word the figure
+already implies.
+
+**The Register Owns Its Columns Rule.** Which columns the Units register shows is decided by the register's own width
+through a container query on `.phase-register`, never by a viewport breakpoint: the same viewport holds a 238 px rail
+on one route and none on another, and the split collapses at its own threshold, so a viewport query cannot know how
+wide the table actually is. Never add a viewport media query over these columns — one that survives a container
+rewrite will hide a column at widths where it fits. The order of sacrifice is the model id, then cost and time, then
+phase and tokens, then the result key; the tick, the Unit, its state and its actions survive at every width. Each
+threshold is the measured `max-content` width of the columns above it (811 / 728 / 622 / 499 px), so a step never
+fires while those columns still fit.
 
 ## Elevation & Depth
 
-Flat by construction: structure is drawn with 1 px hairlines, never with shadows. The shadow ladder exists only for
-surfaces that float over the page — toasts and the pairing dialog — plus a single low shadow on the attention panel
-to lift it off the paper.
+Flat by construction: structure is drawn with 1 px rules, never with shadows. The shadow ladder exists only for
+surfaces that float over the page — toasts and the pairing dialog.
 
 **Shadow Vocabulary:**
 
-- `--shadow-1` (`0 1px 2px rgb(13 17 23 / 0.05)`): buttons at rest; the attention panel.
-- `--shadow-2` (`0 4px 10px -2px rgb(13 17 23 / 0.08), 0 1px 3px rgb(13 17 23 / 0.06)`): the skip link.
-- `--shadow-3` (`0 16px 40px -12px rgb(13 17 23 / 0.28), 0 2px 8px rgb(13 17 23 / 0.08)`): toasts, the dialog.
+- `--shadow-1` (`0 1px 2px rgb(20 30 25 / 0.06)`): reserved for the one raised plate; buttons at rest carry no shadow.
+- `--shadow-2` (`0 4px 11px -2px …`): the skip link when focused.
+- `--shadow-3` (`0 20px 48px -12px rgb(20 30 25 / 0.30), 0 2px 8px …`): toasts, the dialog.
 
 ### Named Rules
 
-**The Hairline Rule.** If two regions need separating on the page, use a 1 px border or a 14px gap. A shadow means
-the element is floating; a panel resting on the page never casts one.
-
-**The One Source of Colour Rule.** A colour is defined once, as a `light-dark()` pair, and read through a variable.
-Never write a hex value into a rule, never add a `@media (prefers-color-scheme)` block, and never set a colour that
-differs between themes outside this list — the theme switch works precisely because `color-scheme` is the only thing
-that changes.
-
-**The Remembered Theme Rule.** The theme has three states — system, light, dark — cycled by one 28px top-bar button
-whose icon (sun, moon, split disc) and label name the current state. A pinned choice persists in `localStorage` under
-`workflows.theme` and is re-applied before first paint by `public/theme-init.js`, so a pinned theme never flashes the
-other one. "System" removes the pin rather than storing a third value.
+**The Hairline Rule.** If two regions need separating, use a 1 px rule or a 12 px gap. A card resting on the page never
+casts a shadow; a shadow means the element is floating.
 
 ## Shapes
 
-Gently curved, never round for decoration: 4px for tags, small buttons and table-adjacent controls; 6px for
-buttons, inputs and code blocks; 8px for panels; 12px for the dialog; fully rounded (999px) only for status pills,
-count pills and the connection indicator.
+Squarely curved, never round for decoration: 2 px for tags, ticks, inputs and small buttons; 3 px for code blocks and
+notes; 4 px for cards and buttons; 6 px for the dialog. Full rounding (999px) is gone from the system — status pills are
+2 px plates with a 5 px dot, because a tick is a square mark and the whole language follows from it.
 
-Borders are 1px at all times; there is no 2px border anywhere, and a selected or active state is expressed by border
-colour, a soft fill, or an inset underline on the current phase cell — never by a thicker border and never by a bar
-down one side of a box.
+Borders are 1 px at all times; there is no 2 px border anywhere. A selected or active state is expressed by a rule, a
+soft fill or an inset underline — never by a thicker border, and never by a bar down one side of a box.
 
 ## Components
 
-**Buttons.** Compact and quiet. 28px tall (26px small, 22px extra-small), 6px radius, 1px `--border-strong`, panel
-fill, 500-weight 13px Archivo, `--shadow-1`. Hover raises the border to `--fg-3` and the fill to `--sunken`;
-active moves 0.5px down; disabled drops to 45% opacity and loses its shadow. Primary is indigo with a white inset
-highlight; danger is a panel with `--err` text and a `--err-line` border that fills `--err-soft` on hover; ghost has
-no border or shadow and gains a sunken fill on hover.
+**The rail (rack).** Fixed 238 px, `position: sticky`, the app's navigation and overview at once. Each row carries the
+workflow name at 13 px/600, the short id in mono at 11 px/ink-secondary, a tick strip of its Units, and the settled
+count. The current row takes the card fill with a 1 px strong rule inset; hovering takes the sunken fill. A row whose Run
+is waiting carries a 4 px attention edge on its right, which becomes a 3 px bottom edge in the folded mobile strip.
 
-**Status pills and tags.** A pill is 20px tall, fully rounded, 12px at 550 weight, with a 5px dot in
-`currentColor`; running and repairing animate the dot's opacity only, and reduced motion holds it at full opacity.
-A tag is 18px tall, 4px radius, 11px at 600 weight — the denser sibling, used inside cells.
+**The tick strip.** One `<b>` per Unit in ordinal order, 9 × 3 px, 2 px apart, capped at fourteen. Settled green, failed
+red, running and repairing blue, stopped amber; the remainder stay at `--tick-empty` so the strip's full length is the
+Run's Unit count and the filled part is how far it has got.
 
-**Panels.** Panel fill, 1px hairline, 8px radius. The header is 42px minimum with a Title heading and optional
-sunken count pill; work goes in a 16px-padded body. A panel with `data-attention` swaps its border and heading to
-`--attention` and may tint its ground.
+**Buttons.** Compact and quiet. 28 px tall (26 px small, 22 px extra-small), 2 px radius, 1 px `--border-strong`, card
+fill, 500-weight 12.5 px Archivo, no shadow. Hover raises the border to `--fg-3` and the fill to `--surface-2`; disabled
+drops to 45% opacity. Primary is ink-filled with a card-coloured label, turning live blue on hover; danger is a card with
+failed-red text and a red line that fills red-soft on hover; ghost has no border and gains the sunken fill on hover.
 
-**Figure band.** Hairline-divided cells of an 11px tracked Label over a 12.5px tabular Figure, on `--surface-2`.
+**Status plates and tags.** A status plate is 19 px tall, 2 px radius, 11 px at 600 weight with a 5 px dot in
+`currentColor`; running and repairing pulse the dot's opacity only, and reduced motion holds it at full opacity. A tag
+is the same shape with a tracked 0.05em label. The attention tag is the only one filled at full strength.
 
-**Phase stepper.** Equal-width cells, one per phase, never proportional to work; a 20px bead carries the index (a
-check mark once done, indigo once current), the name truncates with an ellipsis, and the current cell gains a soft
-indigo wash and a 2px inset indigo underline.
+**Cards.** Card fill, 1 px rule, 4 px radius; a 38 px minimum head carrying a Title and an optional sunken count plate,
+with 12–14 px of body padding. A card with `data-attention` swaps its head to a filled attention plate with the ink
+inverted, and may tint its body.
 
-**Tables.** Panel-soft head with 11px tracked uppercase labels over a hairline; 7px × 16px cells; a row resolves
-its state with `data-status` tinting (a failed or waiting row gets a 5–7% state wash), and `data-row-link` marks the
-one focusable cell per row so arrow keys and j/k move between rows.
+**The figure band.** Nine near-equal cells, rule-separated, on `--surface-2`, each an 11 px tracked Label over a 19 px
+mono figure. `Stat` keeps a `was` ghost — the value the cell held a moment ago at 11 px in ink-tertiary — so the band
+reads as a record rather than a snapshot. The Waiting cell is the one cell allowed `data-attention`: an attention-soft
+fill with a 2 px underline, and its label reads Waiting.
 
-**Inputs.** Panel fill, 1px `--border-strong`, 6px radius, 6px × 9px padding; hover raises the border, focus swaps it
-to indigo with a 3px 16%-opacity ring and no default outline.
+**The index tabs (phases).** Equal-width cells on the register's top edge, `flex: 1 1 0`, never proportional to the Unit
+count. A closed phase takes the settled soft fill and its number is replaced by a CSS-drawn tick; the current phase takes
+the card fill and an inset 2 px live-blue underline; each carries its `settled/total` in mono at 11 px.
 
-**Toasts.** Stacked bottom-right, 13px, `--shadow-3`, with a 6px radius; tone changes the border, never the fill
-except for attention.
+**The register (table).** Card-soft head with 11 px tracked uppercase labels over a strong rule; rows 32 px tall with the
+tick in a 28 px first column; a failed row takes a 5% failed wash; a row holding a pending interaction takes the
+attention wash with a 2 px attention edge on its first cell. The first column is sticky, and an overflowing register
+fades at its right edge only while it actually overflows (`data-overflow="cut"`).
 
-**Theme switch.** One ghost extra-small button at the end of the top bar: a 14px authored SVG (sun / moon / split
-disc) plus the current state's name at 12px, hidden below 720px so the bar keeps one row. It cycles
-system → light → dark; its `title` and `aria-label` name both the current state and the next one. Lighter than the
-connection pill beside it, because the theme is a preference and not a status.
+**Inputs.** Card fill, 1 px `--border-strong`, 2 px radius, 6 × 8 px padding; hover raises the border, focus swaps it to
+live blue with a 3 px 20%-opacity ring and no default outline.
 
-### Signature Component: the attention panel
+**Toasts.** Stacked bottom-right, 12.5 px, `--shadow-3`, 3 px radius; tone changes the border, never the fill.
 
-The panel that answers "is anything waiting on me?". It sits directly under the run header, above the phase
-stepper and the Units table (and is reordered above the run header on a phone), carries `data-attention`, and opens
-a single card per pending interaction: a 12px uppercase
-600 attention-coloured kind, then the header in 12px, then the question itself as a 13.5px w600 line, then the
-options as one-click buttons with the first option primary. Its automation deadline sits beside the timestamp in an
-attention tag, so a reader can see how long the default will wait.
+**The ask card.** The Run page's signature panel, pinned at `#run-waiting`. It exists only while something is pending,
+and then its head is a filled attention plate reading "Waiting on you" with a count; each interaction opens as a card
+whose ask is the largest sentence in the panel at title size, followed by one-click answer plates.
+Each plate is full width with the value in 600 weight, its description beside it at meta size, and its key at the far
+edge; the first plate is ink-filled so the default answer is unmistakable. A past automation deadline reads
+"automation overdue", never a zero countdown.
+
+**Theme switch.** One ghost extra-small button in the rail's foot: a 14 px authored SVG (sun / moon / split disc) plus
+the state's name, hidden below 900 px. It cycles system → light → dark; its `title` and `aria-label` name both the
+current state and the next one.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- Do put the attention panel directly under the run header (and above it on a phone), and above the table in the
-  library.
-- Do set every figure, id, path and code sample in Spline Sans Mono with `tabular-nums`.
-- Do keep state colour inside pills, tags, meters and beads; use `data-attention` only for a person-blocking state.
-- Do separate regions with a 1px hairline or a 14px gap and reserve `--shadow-3` for toasts and the dialog.
-- Do keep the phase stepper's cells equal width whatever the Unit count.
-- Do make a scrolling region a tab stop (`tabIndex={0}`, `role="region"`, `aria-label`) **only while it actually
-  overflows** — the `ScrollRegion` component measures with `ResizeObserver` and drops the stop when
-  `scrollWidth === clientWidth`, so no keyboard user lands on a region with nothing to scroll.
+- Do keep the rail on every route, with every Run's own tick strip in its row — it is the app's overview, not decoration.
+- Do set every figure, id, path and result key in Spline Sans Mono with `tabular-nums`.
+- Do carry a row's state in the tick's mark (✓ ✕ ▸ ~ –), not in colour alone.
+- Do write a new colour as a `light-dark()` pair in `:root`, and check the control in both themes before shipping.
+- Do keep the ask above the registers under 1040 px, and the band a single sideways-scrolling row under 720 px.
+- Do separate regions with a 1 px rule or a 12 px gap, and reserve `--shadow-3` for toasts and the dialog.
+- Do keep the phase tabs equal width whatever the Unit count.
+- Do make a scrolling register a tab stop only while it overflows — `ScrollRegion` measures and sets
+  `data-overflow`, and the fade follows the same fact.
 - Do honour `prefers-reduced-motion` by holding the running dot at full opacity and removing all transitions.
-- Do give any `role="radiogroup"` one tab stop (the checked option, `tabIndex={0}`; the rest `-1`) and move the
-  selection with ←/→/↑/↓ through `radioKeys`, wrapping at both ends.
-- Do keep every control and stand-alone link at least 24 px tall (28 px for buttons and inputs, a 40 px row for a
-  table's row link) below 720 px, where a finger replaces the cursor.
-- Do add every new colour as a `light-dark()` pair in `:root`, and check a new control in both themes before
-  shipping it.
 
 ### Don't:
 
-- Don't use a state colour as a panel fill, a header background, or a row stripe on the left edge.
+- Don't fill a card, a row or a header with a state colour. The attention plate is the single exception, and it means a
+  person is blocking a Run.
 - Don't add a second structural table to a page, or turn a list into a grid of cards.
 - Don't set body copy in monospace, or figures in Archivo.
-- Don't use the 10.5px tracked uppercase label as a kicker above a heading; it belongs to figures and table heads.
-- Don't introduce new sizes outside the six-step scale, or a border thicker than 1px.
-- Don't put a shadow on a resting panel, or a colored glow anywhere.
-- Don't ship an empty line where a question belongs: the attention panel must show the ask, falling back to the
-  question's header when a payload carries no prompt.
-- Don't add a second `prefers-color-scheme` block or a per-theme override elsewhere: a theme difference belongs in
-  the token's `light-dark()` pair, or the switch silently stops covering it.
-- Don't build the theme control as a dropdown or a two-state toggle: three states (system, light, dark) are cycled by
-  one button, and system must stay reachable.
+- Don't use attention red for anything but a blocking person — a generic error is Failed Red.
+- Don't reintroduce full-round pills; the system's shape is square.
+- Don't put a shadow on a resting card, or a coloured glow anywhere.
+- Don't ship an empty line where a question belongs: the ask card falls back to the question's header, then to its
+  origin, and never renders blank.
+- Don't add a `prefers-color-scheme` block or a per-theme override elsewhere: a theme difference belongs in the token's
+  `light-dark()` pair.
+- Don't build the theme control as a dropdown or a two-state toggle: three states (system, light, dark) are cycled by one
+  button, and system must stay reachable.
+- Don't let a value widen the figure band; truncate it inside its own cell and keep the whole value in the cell's title.
