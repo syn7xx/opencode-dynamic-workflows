@@ -122,6 +122,7 @@ export async function startLive(options: LiveOptions = {}): Promise<LiveServer> 
       stdout: "pipe",
       stderr: "pipe",
     })
+    bootChild = child
     const pump = async (stream: ReadableStream<Uint8Array>) => {
       const decoder = new TextDecoder()
       for await (const chunk of stream) output += decoder.decode(chunk)
@@ -142,6 +143,7 @@ export async function startLive(options: LiveOptions = {}): Promise<LiveServer> 
     }
     if (!password) {
       child.kill()
+      bootChild = undefined
       throw new Error(`opencode serve did not start:\n${output.slice(-2000)}`)
     }
     const url = `http://127.0.0.1:${port}`
@@ -152,15 +154,18 @@ export async function startLive(options: LiveOptions = {}): Promise<LiveServer> 
         "x-opencode-directory": project,
       },
     })
+    bootChild = undefined
     return { child, url, password, client, workflow: client.rpc(WorkflowRpc as never) }
   }
   // A killed parent leaves `opencode serve` running (it reparents, ppid = 1) — kill it on SIGINT/SIGTERM and at
   // process exit; no automatic sweep by pid: that would risk the owner's `serve --service` daemon and live runs
-  // of neighbouring worktrees. Registered before the first boot: a signal in the boot window kills the child too.
+  // of neighbouring worktrees. Registered before the first boot; the child is tracked in `bootChild` from the
+  // spawn on, so a signal inside the boot window (before `boot()` resolves) kills it too.
   let current: Awaited<ReturnType<typeof boot>> | undefined
+  let bootChild: Awaited<ReturnType<typeof boot>>["child"] | undefined
   const killChild = () => {
     try {
-      current?.child.kill()
+      ;(current?.child ?? bootChild)?.kill()
     } catch {
       // already exited (e.g. `stop()` ran first)
     }
