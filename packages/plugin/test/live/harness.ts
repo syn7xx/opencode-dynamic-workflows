@@ -361,7 +361,8 @@ export async function untilRun<T>(
       continue
     }
     const value = want(run)
-    if (value) return value
+    // Only `undefined` means "not what we wait for": a falsy `T` (`0`, `""`, `false`) is a legitimate match.
+    if (value !== undefined && value !== null && value !== false) return value
     throw new Error(`run ${runId} ended as ${run.status}: ${run.error ?? ""} ${JSON.stringify(run.errors)}`)
   }
   throw new Error(
