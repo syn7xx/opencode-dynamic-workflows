@@ -109,6 +109,9 @@ Each suite starts a private `opencode serve` with its own database and a throwaw
 the model (default `claude-work/claude-opus-5-5`; any `provider/model` you have works). The acceptance suite packs
 the package, installs it through a `git+file` spec in a clean project and runs it end to end.
 
+Writing, running and triaging these suites is covered by the `headless-live-testing` skill
+(`.agents/skills/headless-live-testing/`).
+
 ## Releases
 
 Releases are automated with [release-please](https://github.com/googleapis/release-please):

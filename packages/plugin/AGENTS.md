@@ -58,4 +58,5 @@ export (pointed at `gui/plugin.toml`). Use V2 sources only (https://opencode.ai/
   and survive `git switch`, so a rebuild on the wrong branch clobbers the previous one's output. `verify:live`
   runs a full build too (the acceptance suite) and clobbers the same way.
 - `rg` over `dist/` and `gui/` returns nothing without `-a`: minified bundles count as binary.
-- Run `bun run verify:live` before opening a PR that touches engine, `src/host/` or Gateway contracts.
+- Run `bun run verify:live` before opening a PR that touches engine, `src/host/` or Gateway contracts — the
+  `headless-live-testing` skill (`.agents/skills/headless-live-testing/`) has the procedure and the failure triage.
