@@ -189,7 +189,14 @@ export function App() {
       </a>
       <header class="topbar">
         <Link href="/" class="brand">
-          <span class="brand-mark" aria-hidden="true" />
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <circle cx="3" cy="8" r="2" fill="currentColor" />
+              <circle cx="13" cy="3" r="1.6" fill="currentColor" opacity="0.55" />
+              <circle cx="13" cy="13" r="1.6" fill="currentColor" opacity="0.55" />
+              <path d="M4.8 7.1 11.4 3.6M4.8 8.9l6.6 3.5" stroke="currentColor" stroke-width="1.2" opacity="0.55" />
+            </svg>
+          </span>
           Workflows
         </Link>
         <span class="spacer" />
@@ -285,7 +292,14 @@ export function App() {
                 aria-label="Dismiss"
                 onClick={() => setToasts((list) => list.filter((t) => t.id !== toast.id))}
               >
-                ×
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                  <path
+                    d="M1.5 1.5 8.5 8.5M8.5 1.5 1.5 8.5"
+                    stroke="currentColor"
+                    stroke-width="1.4"
+                    stroke-linecap="round"
+                  />
+                </svg>
               </button>
             </div>
           )}

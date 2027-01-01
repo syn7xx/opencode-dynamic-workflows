@@ -1,0 +1,6 @@
+# Development-only Impeccable artifacts: review captures, the decision round's mocks, the mock-Gateway preview
+# server, and the decision page's local state. The surface brief and the design sidecar stay tracked.
+review/
+mocks/
+questions/
+preview.config.mjs

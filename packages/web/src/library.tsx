@@ -1,7 +1,18 @@
 import type { LibraryEntry, WorkflowListing } from "@syn7xx/opencode-dynamic-workflows/protocol"
 import { createMemo, createResource, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 
-import { ActionButton, Empty, ErrorNote, Link, Meter, rowKeys, StatusBadge, Tag } from "./components"
+import {
+  ActionButton,
+  Empty,
+  ErrorNote,
+  Link,
+  Meter,
+  radioKeys,
+  rowKeys,
+  ScrollRegion,
+  StatusBadge,
+  Tag,
+} from "./components"
 import { useApp } from "./context"
 import {
   elapsed,
@@ -115,18 +126,26 @@ export function LibraryPage() {
   return (
     <div class="page">
       <Show when={waiting().length > 0}>
-        <div class="note note-attention" role="status">
-          <strong>{waiting().length === 1 ? "A Run is" : `${waiting().length} Runs are`} waiting on you:</strong>{" "}
-          <For each={waiting().slice(0, 5)}>
-            {(entry, index) => (
-              <>
-                {index() > 0 ? ", " : ""}
-                <Link href={runPath(entry.runId)}>
-                  {entry.workflow.name} <span class="mono">{shortId(entry.runId)}</span>
-                </Link>
-              </>
-            )}
-          </For>
+        <div class="attention-strip" role="status">
+          <span class="flag" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M6 1.6v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              <circle cx="6" cy="9.9" r="1" fill="currentColor" />
+            </svg>
+          </span>
+          <div>
+            <strong>{waiting().length === 1 ? "A Run is" : `${waiting().length} Runs are`} waiting on you.</strong>{" "}
+            Answer on the Run before automation takes the answer back.
+            <div class="links">
+              <For each={waiting().slice(0, 5)}>
+                {(entry) => (
+                  <Link href={runPath(entry.runId)}>
+                    {entry.workflow.name} <span class="mono">{shortId(entry.runId)}</span>
+                  </Link>
+                )}
+              </For>
+            </div>
+          </div>
         </div>
       </Show>
 
@@ -158,13 +177,15 @@ export function LibraryPage() {
                 }
               }}
             />
-            <div class="segmented" role="radiogroup" aria-label="Status filter">
+            <div class="segmented" role="radiogroup" aria-label="Status filter" onKeyDown={radioKeys}>
               <For each={STATUS_FILTERS}>
                 {(option) => (
                   <button
                     type="button"
                     role="radio"
                     aria-checked={filter().status === option.value}
+                    // One tab stop for the group, as a radiogroup expects: the checked chip, or the first one.
+                    tabIndex={filter().status === option.value ? 0 : -1}
                     class="seg"
                     onClick={() => setFilter({ ...filter(), status: option.value })}
                   >
@@ -206,7 +227,7 @@ export function LibraryPage() {
             </Empty>
           }
         >
-          <div class="table-scroll">
+          <ScrollRegion class="table-scroll" label="Runs">
             <table class="table" onKeyDown={rowKeys}>
               <thead>
                 <tr>
@@ -282,7 +303,7 @@ export function LibraryPage() {
                 </For>
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </Show>
       </section>
 

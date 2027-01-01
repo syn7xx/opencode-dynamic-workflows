@@ -8,6 +8,7 @@ import {
   Empty,
   ErrorNote,
   Link,
+  ScrollRegion,
   Stat,
   StatusBadge,
   Tag,
@@ -85,7 +86,16 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
                       href={unitPath(props.run.runId, previous().unitId)}
                       aria-keyshortcuts="["
                     >
-                      ← {previous().label ?? `#${previous().ordinal}`}
+                      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                        <path
+                          d="M7.5 2.5 4 6l3.5 3.5"
+                          stroke="currentColor"
+                          stroke-width="1.4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                      {previous().label ?? `#${previous().ordinal}`}
                     </Link>
                   )}
                 </Show>
@@ -96,13 +106,22 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
                       href={unitPath(props.run.runId, next().unitId)}
                       aria-keyshortcuts="]"
                     >
-                      {next().label ?? `#${next().ordinal}`} →
+                      {next().label ?? `#${next().ordinal}`}
+                      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                        <path
+                          d="M4.5 2.5 8 6l-3.5 3.5"
+                          stroke="currentColor"
+                          stroke-width="1.4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
                     </Link>
                   )}
                 </Show>
               </nav>
             </div>
-            <div class="stats">
+            <ScrollRegion class="stats" label="Unit figures">
               <Stat label="Subagent" value={u().subagent} />
               <Stat label="Phase" value={u().phase ?? "—"} />
               <Stat
@@ -125,7 +144,7 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
               />
               <Stat label="Cost" value={<span class="num">{formatCost(u().usage.cost)}</span>} />
               <Stat label="Unit #" value={<span class="num">{u().ordinal}</span>} />
-            </div>
+            </ScrollRegion>
             <div class="controls">
               <UnitControls run={props.run} unit={u()} />
               <span class="spacer" />

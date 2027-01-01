@@ -9,6 +9,7 @@ import {
   Link,
   Meter,
   rowKeys,
+  ScrollRegion,
   Stat,
   StatusBadge,
   Tag,
@@ -135,6 +136,9 @@ function RunHeader(props: { run: Run; live: boolean }) {
     <header class="run-header panel">
       <div class="run-title">
         <h1>{r().workflow.name}</h1>
+        <span class="mono muted small" title={r().runId}>
+          {shortId(r().runId)}
+        </span>
         <StatusBadge status={r().status} />
         <Show when={props.live}>
           <Tag tone="live">live</Tag>
@@ -151,11 +155,13 @@ function RunHeader(props: { run: Run; live: boolean }) {
         <Show when={r().background}>
           <Tag tone="muted">background</Tag>
         </Show>
+        <span class="spacer" />
+        <CopyButton text={link()} label="Copy link" />
       </div>
       <Show when={r().workflow.description}>
         <p class="muted run-desc">{r().workflow.description}</p>
       </Show>
-      <div class="stats">
+      <ScrollRegion class="stats" label="Run figures">
         <Stat label="Phase" value={phasePosition(r()) ?? "—"} title={r().currentPhase ?? undefined} />
         <Stat
           label="Units"
@@ -173,11 +179,20 @@ function RunHeader(props: { run: Run; live: boolean }) {
               <Show when={counts().running + counts().repairing > 0}>
                 <span class="muted small">{counts().running + counts().repairing} active</span>
               </Show>
-              <Show when={counts().failed > 0}>
-                <span class="err small">{counts().failed} failed</span>
+            </span>
+          }
+        />
+        <Stat
+          label="Failed"
+          value={
+            <span class={counts().failed > 0 ? "num err" : "num"}>
+              {counts().failed}
+              <Show when={counts().stopped > 0}>
+                <span class="muted small"> · {counts().stopped} stopped</span>
               </Show>
             </span>
           }
+          title="Units that ended failed; stopped Units are counted separately"
         />
         <Stat
           label="Elapsed"
@@ -192,13 +207,13 @@ function RunHeader(props: { run: Run; live: boolean }) {
         <Stat label="Cost" value={<span class="num">{formatCost(r().usage.cost)}</span>} />
         <Show when={r().budget.total !== null}>
           <Stat
-            label={r().budget.hard ? "Budget (hard)" : "Budget"}
+            label={r().budget.hard ? "Budget · output (hard)" : "Budget · output"}
             value={
               <span class="num">
                 {formatCount(r().tokensSpent)}/{formatCount(r().budget.total ?? 0)}
               </span>
             }
-            title="Output tokens counted against the budget"
+            title="Output tokens counted against the budget, not the input tokens above"
           />
         </Show>
         <Stat
@@ -209,15 +224,7 @@ function RunHeader(props: { run: Run; live: boolean }) {
             </span>
           }
         />
-        <Stat
-          label="Run"
-          value={
-            <span class="mono" title={r().runId}>
-              {shortId(r().runId)}
-            </span>
-          }
-        />
-      </div>
+      </ScrollRegion>
       <div class="controls" role="toolbar" aria-label="Run controls">
         <Show when={!terminal()}>
           <ActionButton
@@ -303,7 +310,6 @@ function RunHeader(props: { run: Run; live: boolean }) {
             </span>
           )}
         </Show>
-        <CopyButton text={link()} label="Copy link" />
       </div>
     </header>
   )
@@ -342,7 +348,9 @@ function Phases(props: { run: Run; selected: string | null; onSelect: (phase: st
                     onClick={() => props.onSelect(phase.name)}
                     title="Show only this phase's Units"
                   >
-                    <span class="phase-index num">{index() + 1}</span>
+                    <span class="phase-index num">
+                      <span>{index() + 1}</span>
+                    </span>
                     <span class="phase-name">{phase.name}</span>
                     <span class="phase-units num muted">
                       <Show when={counts().total > 0}>
@@ -379,7 +387,7 @@ function UnitsTable(props: { run: Run; phase: string | null }) {
         </Show>
       </header>
       <Show when={units().length > 0} fallback={<p class="muted pad">No Units yet.</p>}>
-        <div class="table-scroll">
+        <ScrollRegion class="table-scroll" label="Units">
           <table class="table" onKeyDown={rowKeys}>
             <thead>
               <tr>
@@ -449,7 +457,7 @@ function UnitsTable(props: { run: Run; phase: string | null }) {
               </For>
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </Show>
     </section>
   )

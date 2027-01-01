@@ -184,12 +184,16 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
 }
 
 function QuestionText(props: { question: InteractionQuestion; hideOptions?: boolean }) {
+  // `prompt` is the ask; a payload built without one still shows its header rather than an empty line.
+  const ask = () => props.question.prompt?.trim() || props.question.header?.trim() || ""
   return (
     <div class="ix-question">
       <Show when={props.question.header && props.question.header !== props.question.prompt}>
         <div class="ix-q-header">{props.question.header}</div>
       </Show>
-      <p class="ix-prompt">{props.question.prompt}</p>
+      <Show when={ask()}>
+        <p class="ix-prompt">{ask()}</p>
+      </Show>
       <Show when={!props.hideOptions && props.question.options.length > 0}>
         <ul class="plain">
           <For each={props.question.options}>
