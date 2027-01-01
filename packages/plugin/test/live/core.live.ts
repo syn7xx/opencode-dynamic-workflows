@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 
-import { drive, startLive, toolOutput, until, type LiveServer } from "./harness"
+import { drive, startLive, succeeded, toolOutput, untilRun, warmUp, type LiveServer } from "./harness"
 
 const FANOUT = `import { defineWorkflow, z } from "@syn7xx/opencode-dynamic-workflows/workflow"
 export default defineWorkflow({
@@ -45,8 +45,9 @@ let server: LiveServer
 beforeAll(async () => {
   server = await startLive({
     files: { ".opencode/workflows/fanout.ts": FANOUT, ".opencode/workflows/caps.ts": CAPS },
-    pluginOptions: { inline: "allow" },
+    pluginOptions: { inline: "allow", startMode: "sync" },
   })
+  await warmUp(server)
 })
 afterAll(async () => {
   await server?.stop()
@@ -66,14 +67,7 @@ describe("live: core", () => {
 
   test("a durable Workflow runs from RPC: parallel text Units + a typed Unit", async () => {
     const { runId } = (await server.workflow.startRun({ name: "fanout", args: { topic: "octopuses" } })) as any
-    const run = await until(
-      async () => {
-        const { run: current } = (await server.workflow.getRun({ runId })) as any
-        return current.status !== "running" && current.status !== "queued" ? current : undefined
-      },
-      180_000,
-      1_000,
-    )
+    const run = (await untilRun(server, runId, succeeded, 180_000)) as any
     console.log(
       JSON.stringify(
         {
@@ -86,7 +80,6 @@ describe("live: core", () => {
         1,
       ),
     )
-    expect(run.status).toBe("succeeded")
     expect(run.units).toHaveLength(4)
     expect(run.units.every((u: any) => u.sessionID)).toBe(true)
     const typed = run.units.find((u: any) => u.label === "rating")
@@ -109,7 +102,7 @@ describe("live: core", () => {
     console.log(output)
     expect(output).toContain("fanout · succeeded · 4/4 units")
     expect(output).toMatch(/run [0-9a-f-]{36}/)
-  }, 240_000)
+  }, 300_000)
 
   test("workflow_inline runs model-authored source (inline allowed by option)", async () => {
     const source = `import { defineWorkflow } from "@syn7xx/opencode-dynamic-workflows/workflow"\nexport default defineWorkflow({ meta: { name: "hello-inline", description: "one unit" }, async run({ agent }) { return agent("Reply with exactly: INLINE-OK") } })`
@@ -121,18 +114,11 @@ describe("live: core", () => {
     console.log(output)
     expect(output).toContain("INLINE-OK")
     expect(output).toContain("hello-inline · succeeded")
-  }, 240_000)
+  }, 300_000)
 
   test("capabilities run confined to the project and are audited", async () => {
     const { runId } = (await server.workflow.startRun({ name: "caps" })) as any
-    await until(
-      async () => {
-        const { run: current } = (await server.workflow.getRun({ runId })) as any
-        return current.status !== "running" && current.status !== "queued" ? current : undefined
-      },
-      60_000,
-      300,
-    )
+    await untilRun(server, runId, succeeded, 60_000)
     const { result } = (await server.workflow.getResult({ runId })) as any
     expect(result.pwd).toBe(server.project)
     expect(result.wrote).toBe("hi")

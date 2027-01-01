@@ -55,6 +55,7 @@ Titles drive the changelog and version numbers, so they follow Conventional Comm
 | `feat:`     | A new capability users will notice   | Minor version, changelog |
 | `fix:`      | A bug fix                            | Patch version, changelog |
 | `perf:`     | A performance improvement            | Patch version, changelog |
+| `revert:`   | Reverting an earlier commit          | Patch version, changelog |
 | `docs:`     | Documentation only                   | None                     |
 | `refactor:` | Code changes with no behavior change | None                     |
 | `test:`     | Tests only                           | None                     |

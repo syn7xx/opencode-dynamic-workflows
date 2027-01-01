@@ -1,0 +1,40 @@
+name: CI (live smoke)
+
+# The live suites with real model behaviour only run locally, so nothing today forces `verify:live` to stay
+# working. This job is the antidote: the smoke suite against a real headless OpenCode and a local fake
+# provider (`packages/plugin/test/live/fake-provider.ts`) — the harness and the plugin must still start in a
+# clean environment, and no secret, account or API quota is involved. It is deliberately NOT a required check:
+# without the label the job is skipped, and on the release-please pull request its run waits for approval
+# without blocking anything (the precedent is ci-macos, see release.yml).
+#
+# Ask for it with the `ci:live` label, or press the button after a new OpenCode release as the canary: the
+# native binary on Linux from the npm package and `opencode serve` on Linux are exactly what the first run
+# proves (live suites have only ever run on macOS — CONTRIBUTING).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Live smoke (ubuntu-24.04)
+    # A `synchronize` event re-runs a labelled pull request for each new commit, which is what you want once
+    # the label is on. Without the label the job is skipped, so it never blocks anything.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ci:live')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      # The npm postinstall picks the native OpenCode binary for the platform (the alternative is
+      # `curl -fsSL https://opencode.ai/v2/install | bash`).
+      - run: npm install -g @opencode/cli
+      - run: opencode --version
+      - name: Live smoke against the fake provider
+        env:
+          WF_LIVE_MODEL: fake/local-model
+          WF_LIVE_FAKE: "1"
+        run: bun run verify:live:smoke

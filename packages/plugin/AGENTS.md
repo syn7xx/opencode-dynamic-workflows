@@ -38,8 +38,8 @@ export (pointed at `gui/plugin.toml`). Use V2 sources only (https://opencode.ai/
 ## Commands (repo root)
 
 - `bun run typecheck`, `bun test` — no OpenCode needed.
-- `bun test ./packages/plugin/test/live --timeout 300000` — real OpenCode on a private `opencode serve` with
-  its own database (harness in `test/live/harness.ts`; cheap model by default).
+- `bun run verify:live` — real OpenCode on a private `opencode serve` with its own database (harness in
+  `test/live/harness.ts`; model via `WF_LIVE_MODEL`; the smoke suite runs first, `bun run verify:live:smoke`).
 
 ## Conventions
 
@@ -55,6 +55,7 @@ export (pointed at `gui/plugin.toml`). Use V2 sources only (https://opencode.ai/
 
 - A full `bun run build` overwrites `dist/tui.js`, `gui/` and `dist/web` from the **current** branch; build
   selectively (`build:tui`, `build:gui-ps`, `bun run --cwd packages/web build`) — the bundles are untracked
-  and survive `git switch`, so a rebuild on the wrong branch clobbers the previous one's output.
+  and survive `git switch`, so a rebuild on the wrong branch clobbers the previous one's output. `verify:live`
+  runs a full build too (the acceptance suite) and clobbers the same way.
 - `rg` over `dist/` and `gui/` returns nothing without `-a`: minified bundles count as binary.
 - Run `bun run verify:live` before opening a PR that touches engine, `src/host/` or Gateway contracts.
