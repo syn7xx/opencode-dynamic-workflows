@@ -28,12 +28,12 @@ Bun.plugin({
   },
 })
 
-const { SettingsController } = await import("../../src/gui-ps/settings")
+const { SettingsController, settingsEntries } = await import("../../src/gui-ps/settings")
 type SettingsControllerType = InstanceType<typeof SettingsController>
 
 /** Fake host editors, in creation order: `EDITOR_KEYS` (`NUMBER_KEYS` + `gateway.bind` + `gateway.allowedOrigins`) then the add-a-limit editor. */
 const PORT_EDITOR = 5 // NUMBER_KEYS[5] is `gateway.port`
-const EDITOR_COUNT = 9 // 6 NUMBER_KEYS + bind + allowedOrigins + add
+const EDITOR_COUNT = 10 // 7 NUMBER_KEYS + bind + allowedOrigins + add
 
 type FakeEditor = {
   text: string
@@ -80,6 +80,7 @@ function harness(
     notify: true,
     maxConcurrentUnits: 3,
     maxConcurrentRuns: 2,
+    askGraceMinutes: 0,
     providerConcurrency: {},
     retention: "keep",
     limits: { maxUnits: 8, maxItemsPerCall: 16, maxUnitSteps: 32 },
@@ -288,13 +289,29 @@ describe("SettingsController", () => {
     expect(saves[0]).toEqual({ file: "/proj/opencode.json", patch: { startMode: "sync" } })
   })
 
+  test("askGraceMinutes has a search entry (id = the key) and a row in the runs card", async () => {
+    const t = (key: string) => key
+    const entries = settingsEntries({ GetService: () => ({ T: t }) } as unknown as PluginContext, false, false)
+    const entry = entries.find((e) => e.id === "askGraceMinutes")
+    expect(entry?.title).toBe("settings.askGraceMinutes.title")
+    expect(entry?.description).toBe("settings.askGraceMinutes.help")
+    const { controller, view } = harness()
+    await controller.load()
+    const col = controller.render(view) as unknown as { args: [unknown, { node: string; args: unknown[] }[]] }
+    const runs = col.args[1].find(
+      (child) => child.node === "settingsList" && (child.args[0] as { title: string }).title === "settings.runs",
+    ) as unknown as { args: [unknown, { args: [{ id: string }] }[]] }
+    expect(runs.args[1].map((row) => row.args[0].id)).toContain("askGraceMinutes")
+    expect(controller.draft?.draft["askGraceMinutes"]).toBeUndefined()
+  })
+
   test("a provider limit edits inline: typing reaches the draft as a number", async () => {
     const { controller, editors, type } = harness({
       options: { maxConcurrentUnits: 3, providerConcurrency: { p1: 5 } },
     })
     await controller.load()
     // The nine setup editors plus one lazily created provider editor.
-    const providerEditor = editors[9]!
+    const providerEditor = editors[10]!
     expect(providerEditor.Text()).toBe("5")
     providerEditor.SetText("7")
     await type()
@@ -314,7 +331,7 @@ describe("SettingsController", () => {
     await controller.load()
     controller.pickProvider("p1")
     // `Number("1e3")` is a valid integer — the old parser would have saved 1000; the digits-only rule must not.
-    editors[8]!.SetText("1e3")
+    editors[9]!.SetText("1e3")
     controller.addProviderLimit()
     expect(controller.draft?.draft["providerConcurrency.p1"]).toBeUndefined()
     expect(controller.addProvider).toBe("p1")

@@ -60,6 +60,7 @@ const KEY_SCHEMAS: Record<string, z.ZodType> = {
   notify: z.boolean(),
   startMode: z.enum(["background", "sync"]),
   retention: z.enum(["keep", "delete-on-success"]),
+  askGraceMinutes: z.number().int().min(0).max(1440),
   maxConcurrentUnits: concurrency,
   maxConcurrentRuns: concurrency,
   "limits.maxUnits": positiveInt.max(1_000),

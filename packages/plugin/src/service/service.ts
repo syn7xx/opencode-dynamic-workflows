@@ -748,6 +748,8 @@ export class WorkflowService {
           location: this.deps.location,
           instance: this.deps.instance,
           signal,
+          // "0 = off" turns into "no deadline" here, once, before runWorkflow — a 0 must not become an instant timer.
+          pluginGraceMs: this.deps.config.askGraceMinutes > 0 ? this.deps.config.askGraceMinutes * 60_000 : null,
           background: options.background ?? false,
           limits: this.deps.config.limits,
           slot: unitSlot,

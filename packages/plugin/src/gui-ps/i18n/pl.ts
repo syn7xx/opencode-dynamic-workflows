@@ -87,6 +87,7 @@ export default {
   "ask.notDismissed": "Nie odrzucono: {{error}}",
   "ask.noResource": "(brak zasobu)",
   "ask.progress": "({{current}} z {{total}})",
+  "ask.recommended": "Zalecane",
 
   "confirm.deleteTitle": "Usunąć sesje Unitów i pomocników?",
   "confirm.deleteBody":
@@ -168,6 +169,9 @@ export default {
     "delete-on-success oznacza udane uruchomienia do sprzątania; /workflows cleanup usuwa potem ich sesje Unitów.",
   "settings.retention.keep": "Zostawiaj sesje Unitów",
   "settings.retention.delete": "Oznaczaj do sprzątania",
+  "settings.askGraceMinutes.title": "Czas na odpowiedź (min)",
+  "settings.askGraceMinutes.help":
+    "Liczba minut, przez które zalecana opcja czeka na osobę, zanim zastosuje się sama. 0 — wyłączone. Domyślnie: {{count}}.",
   "settings.inlineApproval.title": "Wbudowane: zawsze dla tego projektu",
   "settings.inlineApproval.help": "Wbudowane workflowy zostały zezwolone temu projektowi bez pytania.",
   "settings.inlineApproval.reset": "Resetuj",

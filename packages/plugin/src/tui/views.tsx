@@ -1423,6 +1423,9 @@ function AnswerPanel(props: {
                         {truncate(label(), width() - 8)}
                       </text>
                     </box>
+                    <Show when={row.kind === "option" && row.recommended}>
+                      <text fg={th().text.formfield.selected}>✦ recommended</text>
+                    </Show>
                     <Show when={!question()?.multiple && checked()}>
                       <text fg={th().text.formfield.selected}> ✓</text>
                     </Show>

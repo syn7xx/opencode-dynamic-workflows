@@ -1110,3 +1110,47 @@ describe("parseConfig — startMode", () => {
     expect(parseConfig({ startMode: 1 }).startMode).toBe("background")
   })
 })
+
+describe("startRun — plugin ask grace from the config", () => {
+  const askWf = `import { defineWorkflow } from "@syn7xx/opencode-dynamic-workflows/workflow"
+export default defineWorkflow({
+  meta: { name: "grace", description: "asks once" },
+  async run(ctx) {
+    return await ctx.ask(
+      [{ header: "Env", prompt: "Which?", options: [{ label: "A", description: "" }] }],
+      { fallback: [["A"]] },
+    )
+  },
+})
+`
+
+  it("askGraceMinutes 5 gives script asks a 300000ms deadline; 0 leaves none", async () => {
+    const location = await mkdtemp(path.join(os.tmpdir(), "wf-grace-"))
+    const five = service({
+      approved: true,
+      attached: true,
+      location,
+      config: { ...DEFAULT_CONFIG, askGraceMinutes: 5 },
+    })
+    const started = await five.service.startRun({ source: askWf, parentSessionID: "p" })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const interaction = five.store.get(started.runId)!.interactions[0]!
+    expect(Math.abs(interaction.graceEndsAt! - (interaction.raisedAt + 300000)) <= 5).toBe(true)
+    five.service.stopRun(started.runId)
+    await started.done
+    await rm(location, { recursive: true, force: true })
+
+    const none = service({
+      approved: true,
+      attached: true,
+      location,
+      config: { ...DEFAULT_CONFIG, askGraceMinutes: 0 },
+    })
+    const quiet = await none.service.startRun({ source: askWf, parentSessionID: "p" })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(none.store.get(quiet.runId)!.interactions[0]!.graceEndsAt).toBeNull()
+    none.service.stopRun(quiet.runId)
+    await quiet.done
+    await rm(location, { recursive: true, force: true })
+  })
+})

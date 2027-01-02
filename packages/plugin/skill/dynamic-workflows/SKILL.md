@@ -62,7 +62,7 @@ export default defineWorkflow({
 | `collect(xs)`                            | Drops the `null`s, with the narrowed type.                                                                                                                                                                                                                                                                                                                                      |
 | `errors`                                 | Every dropped Unit so far: `{ unit, prompt, subagent, error }`.                                                                                                                                                                                                                                                                                                                 |
 | `phase(title)`, `log(message)`           | Progress. `log` lines are what the person reads while it runs.                                                                                                                                                                                                                                                                                                                  |
-| `ask(questions, { fallback, graceMs? })` | Asks the person (see below).                                                                                                                                                                                                                                                                                                                                                    |
+| `ask(questions, { fallback, graceMs? })` | Asks the person (see below). An option marked `recommended: true` is shown first with a label, and can be auto-answered after the user's `askGraceMinutes`.                                                                                                                                                                                                                     |
 | `budget`                                 | `{ total, spent(), remaining() }` in output tokens for this Run.                                                                                                                                                                                                                                                                                                                |
 | `signal`                                 | The Run's `AbortSignal`.                                                                                                                                                                                                                                                                                                                                                        |
 | `model`                                  | The launching session's model (`"provider/model#variant"`), or `null` for a headless/synthetic caller. What `agent(…, { model: "inherit" })` and a bare `effort` inherit.                                                                                                                                                                                                       |
@@ -229,10 +229,17 @@ the question to the fallback after a wait; without it the question waits for an 
 several labels, `custom: true` allows free text. Ask only what arguments could not have told you in advance —
 typically a choice that depends on what an earlier phase found.
 
+An option may set `recommended: true`: it is shown first on every surface and labelled as recommended. When the
+user has configured `askGraceMinutes` (a plugin setting, minutes), a single-choice question with exactly one
+recommended option is answered with that option's label after the grace period; two or more recommended options
+disable that auto-answer and the declared `fallback` (or `graceMs`) is used instead. Only mark options that are
+safe to apply without a person in the loop.
+
 A Unit's model can also ask the person. Inside a Unit the native `question` tool is replaced by the engine's
 `workflow_question` tool, which routes the call to the Run's broker so it reaches whatever surface is watching
 (the TUI, the web app, or any RPC client) instead of a native form; headless, the Unit is told nobody is
-available and proceeds.
+available and proceeds. The grace deadline (`meta.interaction.graceMs`, else the plugin's `askGraceMinutes`)
+applies to these questions too: when it expires, the Unit is told nobody is available and proceeds.
 
 ### Capabilities
 

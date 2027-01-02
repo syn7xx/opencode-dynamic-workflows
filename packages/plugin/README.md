@@ -348,6 +348,7 @@ its default.
 | `inlineCapabilities` | `true` | Give inline Runs `ctx.$`, `ctx.file` and `ctx.fetch`. Durable Runs always have them. |
 | `notify` | `true` | When a background Run started by the model ends, post a notification (summary and result preview) into that session. |
 | `startMode` | `"background"` | Default for the tools' `background` argument when it is omitted: `background` returns the runId at once (a notification arrives when the Run ends), `sync` waits for the Run to end in the tool call. An explicit `background` in the call wins. |
+| `askGraceMinutes` | `0` | Minutes to wait before auto-answering a single-choice `ask` question with its `recommended` option; `0` disables it. Two or more recommended options leave the question to the declared `fallback`. |
 | `maxConcurrentUnits` | `5` | Units in flight per Run. A Workflow's `meta.concurrency` can lower it, not raise it. |
 | `maxConcurrentRuns` | `5` | Runs executing at once in the OpenCode process. Further Runs wait, queued, until one ends. |
 | `providerConcurrency` | `{}` | Caps per provider id across all Runs, e.g. `{ "github-copilot": 4 }` for a rate-limited subscription. |
@@ -385,7 +386,7 @@ The [`dynamic-workflows` skill](https://github.com/syn7xx/opencode-dynamic-workf
 | `errors` | Every dropped Unit: `{ unit, prompt, subagent, error }`. |
 | `args` | The Run's `args`, validated against `meta.args` before anything starts. |
 | `log(msg)`, `phase(title)` | Progress, shown in the TUI and the web app. |
-| `ask(questions, { fallback, graceMs? })` | Ask a person. The `fallback` answers at once when nobody is attached, so a Run never hangs. |
+| `ask(questions, { fallback, graceMs? })` | Ask a person. The `fallback` answers at once when nobody is attached, so a Run never hangs. An option marked `recommended` is shown first with a label and can be auto-answered after the user's `askGraceMinutes`; with two or more recommended options the auto-answer is skipped and the `fallback` is used. |
 | `budget` | `{ total, spent(), remaining() }` in output tokens. |
 | `signal` | The Run's `AbortSignal`. |
 | `model` | The launching session's model as `"provider/model#variant"`, or `null` for a headless/synthetic caller. What `agent(…, { model: "inherit" })` and a bare `effort` inherit. |
@@ -405,7 +406,9 @@ default 2), `timeoutMs`, `permissions`, `worktree: true` (a fresh git worktree, 
 `meta`: `name`, `description`, `whenToUse`, `phases`, `args` (zod), `concurrency`, `unitTimeout`, `budget` (a number,
 or `{ tokens, hard: true }` to stop at the limit), `permissions` (rules for every Unit), `isolation` (skills,
 subagents, and MCP servers every Unit may use — deny-by-default; see [Isolating a Run](#isolating-a-run)), `limits`,
-and `interaction: { permissions: "ask" | "auto" | "deny", graceMs }`.
+and `interaction: { permissions: "ask" | "auto" | "deny", graceMs }`. The grace (`graceMs`, else the plugin's
+`askGraceMinutes`) also applies to Unit questions via `workflow_question`: on expiry the Unit proceeds without
+an answer.
 
 Default to `pipeline`. Use `parallel` as a barrier only when a stage needs every result of the previous one, such as
 deduplicating findings across all files before verifying them.

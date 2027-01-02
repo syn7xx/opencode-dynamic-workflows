@@ -87,6 +87,7 @@ export default {
   "ask.notDismissed": "Non ignorato: {{error}}",
   "ask.noResource": "(nessuna risorsa)",
   "ask.progress": "({{current}} di {{total}})",
+  "ask.recommended": "Consigliato",
 
   "confirm.deleteTitle": "Eliminare le sessioni Unit e ausiliarie?",
   "confirm.deleteBody":
@@ -169,6 +170,9 @@ export default {
     "delete-on-success segna le esecuzioni riuscite per la pulizia; /workflows cleanup poi elimina le loro sessioni Unit.",
   "settings.retention.keep": "Tieni le sessioni Unit",
   "settings.retention.delete": "Segna per la pulizia",
+  "settings.askGraceMinutes.title": "Minuti di grazia",
+  "settings.askGraceMinutes.help":
+    "Minuti che un'opzione consigliata attende una persona prima di applicarsi. 0 — disattivato. Predefinito: {{count}}.",
   "settings.inlineApproval.title": "Inline: sempre per questo progetto",
   "settings.inlineApproval.help": "I Workflow inline sono stati consentiti a questo progetto senza chiedere.",
   "settings.inlineApproval.reset": "Reimposta",

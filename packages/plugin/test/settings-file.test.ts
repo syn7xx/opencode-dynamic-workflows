@@ -272,6 +272,16 @@ describe("applyOptionPatch", () => {
     expect(parseOptions(after).gateway).toMatchObject({ port: 0 })
   })
 
+  it("askGraceMinutes — an integer 0..1440 applies, anything else is refused", () => {
+    for (const minutes of [0, 5, 1440]) {
+      const after = applyOptionPatch(COMMENTED, { askGraceMinutes: minutes })
+      expect(parseOptions(after)).toMatchObject({ askGraceMinutes: minutes })
+    }
+    for (const junk of [-1, 1.5, 1441, "10", true]) {
+      expect(applyOptionPatch(COMMENTED, { askGraceMinutes: junk })).toBe(COMMENTED)
+    }
+  })
+
   it("a patch is atomic: one valid key plus one invalid — text unchanged", () => {
     expect(applyOptionPatch(COMMENTED, { inline: "allow", "gateway.port": 99_999 })).toBe(COMMENTED)
   })

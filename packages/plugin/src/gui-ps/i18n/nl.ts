@@ -86,6 +86,7 @@ export default {
   "ask.notDismissed": "Niet genegeerd: {{error}}",
   "ask.noResource": "(geen resource)",
   "ask.progress": "({{current}} van {{total}})",
+  "ask.recommended": "Aanbevolen",
 
   "confirm.deleteTitle": "Unit- en helpersessies verwijderen?",
   "confirm.deleteBody":
@@ -169,6 +170,9 @@ export default {
     "delete-on-success markeert geslaagde runs voor opruimen; /workflows cleanup verwijdert dan hun Unit-sessies.",
   "settings.retention.keep": "Unit-sessies houden",
   "settings.retention.delete": "Markeren voor opruimen",
+  "settings.askGraceMinutes.title": "Wachttijd vóór auto-antwoord",
+  "settings.askGraceMinutes.help":
+    "Minuten dat een aanbevolen optie op een persoon wacht voordat deze zichzelf toepast. 0 — uitgeschakeld. Standaard: {{count}}.",
   "settings.inlineApproval.title": "Inline: altijd voor dit project",
   "settings.inlineApproval.help": "Inline workflows zijn voor dit project toegestaan zonder vragen.",
   "settings.inlineApproval.reset": "Resetten",

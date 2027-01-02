@@ -140,7 +140,7 @@ export type Unit = z.infer<typeof Unit>
 export const InteractionQuestion = z.object({
   header: z.string(),
   prompt: z.string(),
-  options: z.array(z.object({ label: z.string(), description: z.string() })),
+  options: z.array(z.object({ label: z.string(), description: z.string(), recommended: z.boolean().optional() })),
   multiple: z.boolean(),
   custom: z.boolean(),
 })

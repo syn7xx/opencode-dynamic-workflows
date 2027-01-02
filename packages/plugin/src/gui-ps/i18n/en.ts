@@ -83,6 +83,7 @@ export default {
   "ask.notDismissed": "Not dismissed: {{error}}",
   "ask.noResource": "(no resource)",
   "ask.progress": "({{current}} of {{total}})",
+  "ask.recommended": "Recommended",
 
   "confirm.deleteTitle": "Delete Unit and helper sessions?",
   "confirm.deleteBody":
@@ -163,6 +164,9 @@ export default {
     "delete-on-success marks successful Runs for cleanup; /workflows cleanup then deletes their Unit sessions.",
   "settings.retention.keep": "Keep Unit sessions",
   "settings.retention.delete": "Mark for cleanup",
+  "settings.askGraceMinutes.title": "Ask grace minutes",
+  "settings.askGraceMinutes.help":
+    "Minutes a recommended option waits for a person before it applies itself. 0 — disabled. Default: {{count}}.",
   "settings.inlineApproval.title": "Inline: always for this project",
   "settings.inlineApproval.help": "Inline Workflows were allowed for this project without asking.",
   "settings.inlineApproval.reset": "Reset",

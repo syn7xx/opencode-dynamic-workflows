@@ -157,6 +157,9 @@ describe("isValid", () => {
     ["gateway.allowedOrigins", []],
     ["gateway.allowedOrigins", ["https://x.test:8443"]],
     ["providerConcurrency.github-copilot", 1],
+    ["askGraceMinutes", 0],
+    ["askGraceMinutes", 5],
+    ["askGraceMinutes", 1440],
   ]
   const invalid: [string, OptionValue][] = [
     ["inline", "maybe"],
@@ -197,6 +200,10 @@ describe("isValid", () => {
     ["providerConcurrency.github-copilot", 0],
     ["providerConcurrency.", 2],
     ["unknown.option", 1],
+    ["askGraceMinutes", -1],
+    ["askGraceMinutes", 1.5],
+    ["askGraceMinutes", 1441],
+    ["askGraceMinutes", "10"],
   ]
 
   it("valid values of every rule pass", () => {

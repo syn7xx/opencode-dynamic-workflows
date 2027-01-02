@@ -258,6 +258,7 @@ export class SettingsState {
       startMode: config.startMode,
       maxConcurrentUnits: config.maxConcurrentUnits,
       maxConcurrentRuns: config.maxConcurrentRuns,
+      askGraceMinutes: config.askGraceMinutes,
       retention: config.retention,
       "limits.maxUnits": config.limits.maxUnits,
       "limits.maxItemsPerCall": config.limits.maxItemsPerCall,
@@ -389,6 +390,8 @@ export class SettingsState {
         return defaults.maxConcurrentUnits
       case "maxConcurrentRuns":
         return defaults.maxConcurrentRuns
+      case "askGraceMinutes":
+        return defaults.askGraceMinutes
       case "limits.maxUnits":
         return defaults.limits.maxUnits
       case "limits.maxItemsPerCall":
@@ -524,6 +527,7 @@ export const ROW_TITLES: Record<string, string> = {
   "gateway.auth": "Auth",
   "gateway.allowedOrigins": "Allowed origins",
   "gateway.web": "Web app",
+  askGraceMinutes: "Ask grace minutes",
 }
 
 /** The text a single-line host shows for a value: an array joins with `separator`, which defaults to one item per

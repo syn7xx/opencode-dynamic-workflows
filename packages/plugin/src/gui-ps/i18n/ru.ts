@@ -87,6 +87,7 @@ export default {
   "ask.notDismissed": "Не отклонено: {{error}}",
   "ask.noResource": "(нет ресурса)",
   "ask.progress": "({{current}} из {{total}})",
+  "ask.recommended": "Рекомендовано",
 
   "confirm.deleteTitle": "Удалить сессии юнитов и помощников?",
   "confirm.deleteBody":
@@ -171,6 +172,9 @@ export default {
     "delete-on-success отмечает успешные запуски для очистки; /workflows cleanup затем удаляет их сессии юнитов.",
   "settings.retention.keep": "Оставлять сессии юнитов",
   "settings.retention.delete": "Отмечать для очистки",
+  "settings.askGraceMinutes.title": "Ожидание перед автоответом",
+  "settings.askGraceMinutes.help":
+    "Сколько минут рекомендованный вариант ждёт человека, прежде чем примениться сам. 0 — выключено. По умолчанию: {{count}}.",
   "settings.inlineApproval.title": "Встроенные: всегда для этого проекта",
   "settings.inlineApproval.help": "Встроенные воркфлоу были разрешены этому проекту без вопроса.",
   "settings.inlineApproval.reset": "Сбросить",
