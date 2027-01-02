@@ -25,7 +25,13 @@ export interface AnswerState {
 }
 
 export type AnswerRow =
-  | { readonly kind: "option"; readonly label: string; readonly description: string; readonly checked: boolean }
+  | {
+      readonly kind: "option"
+      readonly label: string
+      readonly description: string
+      readonly checked: boolean
+      readonly recommended?: boolean
+    }
   | { readonly kind: "custom"; readonly label: string; readonly typed: readonly string[] }
 
 export interface AnswerStep {
@@ -68,6 +74,7 @@ export function rows(state: AnswerState): AnswerRow[] {
     label: option.label,
     description: option.description,
     checked: chosen.includes(option.label),
+    recommended: option.recommended === true,
   }))
   if (question.custom) options.push({ kind: "custom", label: "Type your own answer", typed: typedFor(state) })
   return options

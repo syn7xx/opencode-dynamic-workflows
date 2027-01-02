@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 
-import { coerceAnswers, createBroker, type PermissionDecision } from "../src/broker"
+import { coerceAnswers, createBroker, toInteractionQuestions, type PermissionDecision } from "../src/broker"
 import { createRunStore, newRun } from "../src/runs"
 
 const setup = (attached = true) => {
@@ -110,17 +110,169 @@ describe("broker — script asks", () => {
   })
 })
 
+describe("broker — grace timeout and the recommended auto-answer", () => {
+  const envForm = [
+    {
+      header: "Env",
+      prompt: "Which environment?",
+      options: [
+        { label: "Prod", description: "" },
+        { label: "Staging", description: "", recommended: true },
+      ],
+    },
+  ]
+
+  it("grace expiry answers the recommended label where the choice is unambiguous, fallback elsewhere", async () => {
+    const { broker, store } = setup()
+    const mixed = [
+      ...envForm,
+      {
+        header: "Size",
+        prompt: "How big?",
+        options: [
+          { label: "Small", description: "" },
+          { label: "Large", description: "" },
+        ],
+      },
+    ]
+    const a = broker.ask({
+      runId: "r1",
+      sessionID: "s",
+      form: mixed,
+      options: { fallback: [["Prod"], ["Large"]], graceMs: 5 },
+      defaultGraceMs: null,
+      signal: new AbortController().signal,
+    })
+    expect(await a).toEqual([["Staging"], ["Large"]])
+    expect(store.get("r1")!.resolved.at(-1)).toMatchObject({ by: "automation", outcome: "answered" })
+  })
+
+  it("grace expiry answers the declared fallback with several recommended, multiple, or no recommended options", async () => {
+    const { broker } = setup()
+    const ambiguous = [
+      {
+        header: "Env",
+        prompt: "?",
+        options: [
+          { label: "Prod", description: "", recommended: true },
+          { label: "Staging", description: "", recommended: true },
+        ],
+      },
+      {
+        header: "Tags",
+        prompt: "?",
+        options: [
+          { label: "A", description: "", recommended: true },
+          { label: "B", description: "" },
+        ],
+        multiple: true,
+      },
+      ...envForm.slice(0, 0),
+    ]
+    const none = [
+      {
+        header: "Env",
+        prompt: "?",
+        options: [
+          { label: "Prod", description: "" },
+          { label: "Staging", description: "" },
+        ],
+      },
+    ]
+    const a = broker.ask({
+      runId: "r1",
+      sessionID: "s",
+      form: ambiguous,
+      options: { fallback: [["Prod"], ["A"]], graceMs: 5 },
+      defaultGraceMs: null,
+      signal: new AbortController().signal,
+    })
+    expect(await a).toEqual([["Prod"], ["A"]])
+    const b = broker.ask({
+      runId: "r1",
+      sessionID: "s",
+      form: none,
+      options: { fallback: [["Prod"]], graceMs: 5 },
+      defaultGraceMs: null,
+      signal: new AbortController().signal,
+    })
+    expect(await b).toEqual([["Prod"]])
+  })
+
+  it("headless still answers the declared fallback at once, even with a recommended option", async () => {
+    const { broker, store } = setup(false)
+    const answer = await broker.ask({
+      runId: "r1",
+      sessionID: "s",
+      form: envForm,
+      options: { fallback: [["Prod"]], graceMs: 5 },
+      defaultGraceMs: null,
+      signal: new AbortController().signal,
+    })
+    expect(answer).toEqual([["Prod"]])
+    expect(store.get("r1")!.interactions).toHaveLength(0)
+  })
+
+  it("a human answer before expiry beats the recommended auto-answer", async () => {
+    const { broker, store } = setup()
+    const a = broker.ask({
+      runId: "r1",
+      sessionID: "s",
+      form: envForm,
+      options: { fallback: [["Staging"]], graceMs: 200 },
+      defaultGraceMs: null,
+      signal: new AbortController().signal,
+    })
+    await Promise.resolve()
+    await broker.reply("r1", pendingId(store), [["Prod"]])
+    expect(await a).toEqual([["Prod"]])
+    expect(store.get("r1")!.resolved.at(-1)?.by).toBe("human")
+  })
+
+  it("a Run abort with recommended options answers the declared fallback, not the auto-answer", async () => {
+    const { broker, store } = setup()
+    const controller = new AbortController()
+    const a = broker.ask({
+      runId: "r1",
+      sessionID: "s",
+      form: envForm,
+      options: { fallback: [["Prod"]], graceMs: 5000 },
+      defaultGraceMs: null,
+      signal: controller.signal,
+    })
+    await Promise.resolve()
+    controller.abort()
+    expect(await a).toEqual([["Prod"]])
+    expect(store.get("r1")!.resolved.at(-1)).toMatchObject({ by: "automation", outcome: "cancelled" })
+  })
+
+  it("a publish failure with recommended options answers the declared fallback at once", async () => {
+    const { broker, store } = setup()
+    store.apply({ type: "run.ended", runId: "r1", patch: { status: "succeeded", endedAt: 1 } })
+    const answer = await broker.ask({
+      runId: "r1",
+      sessionID: "s",
+      form: envForm,
+      options: { fallback: [["Prod"]], graceMs: 5000 },
+      defaultGraceMs: null,
+      signal: new AbortController().signal,
+    })
+    expect(answer).toEqual([["Prod"]])
+  })
+})
+
 describe("broker — Unit questions, permissions, approvals", () => {
+  const unitQuestions = [
+    { header: "Color", prompt: "?", options: [{ label: "red", description: "" }], multiple: false, custom: false },
+  ]
   it("an agent question accepts free text and returns null when dismissed or headless", async () => {
     const { broker, store, setAttached } = setup()
-    const questions = [
-      { header: "Color", prompt: "?", options: [{ label: "red", description: "" }], multiple: false, custom: false },
-    ]
     const a = broker.askAgent({
       runId: "r1",
       unitId: "u1",
       sessionID: "su",
-      questions,
+      questions: unitQuestions,
+      defaultGraceMs: null,
       signal: new AbortController().signal,
     })
     await Promise.resolve()
@@ -131,7 +283,8 @@ describe("broker — Unit questions, permissions, approvals", () => {
       runId: "r1",
       unitId: "u1",
       sessionID: "su",
-      questions,
+      questions: unitQuestions,
+      defaultGraceMs: null,
       signal: new AbortController().signal,
     })
     await Promise.resolve()
@@ -144,10 +297,59 @@ describe("broker — Unit questions, permissions, approvals", () => {
         runId: "r1",
         unitId: "u1",
         sessionID: "su",
-        questions,
+        questions: unitQuestions,
+        defaultGraceMs: null,
         signal: new AbortController().signal,
       }),
     ).toBeNull()
+  })
+
+  it("a Unit question with a plugin deadline shows graceEndsAt and resolves to null with a cancelled record at expiry", async () => {
+    const { broker, store } = setup()
+    const before = Date.now()
+    const a = broker.askAgent({
+      runId: "r1",
+      unitId: "u1",
+      sessionID: "su",
+      questions: unitQuestions,
+      defaultGraceMs: 5,
+      signal: new AbortController().signal,
+    })
+    await Promise.resolve()
+    const graceEndsAt = store.get("r1")!.interactions[0]!.graceEndsAt
+    expect(graceEndsAt).not.toBeNull()
+    expect(graceEndsAt! > before && graceEndsAt! <= before + 5).toBe(true)
+    expect(await a).toBeNull()
+    expect(store.get("r1")!.resolved.at(-1)).toMatchObject({ by: "automation", outcome: "cancelled" })
+  })
+
+  it("a human answer before a Unit question's expiry wins; headless asks no deadline at all", async () => {
+    const { broker, store, setAttached } = setup()
+    const a = broker.askAgent({
+      runId: "r1",
+      unitId: "u1",
+      sessionID: "su",
+      questions: unitQuestions,
+      defaultGraceMs: 5000,
+      signal: new AbortController().signal,
+    })
+    await Promise.resolve()
+    await broker.cancel("r1", pendingId(store))
+    expect(await a).toBeNull()
+    expect(store.get("r1")!.resolved.at(-1)).toMatchObject({ by: "human", outcome: "cancelled" })
+
+    setAttached(false)
+    expect(
+      await broker.askAgent({
+        runId: "r1",
+        unitId: "u1",
+        sessionID: "su",
+        questions: unitQuestions,
+        defaultGraceMs: 5000,
+        signal: new AbortController().signal,
+      }),
+    ).toBeNull()
+    expect(store.get("r1")!.resolved.filter((i) => i.origin === "agent")).toHaveLength(1)
   })
 
   it("a permission reply goes to the host; a host-side resolution files the record once", async () => {
@@ -224,6 +426,63 @@ describe("coerceAnswers", () => {
     expect(coerceAnswers(questions, [])).toBeNull()
     expect(coerceAnswers(questions, [[]])).toBeNull()
     expect(coerceAnswers(questions, [["Z"]])).toBeNull()
+  })
+})
+
+describe("toInteractionQuestions — recommended", () => {
+  it("carries recommended onto the result options", () => {
+    const [question] = toInteractionQuestions([
+      {
+        header: "Env",
+        prompt: "Which environment?",
+        options: [
+          { label: "Staging", description: "", recommended: true },
+          { label: "Prod", description: "" },
+        ],
+      },
+    ])
+    expect(question!.options).toEqual([
+      { label: "Staging", description: "", recommended: true },
+      { label: "Prod", description: "" },
+    ])
+  })
+
+  it("sorts the recommended option first, keeping the other options' relative order", () => {
+    const [question] = toInteractionQuestions([
+      {
+        header: "Env",
+        prompt: "Which environment?",
+        options: [
+          { label: "Prod", description: "" },
+          { label: "Staging", description: "", recommended: true },
+          { label: "Dev", description: "" },
+          { label: "QA", description: "" },
+        ],
+      },
+    ])
+    expect(question!.options.map((option) => option.label)).toEqual(["Staging", "Prod", "Dev", "QA"])
+  })
+
+  it("keeps the order when nothing is recommended", () => {
+    const [question] = toInteractionQuestions(form)
+    expect(question!.options.map((option) => option.label)).toEqual(["Fast", "Thorough"])
+  })
+
+  it("treats recommended: false as a no-op", () => {
+    const [question] = toInteractionQuestions([
+      {
+        header: "Env",
+        prompt: "Which environment?",
+        options: [
+          { label: "Prod", description: "", recommended: false },
+          { label: "Staging", description: "" },
+        ],
+      },
+    ])
+    expect(question!.options).toEqual([
+      { label: "Prod", description: "", recommended: false },
+      { label: "Staging", description: "" },
+    ])
   })
 })
 

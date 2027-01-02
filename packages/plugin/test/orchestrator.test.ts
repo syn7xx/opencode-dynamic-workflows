@@ -30,7 +30,13 @@ afterAll(async () => {
 
 async function start(
   source: string,
-  options: { args?: unknown; host?: FakeHostOptions; journal?: boolean; attached?: boolean } = {},
+  options: {
+    args?: unknown
+    host?: FakeHostOptions
+    journal?: boolean
+    attached?: boolean
+    pluginGraceMs?: number | null
+  } = {},
 ) {
   const index = createUnitIndex()
   const host = createFakeHost(index, options.host)
@@ -57,6 +63,7 @@ async function start(
     parentSessionID: "ses_parent",
     location: project,
     instance: "test",
+    ...(options.pluginGraceMs !== undefined ? { pluginGraceMs: options.pluginGraceMs } : {}),
     onRegister: (_id, s) => (stop = s),
   })
   return { promise, store, runId, host, events, journal, stop: () => stop?.("stopped by test") }
@@ -159,8 +166,13 @@ describe("policy resolution", () => {
   it("has no default Unit timeout or ask grace", () => {
     expect(resolveUnitTimeout(undefined, undefined)).toBeUndefined()
     expect(resolveUnitTimeout(5, 9)).toBe(5)
-    expect(resolveAskGrace(undefined)).toBeNull()
-    expect(resolveAskGrace(-5)).toBe(0)
+    expect(resolveAskGrace(undefined, undefined)).toBeNull()
+    expect(resolveAskGrace(undefined, null)).toBeNull()
+    expect(resolveAskGrace(undefined, -5)).toBe(0)
+    expect(resolveAskGrace(undefined, 0)).toBe(0)
+    expect(resolveAskGrace(undefined, 300000)).toBe(300000)
+    expect(resolveAskGrace(-5, 300000)).toBe(0)
+    expect(resolveAskGrace(60, 5)).toBe(60)
   })
   it("permission policy defaults to ask", () => {
     expect(resolvePermissionPolicy({})).toBe("ask")
@@ -191,6 +203,50 @@ describe("audit round 3 — a Run owns every Unit it started", () => {
     const ended = events.find((e) => e.type === "run.ended")!.seq
     expect(events.filter((e) => e.type === "unit.updated").every((e) => e.seq < ended)).toBe(true)
     expect(run.logs.join("\n")).toContain("stopping 1 Unit(s) the script did not await")
+  })
+})
+
+describe("plugin ask grace — runWorkflow wiring", () => {
+  const askWf = wf(
+    `return await ctx.ask([{ header: "Env", prompt: "Which?", options: [{ label: "A", description: "" }] }], { fallback: [["A"]] })`,
+  )
+  it("a plugin deadline reaches a script ask without its own graceMs", async () => {
+    const { promise, store, runId, stop } = await start(askWf, { attached: true, pluginGraceMs: 60000 })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    const interaction = store.get(runId)!.interactions[0]!
+    expect(interaction.origin).toBe("script")
+    expect(Math.abs(interaction.graceEndsAt! - (interaction.raisedAt + 60000)) <= 5).toBe(true)
+    stop()
+    await promise
+  })
+
+  it("the Workflow's own meta grace wins over the plugin deadline", async () => {
+    const { promise, store, runId, stop } = await start(
+      wf(
+        `return await ctx.ask([{ header: "Env", prompt: "Which?", options: [{ label: "A", description: "" }] }], { fallback: [["A"]] })`,
+        `, interaction: { graceMs: 1000 }`,
+      ),
+      { attached: true, pluginGraceMs: 60000 },
+    )
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    const interaction = store.get(runId)!.interactions[0]!
+    expect(Math.abs(interaction.graceEndsAt! - (interaction.raisedAt + 1000)) <= 5).toBe(true)
+    stop()
+    await promise
+  })
+
+  it("a plugin deadline reaches a Unit's question too", async () => {
+    const { promise, store, runId, stop } = await start(wf(`return await ctx.agent("ask me")`), {
+      attached: true,
+      pluginGraceMs: 60000,
+      host: { reply: { question: { header: "Color", prompt: "red or blue?", options: ["red", "blue"] } } },
+    })
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    const interaction = store.get(runId)!.interactions.find((entry) => entry.origin === "agent")!
+    expect(interaction).toBeDefined()
+    expect(Math.abs(interaction.graceEndsAt! - (interaction.raisedAt + 60000)) <= 5).toBe(true)
+    stop()
+    await promise
   })
 })
 

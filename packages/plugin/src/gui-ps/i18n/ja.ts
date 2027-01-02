@@ -87,6 +87,7 @@ export default {
   "ask.notDismissed": "却下できませんでした: {{error}}",
   "ask.noResource": "（リソースなし）",
   "ask.progress": "（{{current}} / {{total}}）",
+  "ask.recommended": "推奨",
 
   "confirm.deleteTitle": "Unit とヘルパーのセッションを削除しますか？",
   "confirm.deleteBody":
@@ -170,6 +171,8 @@ export default {
     "delete-on-success は成功した実行をクリーンアップ対象にします。/workflows cleanup がその Unit セッションを削除します。",
   "settings.retention.keep": "Unit セッションを残す",
   "settings.retention.delete": "クリーンアップ対象にする",
+  "settings.askGraceMinutes.title": "自動回答までの猶予（分）",
+  "settings.askGraceMinutes.help": "推奨オプションが自動適用されるまで人を待つ分数。0 は無効。既定: {{count}}。",
   "settings.inlineApproval.title": "インライン: このプロジェクトでは常に許可",
   "settings.inlineApproval.help": "このプロジェクトに対し、インライン Workflow が尋ねずに許可されました。",
   "settings.inlineApproval.reset": "リセット",

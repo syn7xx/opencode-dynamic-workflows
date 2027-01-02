@@ -86,6 +86,7 @@ export default {
   "ask.notDismissed": "무시하지 못함: {{error}}",
   "ask.noResource": "(리소스 없음)",
   "ask.progress": "({{current}} / {{total}})",
+  "ask.recommended": "권장",
 
   "confirm.deleteTitle": "Unit과 헬퍼 세션을 삭제할까요?",
   "confirm.deleteBody":
@@ -164,6 +165,9 @@ export default {
     "delete-on-success는 성공한 실행을 정리 대상으로 표시합니다. /workflows cleanup이 그 Unit 세션을 삭제합니다.",
   "settings.retention.keep": "Unit 세션 유지",
   "settings.retention.delete": "정리 대상으로 표시",
+  "settings.askGraceMinutes.title": "자동 응답 유예(분)",
+  "settings.askGraceMinutes.help":
+    "추천 옵션이 자동 적용되기 전에 사람을 기다리는 분 수입니다. 0은 비활성화입니다. 기본값: {{count}}.",
   "settings.inlineApproval.title": "인라인: 이 프로젝트에는 항상 허용",
   "settings.inlineApproval.help": "이 프로젝트에 인라인 워크플로가 묻지 않고 허용되었습니다.",
   "settings.inlineApproval.reset": "초기화",

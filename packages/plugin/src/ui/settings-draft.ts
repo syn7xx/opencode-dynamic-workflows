@@ -79,6 +79,9 @@ export function isValidValue(key: string, value: unknown): boolean {
       return typeof value === "boolean"
     case "retention":
       return value === "keep" || value === "delete-on-success"
+    case "askGraceMinutes":
+      // `0` disables the ask grace period, so it is valid alongside the 1..1440 range
+      return value === 0 || isCappedInt(value, 1440)
     case "startMode":
       return value === "background" || value === "sync"
     case "maxConcurrentUnits":
@@ -147,6 +150,7 @@ const TOP_KEYS: readonly string[] = [
   "retention",
   "maxConcurrentUnits",
   "maxConcurrentRuns",
+  "askGraceMinutes",
 ]
 const LIMIT_KEYS: readonly string[] = ["maxUnits", "maxItemsPerCall", "maxUnitSteps"]
 const GATEWAY_KEYS: readonly string[] = ["enabled", "bind", "port", "allowedOrigins", "auth", "web"]
@@ -159,6 +163,7 @@ export const NUMBER_KEYS = [
   "limits.maxItemsPerCall",
   "limits.maxUnitSteps",
   "gateway.port",
+  "askGraceMinutes",
 ] as const
 
 /**

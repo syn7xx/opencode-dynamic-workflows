@@ -35,10 +35,15 @@ export function resolveUnitTimeout(fromRun: number | undefined, fromMeta: number
   return fromRun ?? fromMeta
 }
 
-/** No default grace on a question: absent both a per-Workflow and a per-ask grace, a question waits. */
-export function resolveAskGrace(fromMeta: number | undefined): number | null {
-  if (fromMeta === undefined || !Number.isFinite(fromMeta)) return null
-  return Math.max(0, fromMeta)
+/**
+ * No default grace on a question: absent a per-ask, a per-Workflow and a plugin grace, a question waits.
+ * The plugin grace (`askGraceMinutes`, already converted to ms with `0 = off → null` by the service) is a
+ * meta-grade source: `0` means an immediate timer, exactly like a meta `0` would.
+ */
+export function resolveAskGrace(fromMeta: number | undefined, fromPlugin?: number | null): number | null {
+  const value = fromMeta ?? fromPlugin
+  if (value === undefined || value === null || !Number.isFinite(value)) return null
+  return Math.max(0, value)
 }
 
 export type PermissionPolicy = "ask" | "auto" | "deny"
@@ -103,6 +108,11 @@ export interface RunWorkflowInput {
   instance?: string
   signal?: AbortSignal
   unitTimeout?: number
+  /**
+   * The plugin's ask deadline in ms (`config.askGraceMinutes × 60 000`), for questions without an author's
+   * `graceMs`. `null`/absent — no deadline. "0 = off" becomes `null` in the service, before `runWorkflow`.
+   */
+  pluginGraceMs?: number | null
   budget?: number
   background?: boolean
   limits?: Partial<RunLimits>
@@ -278,7 +288,7 @@ export async function runWorkflow(input: RunWorkflowInput): Promise<RunWorkflowO
           sessionID: input.parentSessionID,
           form,
           options,
-          defaultGraceMs: resolveAskGrace(meta.interaction?.graceMs),
+          defaultGraceMs: resolveAskGrace(meta.interaction?.graceMs, input.pluginGraceMs),
           signal,
         }),
       askAgent: (unitId, sessionID) => (questions, unitSignal) =>
@@ -287,6 +297,7 @@ export async function runWorkflow(input: RunWorkflowInput): Promise<RunWorkflowO
           unitId,
           sessionID,
           questions,
+          defaultGraceMs: resolveAskGrace(meta.interaction?.graceMs, input.pluginGraceMs),
           signal: AbortSignal.any([signal, unitSignal]),
         }),
       onLimit: (message) => {

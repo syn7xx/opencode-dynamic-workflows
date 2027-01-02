@@ -29,6 +29,8 @@ export interface PluginConfig {
   inlineCapabilities: boolean
   /** Post a message into the calling session when a background Run it started ends (the model then continues). */
   notify: boolean
+  /** Minutes a recommended option waits for a person before it auto-applies; `0` — auto-answer is off. */
+  askGraceMinutes: number
   /** The default for the tools' `background` argument; an explicit argument always wins. */
   startMode: "background" | "sync"
   /** Units in flight per Run (a Workflow's meta.concurrency can only lower it). */
@@ -48,6 +50,7 @@ export const DEFAULT_CONFIG: PluginConfig = {
   inline: "ask",
   inlineCapabilities: true,
   notify: true,
+  askGraceMinutes: 0,
   startMode: "background",
   maxConcurrentUnits: 5,
   maxConcurrentRuns: 5,
@@ -70,6 +73,10 @@ const record = (value: unknown): Record<string, unknown> =>
 const positiveInt = (value: unknown, fallback: number): number =>
   typeof value === "number" && Number.isInteger(value) && value > 0 ? value : fallback
 
+/** Integer 0..1440, else the fallback — like `gateway.port`, never clamped. */
+const graceMinutes = (value: unknown): number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 1440 ? value : 0
+
 export function parseConfig(options: unknown): PluginConfig {
   const input = record(options)
   const limits = record(input.limits)
@@ -84,6 +91,7 @@ export function parseConfig(options: unknown): PluginConfig {
     inline,
     inlineCapabilities: input.inlineCapabilities !== false,
     notify: input.notify !== false,
+    askGraceMinutes: graceMinutes(input.askGraceMinutes),
     startMode: input.startMode === "sync" ? "sync" : "background",
     maxConcurrentUnits: positiveInt(input.maxConcurrentUnits, 5),
     maxConcurrentRuns: positiveInt(input.maxConcurrentRuns, 5),

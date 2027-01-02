@@ -87,6 +87,7 @@ export default {
   "ask.notDismissed": "Не відхилено: {{error}}",
   "ask.noResource": "(немає ресурсу)",
   "ask.progress": "({{current}} з {{total}})",
+  "ask.recommended": "Рекомендовано",
 
   "confirm.deleteTitle": "Видалити сесії юнітів і помічників?",
   "confirm.deleteBody":
@@ -170,6 +171,9 @@ export default {
     "delete-on-success позначає успішні запуски для очищення; /workflows cleanup потім видаляє їх сесії юнітів.",
   "settings.retention.keep": "Залишати сесії юнітів",
   "settings.retention.delete": "Позначати для очищення",
+  "settings.askGraceMinutes.title": "Очікування перед автовідповіддю",
+  "settings.askGraceMinutes.help":
+    "Скільки хвилин рекомендований варіант чекає людини, перш ніж застосуватися сам. 0 — вимкнено. За замовчуванням: {{count}}.",
   "settings.inlineApproval.title": "Вбудовані: завжди для цього проєкту",
   "settings.inlineApproval.help": "Вбудовані воркфлоу були дозволені цьому проєкту без питання.",
   "settings.inlineApproval.reset": "Скинути",

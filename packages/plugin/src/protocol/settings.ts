@@ -11,6 +11,7 @@ export const PluginConfigSchema = z.object({
   inline: z.enum(["ask", "allow", "deny"]),
   inlineCapabilities: z.boolean(),
   notify: z.boolean(),
+  askGraceMinutes: z.number(),
   startMode: z.enum(["background", "sync"]),
   maxConcurrentUnits: z.number(),
   maxConcurrentRuns: z.number(),

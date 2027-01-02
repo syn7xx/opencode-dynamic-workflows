@@ -68,7 +68,9 @@ export function isOneClick(interaction: PendingInteraction): boolean {
 }
 
 /** The options a one-click card offers; empty for anything that needs the form. */
-export function oneClickOptions(interaction: PendingInteraction): { label: string; description: string }[] {
+export function oneClickOptions(
+  interaction: PendingInteraction,
+): { label: string; description: string; recommended?: boolean }[] {
   return isOneClick(interaction) ? (interaction.questions[0]?.options ?? []) : []
 }
 
@@ -244,6 +246,9 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction; digitTa
                   onClick={() => void reply([[option.label]])}
                 >
                   <b>{answerLabel(option.label)}</b>
+                  <Show when={option.recommended}>
+                    <Tag tone="info">{t("ix.recommended")}</Tag>
+                  </Show>
                   <Show when={option.description}>
                     <span>{optionDescription(option.description)}</span>
                   </Show>
@@ -291,7 +296,10 @@ function QuestionText(props: { question: InteractionQuestion; hideOptions?: bool
             {(option) => (
               <li>
                 <strong>{answerLabel(option.label)}</strong>{" "}
-                <span class="muted">{optionDescription(option.description ?? "")}</span>
+                <span class="muted">{optionDescription(option.description ?? "")}</span>{" "}
+                <Show when={option.recommended}>
+                  <Tag tone="info">{t("ix.recommended")}</Tag>
+                </Show>
               </li>
             )}
           </For>
@@ -361,6 +369,9 @@ function QuestionForm(props: {
                       />
                       <span>
                         <strong>{answerLabel(option.label)}</strong>
+                        <Show when={option.recommended}>
+                          <Tag tone="info">{t("ix.recommended")}</Tag>
+                        </Show>
                         <Show when={option.description}>
                           <span class="muted"> — {optionDescription(option.description ?? "")}</span>
                         </Show>

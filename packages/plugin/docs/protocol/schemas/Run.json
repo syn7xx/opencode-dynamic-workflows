@@ -392,6 +392,9 @@
                       },
                       "description": {
                         "type": "string"
+                      },
+                      "recommended": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -588,6 +591,9 @@
                       },
                       "description": {
                         "type": "string"
+                      },
+                      "recommended": {
+                        "type": "boolean"
                       }
                     },
                     "required": [

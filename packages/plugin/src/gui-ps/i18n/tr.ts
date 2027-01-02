@@ -87,6 +87,7 @@ export default {
   "ask.notDismissed": "Yoksayılmadı: {{error}}",
   "ask.noResource": "(kaynak yok)",
   "ask.progress": "({{current}} / {{total}})",
+  "ask.recommended": "Önerilen",
 
   "confirm.deleteTitle": "Unit ve yardımcı oturumları silinsin mi?",
   "confirm.deleteBody":
@@ -168,6 +169,9 @@ export default {
     "delete-on-success başarılı çalıştırmaları temizlik için işaretler; /workflows cleanup sonra onların Unit oturumlarını siler.",
   "settings.retention.keep": "Unit oturumlarını tut",
   "settings.retention.delete": "Temizlik için işaretle",
+  "settings.askGraceMinutes.title": "Otomatik yanıt beklemesi (dakika)",
+  "settings.askGraceMinutes.help":
+    "Önerilen bir seçenek kendiliğinden uygulanmadan önce bir kişiye beklediği dakika. 0 — kapalı. Varsayılan: {{count}}.",
   "settings.inlineApproval.title": "Inline: bu proje için her zaman",
   "settings.inlineApproval.help": "Inline iş akışlarına bu proje için sormadan izin verildi.",
   "settings.inlineApproval.reset": "Sıfırla",

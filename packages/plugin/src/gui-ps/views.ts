@@ -858,7 +858,7 @@ function answerView(loop: Loop, controller: WorkflowController, ps: PanelState):
         ? row.typed.length
           ? row.typed.join(", ")
           : row.label
-        : `${multiple ? (row.checked ? "[✓] " : "[ ] ") : ""}${row.label}${row.description ? ` — ${row.description}` : ""}`
+        : `${multiple ? (row.checked ? "[✓] " : "[ ] ") : ""}${row.label}${row.description ? ` — ${row.description}` : ""}${row.kind === "option" && row.recommended ? `  ✦ ${t(ctx, "ask.recommended")}` : ""}`
     out.push(
       ui.frame(
         {

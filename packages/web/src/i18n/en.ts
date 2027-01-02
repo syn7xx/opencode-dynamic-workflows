@@ -378,6 +378,7 @@ export default {
   "ix.automationTitle": "When automation takes this interaction back",
   "ix.automationIn": "automation in {{time}}",
   "ix.automationOverdue": "automation overdue",
+  "ix.recommended": "Recommended",
   "ix.action": "Action",
   "ix.resources": "Resources",
   "ix.alwaysAllowSaves": '"Always allow" saves:',

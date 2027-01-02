@@ -36,6 +36,7 @@ const PLUGIN_CONFIG = {
   startMode: "background",
   maxConcurrentUnits: 5,
   maxConcurrentRuns: 5,
+  askGraceMinutes: 0,
   providerConcurrency: {},
   retention: "keep",
   limits: { maxUnits: 200, maxItemsPerCall: 2_000, maxUnitSteps: 500 },
@@ -222,6 +223,25 @@ describe("SettingsPage", () => {
     expect(h.page.canSave).toBe(true)
     await h.page.save()
     expect(h.saves.at(-1)?.patch).toEqual({ startMode: "sync" })
+  })
+
+  test("askGraceMinutes is a text row in Runs; 0 shows as off and digits parse", async () => {
+    const h = harness()
+    await h.page.load()
+    const runs = h.page.groups().find((group) => group.title === "Runs")
+    const row = runs?.rows.find((r) => r.id === "askGraceMinutes")
+    expect(row?.kind).toBe("text")
+    expect(row?.title).toBe("Ask grace minutes")
+    expect(row?.value).toBe("0")
+    h.page.setText("askGraceMinutes", "10")
+    expect(h.page.draft?.draft["askGraceMinutes"]).toBe(10)
+    expect(h.page.canSave).toBe(true)
+    h.page.setText("askGraceMinutes", "1441")
+    expect(h.page.canSave).toBe(false)
+    h.page.setText("askGraceMinutes", "1440")
+    expect(h.page.canSave).toBe(true)
+    await h.page.save()
+    expect(h.saves.at(-1)?.patch).toEqual({ askGraceMinutes: 1440 })
   })
 
   test("an edit that returns to the shown value leaves no phantom key", async () => {

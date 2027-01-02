@@ -149,7 +149,18 @@ export interface AskQuestion {
   /** The complete question text. */
   prompt: string
   /** The closed set of answers. A reply is matched by LABEL, per the host's own contract. */
-  options: { label: string; description: string }[]
+  options: {
+    label: string
+    description: string
+    /**
+     * Marks the answer the author considers right by default: the engine shows it first and every surface
+     * badges it, and when a user deadline is configured (`askGraceMinutes`) it may be applied without a
+     * person — mark only answers safe to apply unattended. Several marked options are not an error: display
+     * order decides (the first marked one wins), but two or more disable the timeout auto-answer entirely,
+     * leaving the declared `fallback` in charge.
+     */
+    recommended?: boolean
+  }[]
   /** Whether more than one label may be chosen. Defaults to false. */
   multiple?: boolean
   /** Whether a free-text answer is accepted alongside the offered labels. Defaults to false. */

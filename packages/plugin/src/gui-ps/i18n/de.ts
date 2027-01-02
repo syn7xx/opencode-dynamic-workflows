@@ -87,6 +87,7 @@ export default {
   "ask.notDismissed": "Nicht verworfen: {{error}}",
   "ask.noResource": "(keine Ressource)",
   "ask.progress": "({{current}} von {{total}})",
+  "ask.recommended": "Empfohlen",
 
   "confirm.deleteTitle": "Unit- und Hilfssitzungen löschen?",
   "confirm.deleteBody":
@@ -170,6 +171,9 @@ export default {
     "delete-on-success markiert erfolgreiche Runs zum Aufräumen; /workflows cleanup löscht dann ihre Unit-Sitzungen.",
   "settings.retention.keep": "Unit-Sitzungen behalten",
   "settings.retention.delete": "Zum Aufräumen markieren",
+  "settings.askGraceMinutes.title": "Wartezeit vor Auto-Antwort",
+  "settings.askGraceMinutes.help":
+    "Minuten, die eine empfohlene Option auf eine Person wartet, bevor sie sich selbst anwendet. 0 — deaktiviert. Standard: {{count}}.",
   "settings.inlineApproval.title": "Inline: immer für dieses Projekt",
   "settings.inlineApproval.help": "Inline-Workflows wurden für dieses Projekt ohne Nachfragen erlaubt.",
   "settings.inlineApproval.reset": "Zurücksetzen",

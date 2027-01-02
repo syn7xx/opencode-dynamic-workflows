@@ -406,6 +406,7 @@ export default {
   "ix.automationTitle": "Когда автоматизация заберёт это взаимодействие обратно",
   "ix.automationIn": "автоматизация через {{time}}",
   "ix.automationOverdue": "автоматизация просрочена",
+  "ix.recommended": "Рекомендовано",
   "ix.action": "Действие",
   "ix.resources": "Ресурсы",
   "ix.alwaysAllowSaves": "«Разрешить всегда» сохранит:",

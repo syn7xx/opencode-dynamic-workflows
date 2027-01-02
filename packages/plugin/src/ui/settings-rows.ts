@@ -58,6 +58,8 @@ export const ROW_HELP: Record<string, string> = {
   "gateway.auth": "Token auth for control requests; loopback reads need none.",
   "gateway.allowedOrigins": "CORS origins for the web app and third parties, comma-separated.",
   "gateway.web": "On serves the web app from the Gateway; the API and events keep working when off.",
+  askGraceMinutes:
+    "Minutes a recommended option waits for a person before the answer applies itself. 0 — disabled (recommended options only badge).",
 }
 
 /** The rows the page draws, section by section — a pure read of the state. */
@@ -198,6 +200,7 @@ function runsGroup(state: SettingsState): SettingsGroup {
       { value: "keep", label: "Keep Unit sessions" },
       { value: "delete-on-success", label: "Mark for cleanup" },
     ]),
+    textRow(state, "askGraceMinutes"),
   ]
   if (state.out?.inlineApproval)
     rows.push({

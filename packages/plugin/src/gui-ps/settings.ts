@@ -93,6 +93,7 @@ export function settingsEntries(ctx: PluginContext, inlineApproval: boolean, gat
     entry("startMode", "startMode", "start mode background sync wait"),
     entry("notify", "notify", "notify notification background run"),
     entry("retention", "retention", "retention cleanup unit sessions delete keep"),
+    entry("askGraceMinutes", "askGraceMinutes", "ask grace minutes recommended auto answer deadline"),
     ...(inlineApproval
       ? [entry("inline-approval", "inlineApproval", "inline always this project approval reset")]
       : []),
@@ -654,6 +655,7 @@ export class SettingsController extends SettingsState {
       { value: "keep", label: t(ctx, "settings.retention.keep") },
       { value: "delete-on-success", label: t(ctx, "settings.retention.delete") },
     ])
+    this.fieldRow(rows, "askGraceMinutes", "askGraceMinutes")
     if (this.out?.inlineApproval)
       rows.push(
         ...row(

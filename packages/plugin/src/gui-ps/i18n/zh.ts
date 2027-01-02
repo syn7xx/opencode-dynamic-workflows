@@ -87,6 +87,7 @@ export default {
   "ask.notDismissed": "未忽略：{{error}}",
   "ask.noResource": "（无资源）",
   "ask.progress": "（{{current}} / {{total}}）",
+  "ask.recommended": "推荐",
 
   "confirm.deleteTitle": "删除单元会话和助手会话？",
   "confirm.deleteBody":
@@ -161,6 +162,8 @@ export default {
   "settings.retention.help": "delete-on-success 将成功的运行标记为待清理；/workflows cleanup 随后删除它们的单元会话。",
   "settings.retention.keep": "保留单元会话",
   "settings.retention.delete": "标记为待清理",
+  "settings.askGraceMinutes.title": "自动回答宽限（分钟）",
+  "settings.askGraceMinutes.help": "推荐选项在自动应用前等待人工确认的分钟数。0 表示关闭。默认：{{count}}。",
   "settings.inlineApproval.title": "内联：此项目始终允许",
   "settings.inlineApproval.help": "此项目已被允许在不询问的情况下运行内联工作流。",
   "settings.inlineApproval.reset": "重置",

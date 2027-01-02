@@ -30,8 +30,9 @@ import { isTerminal, type RunStore } from "./runs"
  *   against the Run and answers it through the host (`ctx.permission.reply`).
  * - `engine`: the engine's own questions — today, approval of an inline (model-authored) Workflow.
  *
- * A published interaction never has a deadline unless the author set one (`graceMs`): most questions worth
- * interrupting someone for are worth waiting for. Stopping the Run releases everything it was waiting on.
+ * A published interaction has a deadline only when one is set: the author's per-ask `graceMs`, else the
+ * plugin's `askGraceMinutes` — most questions worth interrupting someone for are worth waiting for.
+ * Stopping the Run releases everything it was waiting on.
  */
 import type { AskOptions, AskQuestion } from "./workflow"
 
@@ -58,7 +59,7 @@ export interface BrokerOptions {
 }
 
 export interface Broker {
-  /** `ctx.ask`: publish and wait; resolves to the fallback when headless, on grace expiry, or on Run abort. */
+  /** `ctx.ask`: publish and wait; headless or on grace expiry resolves to the recommended label (unambiguous) or the fallback; on Run abort, the fallback. */
   ask(input: {
     runId: string
     sessionID: string
@@ -67,12 +68,14 @@ export interface Broker {
     defaultGraceMs: number | null
     signal: AbortSignal
   }): Promise<string[][]>
-  /** A Unit model's question. Resolves to `null` when nobody can answer or the person dismissed it. */
+  /** A Unit model's question. Resolves to `null` when nobody can answer, the person dismissed it, or the grace expired. */
   askAgent(input: {
     runId: string
     unitId: string
     sessionID: string
     questions: InteractionQuestion[]
+    /** The plugin's ask deadline (`askGraceMinutes`), after `meta.interaction.graceMs`; `null` — no deadline. */
+    defaultGraceMs: number | null
     signal: AbortSignal
   }): Promise<{ answers: string[][]; by: ResolvedInteraction["by"] } | null>
   /** A native permission request raised inside a Unit. Idempotent per requestID. */
@@ -134,10 +137,31 @@ export function toInteractionQuestions(form: readonly AskQuestion[]): Interactio
   return form.map((question) => ({
     header: question.header,
     prompt: question.prompt,
-    options: question.options.map((option) => ({ ...option })),
+    options: question.options
+      // Recommended option leads; stable sort keeps the rest in the author's order.
+      .map((option, index) => ({ option, index }))
+      .toSorted(
+        (a, b) => Number(b.option.recommended === true) - Number(a.option.recommended === true) || a.index - b.index,
+      )
+      .map(({ option }) => ({ ...option })),
     multiple: question.multiple === true,
     custom: question.custom === true,
   }))
+}
+
+/**
+ * The grace-expiry answers for a script ask: the recommended label where the choice is unambiguous (single-choice,
+ * exactly one recommended option), the author's declared fallback for every other row.
+ */
+function recommendedAnswers(
+  questions: readonly InteractionQuestion[],
+  fallback: readonly (readonly string[])[],
+): string[][] {
+  return questions.map((question, index) => {
+    if (question.multiple) return [...fallback[index]!]
+    const picks = question.options.filter((option) => option.recommended === true)
+    return picks.length === 1 ? [picks[0]!.label] : [...fallback[index]!]
+  })
 }
 
 interface Waiter {
@@ -273,6 +297,9 @@ export function createBroker(options: BrokerOptions): Broker {
     graceMs: number | null
     signal: AbortSignal
     accept: (answers: string[][]) => string[][] | null
+    /** Only the grace timer path — a script ask answers its recommended labels here. */
+    onTimeout: () => { answers: string[][] | null; outcome: ResolvedInteraction["outcome"] }
+    /** Run abort and publish failure fall back at once — never the auto-answer. */
     onGrace: () => { answers: string[][] | null; outcome: ResolvedInteraction["outcome"] }
   }) =>
     new Promise<{ answers: string[][] | null; by: ResolvedInteraction["by"]; outcome: ResolvedInteraction["outcome"] }>(
@@ -287,7 +314,7 @@ export function createBroker(options: BrokerOptions): Broker {
         waiters.set(input.interaction.interactionId, waiter)
         if (input.graceMs !== null) {
           waiter.timer = setTimeout(
-            () => finish(input.interaction.interactionId, { ...input.onGrace(), by: "automation" }),
+            () => finish(input.interaction.interactionId, { ...input.onTimeout(), by: "automation" }),
             input.graceMs,
           )
         }
@@ -335,6 +362,7 @@ export function createBroker(options: BrokerOptions): Broker {
         graceMs,
         signal: input.signal,
         accept: (answers) => coerceAnswers(questions, answers),
+        onTimeout: () => ({ answers: recommendedAnswers(questions, fallback), outcome: "answered" }),
         onGrace: () => ({ answers: fallback, outcome: "answered" }),
       })
       return result.answers ?? fallback
@@ -342,19 +370,22 @@ export function createBroker(options: BrokerOptions): Broker {
 
     async askAgent(input) {
       if (input.signal.aborted || !options.attached()) return null
+      const declared = input.defaultGraceMs
+      const graceMs = declared === null || !Number.isFinite(declared) ? null : Math.max(0, declared)
       const interaction: PendingInteraction = {
         ...base(input),
         kind: "question",
         origin: "agent",
         questions: input.questions.map((question) => ({ ...question, custom: true })),
-        graceEndsAt: null,
+        graceEndsAt: graceMs === null ? null : Date.now() + graceMs,
       }
       const result = await wait({
         runId: input.runId,
         interaction,
-        graceMs: null,
+        graceMs,
         signal: input.signal,
         accept: (answers) => coerceAnswers(interaction.questions, answers),
+        onTimeout: () => ({ answers: null, outcome: "cancelled" }),
         onGrace: () => ({ answers: null, outcome: "cancelled" }),
       })
       return result.answers ? { answers: result.answers, by: result.by } : null
@@ -392,6 +423,7 @@ export function createBroker(options: BrokerOptions): Broker {
         graceMs: null,
         signal: new AbortController().signal,
         accept: (answers) => coerceAnswers(interaction.questions, answers),
+        onTimeout: () => ({ answers: null, outcome: "cancelled" }),
         onGrace: () => ({ answers: null, outcome: "cancelled" }),
       })
     },
@@ -432,6 +464,7 @@ export function createBroker(options: BrokerOptions): Broker {
         graceMs: null,
         signal: new AbortController().signal,
         accept: () => null,
+        onTimeout: () => ({ answers: null, outcome: "cancelled" }),
         onGrace: () => ({ answers: null, outcome: "cancelled" }),
       })
     },
@@ -479,6 +512,7 @@ export function createBroker(options: BrokerOptions): Broker {
         graceMs: null,
         signal: input.signal,
         accept: (answers) => coerceAnswers(interaction.questions, answers),
+        onTimeout: () => ({ answers: null, outcome: "cancelled" }),
         onGrace: () => ({ answers: null, outcome: "cancelled" }),
       })
       const choice = result.answers?.[0]?.[0]

@@ -87,6 +87,7 @@ export default {
   "ask.notDismissed": "未略過：{{error}}",
   "ask.noResource": "（無資源）",
   "ask.progress": "（{{current}} / {{total}}）",
+  "ask.recommended": "推薦",
 
   "confirm.deleteTitle": "刪除單元與輔助工作階段？",
   "confirm.deleteBody":
@@ -162,6 +163,8 @@ export default {
     "delete-on-success 將成功的執行標記為待清理；/workflows cleanup 隨後刪除它們的單元工作階段。",
   "settings.retention.keep": "保留單元工作階段",
   "settings.retention.delete": "標記為待清理",
+  "settings.askGraceMinutes.title": "自動回答寬限（分鐘）",
+  "settings.askGraceMinutes.help": "推薦選項在自動套用前等待人工確認的分鐘數。0 表示關閉。預設：{{count}}。",
   "settings.inlineApproval.title": "內聯：此專案始終允許",
   "settings.inlineApproval.help": "此專案已被允許在不詢問的情況下執行內聯工作流。",
   "settings.inlineApproval.reset": "重設",
