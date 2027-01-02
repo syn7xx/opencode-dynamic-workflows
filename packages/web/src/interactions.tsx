@@ -4,7 +4,7 @@ import type {
   ResolvedInteraction,
   Run,
 } from "@syn7xx/opencode-dynamic-workflows/protocol"
-import { createMemo, createSignal, For, Index, Show } from "solid-js"
+import { createMemo, createSignal, For, Index, onCleanup, onMount, Show } from "solid-js"
 
 import { ActionButton, CodeBlock, Link, Tag } from "./components"
 import { useApp } from "./context"
@@ -54,24 +54,72 @@ function unitName(run: Run, unitId: string | null): string | null {
   return unit ? (unit.label ?? `${unit.subagent} #${unit.ordinal}`) : unitId
 }
 
+/**
+ * Whether this interaction can be answered by clicking one of its option plates. Permission and approval
+ * interactions carry a synthesized question with their options, so they qualify too — only a free-text or
+ * multiple-choice question needs the form.
+ */
+export function isOneClick(interaction: PendingInteraction): boolean {
+  const questions = interaction.questions
+  return (
+    interaction.kind !== "question" ||
+    (questions.length === 1 && !questions[0]!.multiple && !questions[0]!.custom && questions[0]!.options.length > 0)
+  )
+}
+
+/** The options a one-click card offers; empty for anything that needs the form. */
+export function oneClickOptions(interaction: PendingInteraction): { label: string; description: string }[] {
+  return isOneClick(interaction) ? (interaction.questions[0]?.options ?? []) : []
+}
+
 export function InteractionsPanel(props: { run: Run }) {
+  const app = useApp()
   const pending = () => props.run.interactions
+  /**
+   * The digit target: the first pending one-click card, and the ONLY one that prints its 1–9 badges. The listener
+   * is bound once for the panel — per-card listeners answered every pending ask on one keypress, with the same
+   * option sent to all of them — and the badges follow the same choice, so the number a card shows is the number
+   * that answers it.
+   */
+  const digitTarget = () => pending().find((interaction) => oneClickOptions(interaction).length > 0)
+  const onKey = (event: KeyboardEvent) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    if ((event.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable]")) return
+    const target = digitTarget()
+    if (!target) return
+    const options = oneClickOptions(target)
+    const digit = Number(event.key)
+    if (!Number.isInteger(digit) || digit < 1 || digit > options.length) return
+    event.preventDefault()
+    void app.api.reply(props.run.runId, target.interactionId, [[options[digit - 1]!.label]])
+  }
+  onMount(() => window.addEventListener("keydown", onKey))
+  onCleanup(() => window.removeEventListener("keydown", onKey))
   return (
     <section
       class="panel interactions"
+      id="run-waiting"
       aria-labelledby="interactions-title"
       data-attention={pending().length > 0 ? "" : undefined}
     >
       <header class="panel-head">
         <h2 id="interactions-title">
-          {t("ix.title")}
+          {pending().length > 0 ? t("ix.titleWaiting") : t("ix.title")}
           <Show when={pending().length > 0}>
-            <Tag tone="attention">{plural("count.waiting", pending().length)}</Tag>
+            <span class="ix-count num">{pending().length}</span>
           </Show>
         </h2>
       </header>
       <Show when={pending().length > 0} fallback={<p class="muted pad">{t("ix.nothing")}</p>}>
-        <For each={pending()}>{(interaction) => <PendingCard run={props.run} interaction={interaction} />}</For>
+        <For each={pending()}>
+          {(interaction) => (
+            <PendingCard
+              run={props.run}
+              interaction={interaction}
+              digitTarget={digitTarget()?.interactionId === interaction.interactionId}
+            />
+          )}
+        </For>
       </Show>
       <Show when={props.run.resolved.length > 0}>
         <details class="resolved">
@@ -87,40 +135,48 @@ export function InteractionsPanel(props: { run: Run }) {
   )
 }
 
-function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
+function PendingCard(props: { run: Run; interaction: PendingInteraction; digitTarget: boolean }) {
   const app = useApp()
   const i = () => props.interaction
   const unit = () => unitName(props.run, i().unitId)
   const readOnly = () => i().form !== undefined
-  const oneClick = () => {
-    const questions = i().questions
-    return (
-      i().kind !== "question" ||
-      (questions.length === 1 && !questions[0]!.multiple && !questions[0]!.custom && questions[0]!.options.length > 0)
-    )
-  }
   const reply = (answers: string[][]) => app.api.reply(props.run.runId, i().interactionId, answers)
   const titleId = () => `ix-${i().interactionId}`
+  const answers = () => oneClickOptions(i())
 
   return (
     <article class="ix-card" data-kind={i().kind} aria-labelledby={titleId()}>
       <header class="ix-head">
-        <strong id={titleId()}>{kindLabel(i().kind)}</strong>
-        <span class="muted">{originLabel(i().origin)}</span>
-        <Show when={unit()}>
-          <span class="muted">·</span>
-          <Link href={unitPath(props.run.runId, i().unitId!)}>{unit()}</Link>
-        </Show>
-        <Show when={i().phase}>
-          <span class="muted">· {i().phase}</span>
-        </Show>
-        <span class="spacer" />
+        <span class="ix-kind" id={titleId()}>
+          {kindLabel(i().kind)}
+        </span>
+        <span class="ix-meta">
+          {originLabel(i().origin)}
+          <Show when={unit()}>
+            <span class="ix-sep" aria-hidden="true">
+              /
+            </span>
+            <Link href={unitPath(props.run.runId, i().unitId!)}>{unit()}</Link>
+          </Show>
+          <Show when={i().phase}>
+            <span class="ix-sep" aria-hidden="true">
+              /
+            </span>
+            {i().phase}
+          </Show>
+        </span>
         <Show when={i().graceEndsAt !== null}>
-          <Tag tone="attention" title={t("ix.automationTitle")}>
-            {t("ix.automationIn", { time: formatDuration(Math.max(0, (i().graceEndsAt ?? 0) - app.now())) })}
-          </Tag>
+          {(() => {
+            // A deadline that has passed must not read "automation in 0ms": it says the answer is overdue instead.
+            const left = () => (i().graceEndsAt ?? 0) - app.now()
+            return (
+              <span class="ix-when" data-overdue={left() <= 0 ? "" : undefined} title={t("ix.automationTitle")}>
+                {left() <= 0 ? t("ix.automationOverdue") : t("ix.automationIn", { time: formatDuration(left()) })}
+              </span>
+            )
+          })()}
         </Show>
-        <span class="muted small" title={fullTime(i().raisedAt)}>
+        <span class="ix-since mono" title={fullTime(i().raisedAt)}>
           {relativeTime(i().raisedAt, app.now())}
         </span>
       </header>
@@ -167,7 +223,7 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
         }
       >
         <Show
-          when={oneClick()}
+          when={isOneClick(i())}
           fallback={
             <QuestionForm
               interaction={i()}
@@ -177,21 +233,31 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
           }
         >
           <For each={i().questions}>{(question) => <QuestionText question={question} hideOptions />}</For>
-          <div class="ix-actions">
-            <For each={i().questions[0]?.options ?? []}>
+          <div class="ix-options">
+            <For each={answers()}>
               {(option, index) => (
-                <ActionButton
-                  tone={option.label === "Reject" ? "danger" : index() === 0 ? "primary" : "default"}
+                <button
+                  type="button"
+                  class="opt"
+                  data-tone={option.label === "Reject" ? "danger" : index() === 0 ? "primary" : undefined}
                   title={option.description ? optionDescription(option.description) : undefined}
-                  onAction={() => reply([[option.label]])}
-                  done={t("ix.answered", { answer: answerLabel(option.label) })}
+                  onClick={() => void reply([[option.label]])}
                 >
-                  {answerLabel(option.label)}
-                </ActionButton>
+                  <b>{answerLabel(option.label)}</b>
+                  <Show when={option.description}>
+                    <span>{optionDescription(option.description)}</span>
+                  </Show>
+                  <Show when={props.digitTarget && index() < 9}>
+                    <span class="opt-key" aria-hidden="true">
+                      {index() + 1}
+                    </span>
+                  </Show>
+                </button>
               )}
             </For>
-            <Show when={i().kind === "question"}>
-              <span class="spacer" />
+          </div>
+          <Show when={i().kind === "question"}>
+            <div class="ix-actions">
               <ActionButton
                 tone="ghost"
                 onAction={() => app.api.cancel(props.run.runId, i().interactionId)}
@@ -200,8 +266,8 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
               >
                 {t("action.dismiss")}
               </ActionButton>
-            </Show>
-          </div>
+            </div>
+          </Show>
         </Show>
       </Show>
     </article>
@@ -209,12 +275,16 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
 }
 
 function QuestionText(props: { question: InteractionQuestion; hideOptions?: boolean }) {
+  // `prompt` is the ask; a payload built without one still shows its header rather than an empty line.
+  const ask = () => props.question.prompt?.trim() || props.question.header?.trim() || ""
   return (
     <div class="ix-question">
       <Show when={props.question.header && props.question.header !== props.question.prompt}>
         <div class="ix-q-header">{ixHeader(props.question.header)}</div>
       </Show>
-      <p class="ix-prompt">{ixPrompt(props.question.prompt)}</p>
+      <Show when={ask()}>
+        <p class="ix-prompt">{ixPrompt(ask())}</p>
+      </Show>
       <Show when={!props.hideOptions && props.question.options.length > 0}>
         <ul class="plain">
           <For each={props.question.options}>

@@ -284,10 +284,15 @@ export async function startGateway(config: GatewayConfig, options: GatewayOption
         ? candidate
         : indexFile
     const extension = path.extname(file)
+    // Only Vite's `assets/` output carries a content hash in its name, so only that may be cached forever. Everything
+    // else served from `public/` keeps its name across deploys (`theme-init.js`, `favicon.svg`), and an `immutable`
+    // header there would pin a stale copy in the browser for a year; `no-cache` still revalidates cheaply.
+    const immutable = file.startsWith(path.join(root, "assets") + path.sep)
     return new Response(Bun.file(file), {
       headers: {
         "content-type": MIME[extension] ?? "application/octet-stream",
-        "cache-control": file === indexFile ? "no-store" : "public, max-age=31536000, immutable",
+        "cache-control":
+          file === indexFile ? "no-store" : immutable ? "public, max-age=31536000, immutable" : "no-cache",
         ...(extension === ".html" ? { "content-security-policy": HTML_CSP } : {}),
         ...SECURITY_HEADERS,
       },

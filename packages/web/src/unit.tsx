@@ -2,6 +2,7 @@ import type { GetTranscriptOutput, Run, Unit } from "@syn7xx/opencode-dynamic-wo
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js"
 
 import {
+  ACTIVITY_MARK,
   ActionButton,
   CodeBlock,
   CopyButton,
@@ -9,6 +10,7 @@ import {
   ErrorNote,
   Link,
   Stat,
+  StatGroup,
   StatusBadge,
   Tag,
   ValueBlock,
@@ -89,7 +91,16 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
                       href={unitPath(props.run.runId, previous().unitId)}
                       aria-keyshortcuts="["
                     >
-                      ← {previous().label ?? `#${previous().ordinal}`}
+                      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                        <path
+                          d="M7.5 2.5 4 6l3.5 3.5"
+                          stroke="currentColor"
+                          stroke-width="1.4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                      {previous().label ?? `#${previous().ordinal}`}
                     </Link>
                   )}
                 </Show>
@@ -100,44 +111,58 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
                       href={unitPath(props.run.runId, next().unitId)}
                       aria-keyshortcuts="]"
                     >
-                      {next().label ?? `#${next().ordinal}`} →
+                      {next().label ?? `#${next().ordinal}`}
+                      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                        <path
+                          d="M4.5 2.5 8 6l-3.5 3.5"
+                          stroke="currentColor"
+                          stroke-width="1.4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
                     </Link>
                   )}
                 </Show>
               </nav>
             </div>
-            <div class="stats">
-              <Stat label={t("stat.subagent")} value={u().subagent} />
-              <Stat label={t("col.phase")} value={u().phase ?? "—"} />
-              <Stat
-                label={t("col.model")}
-                value={
-                  <span class="mono">
-                    {u().model.resolved ?? "—"}
-                    <Show when={u().model.requested && u().model.requested !== u().model.resolved}>
-                      <span class="muted small">{t("unit.askedModel", { model: String(u().model.requested) })}</span>
-                    </Show>
-                  </span>
-                }
-              />
-              <Stat
-                label={t("col.resultPath")}
-                value={<span class="mono">{u().resultPath ? resultPathLabel(u().resultPath!) : "—"}</span>}
-                title={u().resultPath ? resultPathTitle(u().resultPath!) : undefined}
-              />
-              <Stat
-                label={t("col.elapsed")}
-                value={<span class="num">{elapsed(u().startedAt, u().endedAt, app.now())}</span>}
-              />
-              <Stat
-                label={t("col.tokens")}
-                value={<span class="num">{formatCount(totalTokens(u().usage))}</span>}
-                title={tokenBreakdown(u().usage)}
-              />
-              <Stat label={t("col.cost")} value={<span class="num">{formatCost(u().usage.cost)}</span>} />
-              <Stat label={t("stat.unitNumber")} value={<span class="num">{u().ordinal}</span>} />
+            <div class="record" role="group" aria-label={t("aria.unitFigures")}>
+              <StatGroup label={t("stat.groupSpend")}>
+                <Stat
+                  label={t("col.elapsed")}
+                  value={<span class="num">{elapsed(u().startedAt, u().endedAt, app.now())}</span>}
+                />
+                <Stat
+                  label={t("col.tokens")}
+                  value={<span class="num">{formatCount(totalTokens(u().usage))}</span>}
+                  title={tokenBreakdown(u().usage)}
+                />
+                <Stat label={t("col.cost")} value={<span class="num">{formatCost(u().usage.cost)}</span>} />
+              </StatGroup>
+              {/* Identity is stated once, in the order a reader asks for it: who ran it, in what phase, on what model,
+                  and where the result went. The ordinal is already in the heading, so it is not repeated as a figure. */}
+              <StatGroup label={t("stat.groupIdentity")}>
+                <Stat label={t("stat.subagent")} value={<span class="mono">{u().subagent}</span>} />
+                <Stat label={t("col.phase")} value={<span class="mono">{u().phase ?? "—"}</span>} />
+                <Stat
+                  label={t("col.model")}
+                  value={
+                    <span class="mono">
+                      {u().model.resolved ?? "—"}
+                      <Show when={u().model.requested && u().model.requested !== u().model.resolved}>
+                        <span class="muted small">{t("unit.askedModel", { model: String(u().model.requested) })}</span>
+                      </Show>
+                    </span>
+                  }
+                />
+                <Stat
+                  label={t("col.resultPath")}
+                  value={<span class="mono">{u().resultPath ? resultPathLabel(u().resultPath!) : "—"}</span>}
+                  title={u().resultPath ? resultPathTitle(u().resultPath!) : undefined}
+                />
+              </StatGroup>
             </div>
-            <div class="controls">
+            <div class="run-controls">
               <UnitControls run={props.run} unit={u()} />
               <span class="spacer" />
               <Show when={u().sessionID}>
@@ -146,12 +171,12 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
                 </span>
                 <CopyButton text={u().sessionID!} label={t("action.copySessionId")} />
               </Show>
+              <Show when={u().location && u().location !== props.run.location}>
+                <span class="small muted">
+                  {t("unit.runsIn")} <span class="mono">{u().location}</span>
+                </span>
+              </Show>
             </div>
-            <Show when={u().location && u().location !== props.run.location}>
-              <p class="small muted">
-                {t("unit.runsIn")} <span class="mono">{u().location}</span>
-              </p>
-            </Show>
           </header>
 
           <Show when={interactions().length > 0}>
@@ -256,10 +281,26 @@ export function UnitDetail(props: { run: Run; unitId: string; data: RunData }) {
               <ol class="activity">
                 <For each={activity()}>
                   {(entry) => (
-                    <li class="activity-row" data-kind={entry.kind}>
-                      <span class="mono muted">{clockTime(entry.time)}</span>
-                      <span class="activity-kind">{activityKindLabel(entry.kind)}</span>
-                      <span class="activity-msg">{entry.message}</span>
+                    // Same row the Run page's ledger uses: the grid expects a time cell, an optional mark and one
+                    // body cell. The Unit's own page filters to this Unit, so no author caption is needed here.
+                    <li
+                      class="activity-row"
+                      data-kind={entry.kind}
+                      data-marked={ACTIVITY_MARK[entry.kind] ? "" : undefined}
+                      data-failed={/\bfail(ed|ure)?\b|\berror\b/i.test(entry.message) ? "" : undefined}
+                    >
+                      <span class="activity-time mono">{clockTime(entry.time)}</span>
+                      <Show when={ACTIVITY_MARK[entry.kind]}>
+                        {(mark) => (
+                          <span class="activity-mark" data-kind={entry.kind} aria-hidden="true">
+                            {mark()}
+                          </span>
+                        )}
+                      </Show>
+                      <span class="activity-body">
+                        <span class="activity-text">{entry.message}</span>
+                      </span>
+                      <span class="sr-only">{activityKindLabel(entry.kind)}</span>
                     </li>
                   )}
                 </For>

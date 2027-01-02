@@ -1,7 +1,18 @@
-import type { LibraryEntry, WorkflowListing } from "@syn7xx/opencode-dynamic-workflows/protocol"
+import type { WorkflowListing } from "@syn7xx/opencode-dynamic-workflows/protocol"
 import { createEffect, createMemo, createResource, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 
-import { ActionButton, Empty, ErrorNote, Link, Meter, rowKeys, StatusBadge, Tag } from "./components"
+import {
+  ActionButton,
+  Empty,
+  ErrorNote,
+  Link,
+  Meter,
+  radioKeys,
+  rowKeys,
+  ScrollRegion,
+  StatusBadge,
+  Tag,
+} from "./components"
 import { useApp } from "./context"
 import {
   elapsed,
@@ -17,7 +28,7 @@ import {
 import { plural, t } from "./i18n/i18n"
 import { navigate, runPath } from "./router"
 import { describeFields, parseArgs, templateFor } from "./schema"
-import { filterLibrary, phasePosition, upsertLibraryEntry, type LibraryFilter } from "./state"
+import { filterLibrary, phasePosition, type LibraryFilter } from "./state"
 
 const STATUS_FILTERS: { value: LibraryFilter["status"]; key: string }[] = [
   { value: "all", key: "filter.all" },
@@ -30,67 +41,12 @@ const STATUS_FILTERS: { value: LibraryFilter["status"]; key: string }[] = [
   { value: "interrupted", key: "filter.interrupted" },
 ]
 
-const POLL_MS = 10_000
-
 export function LibraryPage() {
   const app = useApp()
-  const [runs, setRuns] = createSignal<LibraryEntry[]>([])
-  const [loaded, setLoaded] = createSignal(false)
-  const [error, setError] = createSignal<unknown>(null)
+  const runs = app.runs
+  const loaded = app.runsLoaded
   const [filter, setFilter] = createSignal<LibraryFilter>({ status: "all", search: "", location: "all" })
   let search: HTMLInputElement | undefined
-  let inflight = false
-  let again = false
-
-  const fetchRuns = async () => {
-    if (inflight) {
-      again = true
-      return
-    }
-    inflight = true
-    try {
-      setRuns(await app.api.listRuns({ limit: 500 }))
-      setError(null)
-      setLoaded(true)
-    } catch (caught) {
-      setError(caught)
-    } finally {
-      inflight = false
-      if (again) {
-        again = false
-        void fetchRuns()
-      }
-    }
-  }
-
-  // `library.changed` → refetch soon; other Run events → refetch at most every 2 s (progress figures);
-  // plus a 10 s fallback poll while the tab is visible.
-  let soon: ReturnType<typeof setTimeout> | undefined
-  let lastProgress = 0
-  const schedule = (delay: number) => {
-    if (soon) return
-    soon = setTimeout(() => {
-      soon = undefined
-      void fetchRuns()
-    }, delay)
-  }
-  const unlisten = app.hub.listen({
-    event(event) {
-      if (event.type === "library.changed") {
-        setRuns((current) => upsertLibraryEntry(current, event.data as LibraryEntry))
-        schedule(150)
-      } else if (event.runId && Date.now() - lastProgress > 2000) {
-        lastProgress = Date.now()
-        schedule(2000)
-      }
-    },
-    resync() {
-      schedule(0)
-    },
-  })
-  const poll = setInterval(() => {
-    if (!document.hidden) void fetchRuns()
-  }, POLL_MS)
   const onKey = (event: KeyboardEvent) => {
     if (
       (event.key === "/" || event.code === "Slash") &&
@@ -104,15 +60,10 @@ export function LibraryPage() {
     document.title = t("app.title")
   })
   onMount(() => {
-    void fetchRuns()
+    document.title = t("app.title")
     window.addEventListener("keydown", onKey)
   })
-  onCleanup(() => {
-    unlisten()
-    clearInterval(poll)
-    if (soon) clearTimeout(soon)
-    window.removeEventListener("keydown", onKey)
-  })
+  onCleanup(() => window.removeEventListener("keydown", onKey))
 
   const locations = () => app.info().locations.map((entry) => entry.location)
   const visible = createMemo(() => filterLibrary(runs(), filter()))
@@ -122,18 +73,25 @@ export function LibraryPage() {
   return (
     <div class="page">
       <Show when={waiting().length > 0}>
-        <div class="note note-attention" role="status">
-          <strong>{plural("library.waitingBanner", waiting().length)}</strong>{" "}
-          <For each={waiting().slice(0, 5)}>
-            {(entry, index) => (
-              <>
-                {index() > 0 ? ", " : ""}
-                <Link href={runPath(entry.runId)}>
-                  {entry.workflow.name} <span class="mono">{shortId(entry.runId)}</span>
-                </Link>
-              </>
-            )}
-          </For>
+        <div class="attention-strip" role="status">
+          <span class="flag" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M6 1.6v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              <circle cx="6" cy="9.9" r="1" fill="currentColor" />
+            </svg>
+          </span>
+          <div>
+            <strong>{plural("library.waitingBanner", waiting().length)}</strong> {t("library.waitingHint")}
+            <div class="links">
+              <For each={waiting().slice(0, 5)}>
+                {(entry) => (
+                  <Link href={runPath(entry.runId)}>
+                    {entry.workflow.name} <span class="mono">{shortId(entry.runId)}</span>
+                  </Link>
+                )}
+              </For>
+            </div>
+          </div>
         </div>
       </Show>
 
@@ -165,13 +123,15 @@ export function LibraryPage() {
                 }
               }}
             />
-            <div class="segmented" role="radiogroup" aria-label={t("aria.statusFilter")}>
+            <div class="segmented" role="radiogroup" aria-label={t("aria.statusFilter")} onKeyDown={radioKeys}>
               <For each={STATUS_FILTERS}>
                 {(option) => (
                   <button
                     type="button"
                     role="radio"
                     aria-checked={filter().status === option.value}
+                    // One tab stop for the group, as a radiogroup expects: the checked chip, or the first one.
+                    tabIndex={filter().status === option.value ? 0 : -1}
                     class="seg"
                     onClick={() => setFilter({ ...filter(), status: option.value })}
                   >
@@ -198,22 +158,23 @@ export function LibraryPage() {
             </Show>
           </div>
         </header>
-        <Show when={error()}>
-          <ErrorNote error={error()} retry={() => void fetchRuns()} />
-        </Show>
         <Show
           when={visible().length > 0}
           fallback={
             <Empty>
-              {!loaded()
-                ? t("library.loadingRuns")
-                : runs().length === 0
-                  ? t("library.noRuns")
-                  : t("library.noMatches")}
+              {/* A list that could not be read is not an empty list: the rail's error note says so, and claiming
+                  "No Runs yet" here would assert something the page does not know. */}
+              {app.runsError()
+                ? t("library.listUnavailable")
+                : !loaded()
+                  ? t("library.loadingRuns")
+                  : runs().length === 0
+                    ? t("library.noRuns")
+                    : t("library.noMatches")}
             </Empty>
           }
         >
-          <div class="table-scroll">
+          <ScrollRegion class="table-scroll" label={t("rail.allRuns")}>
             <table class="table" onKeyDown={rowKeys}>
               <thead>
                 <tr>
@@ -240,7 +201,7 @@ export function LibraryPage() {
                         </Link>{" "}
                         <span class="mono muted small">{shortId(entry.runId)}</span>
                         <Show when={entry.workflow.provenance === "inline"}>
-                          <Tag tone="muted">ad-hoc</Tag>
+                          <Tag tone="muted">{t("run.adhocTag")}</Tag>
                         </Show>
                       </td>
                       <td class="nowrap">
@@ -289,7 +250,7 @@ export function LibraryPage() {
                 </For>
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </Show>
       </section>
 

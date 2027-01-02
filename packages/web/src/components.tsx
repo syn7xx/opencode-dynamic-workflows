@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show, splitProps, type JSX } from "solid-js"
+import { createMemo, createSignal, For, onCleanup, onMount, Show, splitProps, type JSX } from "solid-js"
 
 import { ApiError } from "./api"
 import { useApp } from "./context"
@@ -76,6 +76,14 @@ const ACTIVITY_KIND_KEYS: Record<string, string> = {
   phase: "activityKind.phase",
   engine: "activityKind.engine",
   capability: "activityKind.capability",
+  // The service emits Unit-scoped entries with this kind, though the protocol's enum leaves it out.
+  unit: "activityKind.unit",
+}
+
+/** The mark a log line carries in the activity ledger. Only kinds worth telling apart at a glance get one. */
+export const ACTIVITY_MARK: Record<string, string> = {
+  engine: "▸",
+  capability: "◇",
 }
 
 /** The localized kind of an activity entry; values the catalog does not know show as-is. */
@@ -294,12 +302,57 @@ export function ActionButton(props: {
   )
 }
 
-export function Stat(props: { label: string; value: JSX.Element; title?: string }) {
+/**
+ * One figure in the record band. A pair is a tracked label over its figure, both pinned to the same baseline grid, and
+ * the pairs are grouped under a caption so the band reads as a catalogue entry — the Run's progress, then what it cost,
+ * then where it ran — instead of a row of equal tiles shouting at the same volume. `was` is the value this pair held a
+ * moment ago, so the band reads as a record rather than a snapshot. `attention` marks the one pair allowed the reserved
+ * red: the count of a person's block.
+ */
+export function Stat(props: {
+  label: string
+  value: JSX.Element
+  was?: string
+  title?: string
+  attention?: boolean
+  /** The Units pair carries a meter as well as a figure, so it may grow instead of being cut. */
+  units?: boolean
+}) {
   return (
-    <div class="stat" title={props.title}>
-      <div class="stat-label">{props.label}</div>
-      <div class="stat-value">{props.value}</div>
+    <div
+      class="stat"
+      title={props.title}
+      data-attention={props.attention ? "" : undefined}
+      data-units={props.units ? "" : undefined}
+    >
+      <span class="stat-label">{props.label}</span>
+      <span class="stat-value">
+        {props.value}
+        <Show when={props.was}>
+          <span class="stat-was" aria-hidden="true">
+            {props.was}
+          </span>
+        </Show>
+      </span>
     </div>
+  )
+}
+
+/**
+ * A named group of figures. The caption turns the band into a catalogue: a reader learns what a figure is *about* before
+ * reading the figure, and a group is skipped whole when the Run has nothing to say in it.
+ */
+export function StatGroup(props: { label: string; children: JSX.Element; meta?: JSX.Element; attention?: boolean }) {
+  return (
+    <section class="stat-group" data-attention={props.attention ? "" : undefined} aria-label={props.label}>
+      <h3 class="stat-group-label">
+        {props.label}
+        <Show when={props.meta}>
+          <span class="stat-group-meta">{props.meta}</span>
+        </Show>
+      </h3>
+      <div class="stat-group-pairs">{props.children}</div>
+    </section>
   )
 }
 
@@ -340,6 +393,48 @@ export function ErrorNote(props: { error: unknown; retry?: () => void }) {
   )
 }
 
+/** A horizontally scrolling strip that is only a tab stop while it actually overflows, so no keyboard user lands on
+ *  a region with nothing to scroll. `data-overflow` lets the sheet draw a continuation fade only when content is
+ *  genuinely cut off, and keeps a sticky first column from showing where nothing scrolls. */
+export function ScrollRegion(props: { class: string; label: string; children: JSX.Element; "aria-label"?: string }) {
+  let element: HTMLDivElement | undefined
+  const [overflows, setOverflows] = createSignal(false)
+  const measure = () => {
+    if (!element) return
+    const cut = element.scrollWidth > element.clientWidth + 1
+    // A region that stops overflowing while it holds focus must keep its tab stop: dropping it there sends the
+    // keyboard user back to <body>, and the next Tab restarts at the top of the document.
+    setOverflows(cut || element.contains(document.activeElement))
+    element.dataset.overflow = cut ? "cut" : "none"
+  }
+  onMount(() => {
+    measure()
+    if (!element) return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    const mutation = new MutationObserver(measure)
+    mutation.observe(element, { childList: true, subtree: true, characterData: true })
+    // Releasing focus re-measures, so the tab stop the focus was holding goes away with it.
+    element.addEventListener("blur", measure, true)
+    onCleanup(() => {
+      observer.disconnect()
+      mutation.disconnect()
+      element?.removeEventListener("blur", measure, true)
+    })
+  })
+  return (
+    <div
+      ref={element}
+      class={props.class}
+      tabIndex={overflows() ? 0 : undefined}
+      role={overflows() ? "region" : undefined}
+      aria-label={overflows() ? (props["aria-label"] ?? props.label) : undefined}
+    >
+      {props.children}
+    </div>
+  )
+}
+
 /** Arrow keys / j k move focus between rows' primary links in a table body. */
 export function rowKeys(event: KeyboardEvent): void {
   const key = event.key
@@ -353,4 +448,23 @@ export function rowKeys(event: KeyboardEvent): void {
   const next = key === "ArrowDown" || key === "j" ? Math.min(links.length - 1, index + 1) : Math.max(0, index - 1)
   event.preventDefault()
   links[next]?.focus()
+}
+
+/** Arrow keys move the selection inside a radio group, wrapping at both ends — what `role="radiogroup"` promises. */
+export function radioKeys(event: KeyboardEvent): void {
+  const step =
+    event.key === "ArrowRight" || event.key === "ArrowDown"
+      ? 1
+      : event.key === "ArrowLeft" || event.key === "ArrowUp"
+        ? -1
+        : 0
+  if (step === 0) return
+  const group = event.currentTarget as HTMLElement
+  const radios = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
+  const index = radios.indexOf(document.activeElement as HTMLButtonElement)
+  if (index === -1) return
+  event.preventDefault()
+  const next = radios[(index + step + radios.length) % radios.length]
+  next?.focus()
+  next?.click()
 }

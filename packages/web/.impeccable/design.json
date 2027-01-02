@@ -1,0 +1,381 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T15:40:00.000Z",
+  "title": "Design System: Workflows web",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Cool Paper",
+        "canonical": "#e9edea",
+        "tonalRamp": ["#0a0d0b", "#1b211d", "#333b36", "#4d5a55", "#6f7d76", "#9aa6a0", "#c8d1cc", "#e9edea"]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Drawer Rail",
+        "canonical": "#e2e8e4",
+        "tonalRamp": ["#0b0e0c", "#161a18", "#2b302d", "#414a45", "#5a6962", "#8a948f", "#bcc6c1", "#e2e8e4"]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "#fcfdfc",
+        "tonalRamp": ["#181b19", "#222725", "#333b36", "#4d5a55", "#8a948f", "#c8d1cc", "#f2f5f3", "#fcfdfc"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#101a16",
+        "tonalRamp": ["#101a16", "#1b2621", "#333b36", "#4d5a55", "#6f7d76", "#9aa6a0", "#c8d1cc", "#e9eeeb"]
+      },
+      "live-blue": {
+        "role": "primary",
+        "displayName": "Live Blue",
+        "canonical": "#1c5b8c",
+        "tonalRamp": ["#0a2334", "#123c5c", "#174c74", "#1c5b8c", "#4285b8", "#77b0dd", "#b8d4ea", "#e5eef6"]
+      },
+      "settled-green": {
+        "role": "tertiary",
+        "displayName": "Settled Green",
+        "canonical": "#146b46",
+        "tonalRamp": ["#062a1b", "#0b422c", "#115737", "#146b46", "#2f9d70", "#5ecf98", "#a9dcc4", "#e2f0e9"]
+      },
+      "failed-red": {
+        "role": "tertiary",
+        "displayName": "Failed Red",
+        "canonical": "#a8271c",
+        "tonalRamp": ["#2f0b08", "#5a150f", "#821c15", "#a8271c", "#d4503f", "#ff8b7c", "#ecc1bb", "#fbeae7"]
+      },
+      "caution-amber": {
+        "role": "tertiary",
+        "displayName": "Caution Amber",
+        "canonical": "#8a5a10",
+        "tonalRamp": ["#2a1b05", "#4a3009", "#6e470c", "#8a5a10", "#c08a33", "#dcab55", "#ecd4a6", "#faf0dd"]
+      },
+      "repair-violet": {
+        "role": "tertiary",
+        "displayName": "Repair Violet",
+        "canonical": "#5b3a92",
+        "tonalRamp": ["#1c1130", "#2f1d4d", "#462a70", "#5b3a92", "#8f68c9", "#bda3f0", "#d8cbf2", "#efeafa"]
+      },
+      "attention-red": {
+        "role": "tertiary",
+        "displayName": "Attention Red",
+        "canonical": "#a8271c",
+        "tonalRamp": ["#2f0b08", "#5a150f", "#821c15", "#a8271c", "#e8544a", "#ff8b7c", "#ecc1bb", "#fbeae7"]
+      },
+      "tick-empty": {
+        "role": "neutral",
+        "displayName": "Empty Tick",
+        "canonical": "#6f7d76",
+        "tonalRamp": ["#101a16", "#2b302d", "#414a45", "#5a6962", "#6f7d76", "#9aa6a0", "#bcc6c1", "#e9edea"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "role": "display",
+        "family": "Archivo",
+        "size": "25px",
+        "weight": 600,
+        "note": "One per page: the workflow or Unit name."
+      },
+      "title": {
+        "role": "title",
+        "family": "Archivo",
+        "size": "19px",
+        "weight": 600,
+        "note": "Band figures at 19px in mono, and the ask itself."
+      },
+      "body": {
+        "role": "body",
+        "family": "Archivo",
+        "size": "13.5px",
+        "weight": 400,
+        "note": "Reading size; never below 12.5px for a sentence."
+      },
+      "body-small": {
+        "role": "body-small",
+        "family": "Archivo",
+        "size": "12.5px",
+        "weight": 400,
+        "note": "Table cells, tick rows, transcript."
+      },
+      "meta": {
+        "role": "meta",
+        "family": "Archivo",
+        "size": "12px",
+        "weight": 400,
+        "note": "Timings, breadcrumb ids, tag text."
+      },
+      "label": {
+        "role": "label",
+        "family": "Archivo",
+        "size": "11px",
+        "weight": 600,
+        "note": "Tracked 0.07em uppercase: band labels, table heads, phase tabs."
+      },
+      "figure": {
+        "role": "figure",
+        "family": "Spline Sans Mono",
+        "size": "12.5px",
+        "weight": 400,
+        "note": "Tabular figures for every number and id."
+      },
+      "code": {
+        "role": "code",
+        "family": "Spline Sans Mono",
+        "size": "12.5px",
+        "weight": 400,
+        "note": "Code blocks, JSON, tool output."
+      }
+    },
+    "shadows": {
+      "shadow-1": {
+        "value": "0 1px 2px rgb(20 30 25 / 0.06)",
+        "usage": "Reserved for the one raised plate; buttons at rest carry no shadow."
+      },
+      "shadow-2": {
+        "value": "0 4px 11px -2px rgb(20 30 25 / 0.10), 0 1px 3px rgb(20 30 25 / 0.07)",
+        "usage": "The skip link when focused."
+      },
+      "shadow-3": {
+        "value": "0 20px 48px -12px rgb(20 30 25 / 0.30), 0 2px 8px rgb(20 30 25 / 0.10)",
+        "usage": "Toasts and the pairing dialog, the only things that float."
+      }
+    },
+    "motion": {
+      "ease": {
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "usage": "Meters growing, toasts entering."
+      },
+      "step": {
+        "value": "steps(2, end)",
+        "usage": "Hover and state changes land in one mechanical step, never ease in."
+      },
+      "cue-pulse": {
+        "value": "1.8s steps(2, end) infinite",
+        "usage": "The running/repairing dot's opacity only; reduced motion holds it at full opacity."
+      },
+      "reduced-motion": {
+        "value": "animation-duration 0.001ms, transition-duration 0.001ms",
+        "usage": "A single global block; the running dot is pinned to opacity 1."
+      }
+    },
+    "breakpoints": {
+      "split-collapse": {
+        "value": "1040px",
+        "usage": "The Run page's right column moves above the registers, so the ask outranks the table."
+      },
+      "rail-fold": {
+        "value": "900px",
+        "usage": "The rail becomes a horizontal strip of Runs; the red right edge becomes a bottom edge."
+      },
+      "phone": {
+        "value": "720px",
+        "usage": "Side padding 12px, the band scrolls sideways with a mask fade, every control clears 28px."
+      },
+      "register-fade": {
+        "value": "1150px",
+        "usage": "The action labels drop to icons inside the register."
+      },
+      "model-column": {
+        "value": "1280px",
+        "usage": "The Model column leaves the Units register; the Unit page states it in full."
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "RunsRail",
+      "kind": "navigation",
+      "description": "The rack: every Run as a row with its own tick strip, its short id and its settled count. The current row takes the card fill with a strong rule inset; a waiting Run carries a 4px attention edge on its right (a 3px bottom edge when folded).",
+      "tokens": [
+        "colors.rail",
+        "colors.card",
+        "colors.rule-strong",
+        "colors.attention-red",
+        "typography.body-small",
+        "typography.meta"
+      ],
+      "css": ".wf-rail { position: sticky; top: 0; height: 100vh; width: 238px; background: #e2e8e4; border-right: 1px solid #a7b3ad; } .wf-rail-row { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 6px; padding: 7px 12px 8px 14px; border-bottom: 1px solid #cfd7d2; cursor: pointer; } .wf-rail-row:hover { background: #e7ece9; } .wf-rail-row[aria-current='page'] { background: #fcfdfc; outline: 1px solid #a7b3ad; outline-offset: -1px; } .wf-rail-name { font: 600 12.5px/1.4 Archivo, system-ui, sans-serif; color: #101a16; } .wf-rail-id { font: 400 11px/1.4 'Spline Sans Mono', monospace; color: #4d5a55; } .wf-rail-flag { position: absolute; right: 0; top: 0; bottom: 0; width: 4px; background: #a8271c; }"
+    },
+    {
+      "name": "TickStrip",
+      "kind": "data",
+      "description": "One 9x3px mark per Unit in ordinal order, capped at fourteen. Settled green, failed red, running blue, stopped amber; the rest at --tick-empty, so the strip's length is the Unit count and the filled part is progress.",
+      "tokens": [
+        "colors.settled-green",
+        "colors.failed-red",
+        "colors.live-blue",
+        "colors.caution-amber",
+        "colors.tick-empty"
+      ],
+      "css": ".wf-ticks { display: flex; gap: 2px; overflow: hidden; } .wf-ticks b { display: block; width: 9px; height: 3px; background: #6f7d76; } .wf-ticks b[data-state='settled'] { background: #146b46; } .wf-ticks b[data-state='failed'] { background: #a8271c; } .wf-ticks b[data-state='running'] { background: #1c5b8c; } .wf-ticks b[data-state='stopped'] { background: #8a5a10; }"
+    },
+    {
+      "name": "Tick",
+      "kind": "data",
+      "description": "The signature state mark: a 16px square holding a glyph — check for settled, cross for failed, wedge for running, tilde for repairing, dash for stopped — so state survives colour blindness.",
+      "tokens": ["colors.card", "colors.rule-strong", "colors.settled-green", "colors.failed-red", "colors.live-blue"],
+      "css": ".wf-tick { display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1px solid #a7b3ad; border-radius: 2px; background: #fcfdfc; color: #5a6962; font: 600 11px/1 'Spline Sans Mono', monospace; } .wf-tick[data-status='succeeded'] { border-color: #146b46; background: #e2f0e9; color: #146b46; } .wf-tick[data-status='failed'] { border-color: #a8271c; background: #fbeae7; color: #a8271c; } .wf-tick[data-status='running'] { border-color: #1c5b8c; background: #e5eef6; color: #1c5b8c; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "control",
+      "description": "Ink-filled with a card-coloured label; turns live blue on hover.",
+      "tokens": ["colors.ink", "colors.card", "colors.live-blue", "rounded.xs"],
+      "css": ".wf-btn-primary { display:inline-flex; align-items:center; justify-content:center; height:28px; padding:0 10px; border:1px solid #101a16; border-radius:2px; background:#101a16; color:#fcfdfc; font:600 12.5px/1 Archivo, system-ui, sans-serif; cursor:pointer; } .wf-btn-primary:hover { background:#1c5b8c; border-color:#1c5b8c; } .wf-btn-primary:focus-visible { outline:2px solid #1c5b8c; outline-offset:2px; } .wf-btn-primary:disabled { opacity:.45; cursor:not-allowed; }"
+    },
+    {
+      "name": "Button",
+      "kind": "control",
+      "description": "The quiet button: card fill, 1px strong rule, no shadow, 28px tall with a 26px small and 22px extra-small variant.",
+      "tokens": ["colors.card", "colors.ink", "colors.rule-strong", "rounded.xs"],
+      "css": ".wf-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:28px; padding:0 10px; border:1px solid #a7b3ad; border-radius:2px; background:#fcfdfc; color:#101a16; font:500 12.5px/1 Archivo, system-ui, sans-serif; cursor:pointer; } .wf-btn:hover { background:#f2f5f3; border-color:#5a6962; } .wf-btn:focus-visible { outline:2px solid #1c5b8c; outline-offset:2px; } .wf-btn:disabled { opacity:.45; cursor:not-allowed; } .wf-btn-sm { height:26px; padding:0 8px; } .wf-btn-xs { height:22px; padding:0 6px; font-size:12px; }"
+    },
+    {
+      "name": "Status plate",
+      "kind": "state",
+      "description": "19px tall, 2px radius, 11px at 600 weight with a 5px dot in currentColor. Running and repairing pulse the dot's opacity only.",
+      "tokens": [
+        "colors.card-soft",
+        "colors.ink-secondary",
+        "colors.live-blue",
+        "colors.settled-green",
+        "colors.failed-red"
+      ],
+      "css": ".wf-status { display:inline-flex; align-items:center; gap:5px; height:19px; padding:0 6px; border:1px solid #cfd7d2; border-radius:2px; background:#f2f5f3; color:#4d5a55; font:600 11px/1 Archivo, system-ui, sans-serif; letter-spacing:.05em; text-transform:uppercase; } .wf-status .dot { width:5px; height:5px; border-radius:50%; background:currentColor; } .wf-status[data-status='running'] { background:#e5eef6; border-color:#b8cfe2; color:#1c5b8c; } .wf-status[data-status='succeeded'] { background:#e2f0e9; border-color:#b6d3c4; color:#146b46; } .wf-status[data-status='failed'] { background:#fbeae7; border-color:#e3b7b0; color:#a8271c; }"
+    },
+    {
+      "name": "Tag",
+      "kind": "state",
+      "description": "The denser sibling of the status plate, used inside cells. The attention tag is the only one filled at full strength.",
+      "tokens": ["colors.card-soft", "colors.ink-secondary", "colors.attention-red", "rounded.xs"],
+      "css": ".wf-tag { display:inline-flex; align-items:center; gap:4px; height:19px; padding:0 6px; border:1px solid #cfd7d2; border-radius:2px; background:#f2f5f3; color:#4d5a55; font:600 11px/1 Archivo, system-ui, sans-serif; letter-spacing:.05em; text-transform:uppercase; } .wf-tag[data-tone='attention'] { background:#a8271c; border-color:#a8271c; color:#fff8f6; } .wf-tag[data-tone='live'] { background:#e5eef6; border-color:#b8cfe2; color:#1c5b8c; }"
+    },
+    {
+      "name": "Card",
+      "kind": "container",
+      "description": "Card fill, 1px rule, 4px radius; a 38px minimum head with a Title and an optional sunken count plate; 12-14px body padding. A card with data-attention fills its head with the attention plate.",
+      "tokens": ["colors.card", "colors.rule", "colors.rule-strong", "rounded.md"],
+      "css": ".wf-card { background:#fcfdfc; border:1px solid #cfd7d2; border-radius:4px; } .wf-card-head { display:flex; align-items:center; gap:8px; min-height:38px; padding:7px 12px; border-bottom:1px solid #cfd7d2; } .wf-card-head h2 { margin:0; font:600 12.5px/1.2 Archivo, system-ui, sans-serif; color:#101a16; } .wf-card[data-attention] { border-color:#a8271c; background:#fbeae7; } .wf-card[data-attention] > .wf-card-head { background:#a8271c; border-bottom-color:#a8271c; } .wf-card[data-attention] > .wf-card-head h2 { color:#fff8f6; }"
+    },
+    {
+      "name": "Ask card",
+      "kind": "signature",
+      "description": "The Run page's signature panel. While something is pending its head is a filled attention plate reading 'Waiting on you' with a count; each interaction opens with the ask at title size and one-click answer plates below.",
+      "tokens": ["colors.attention-red", "colors.attention-red-soft", "colors.card", "colors.ink", "typography.title"],
+      "css": ".wf-ask { border:1px solid #a8271c; border-radius:4px; background:#fbeae7; } .wf-ask-body { padding:11px 12px 12px; background:#fcfdfc; } .wf-ask-kind { font:600 11px/1 Archivo, system-ui, sans-serif; letter-spacing:.07em; text-transform:uppercase; color:#a8271c; } .wf-ask-q { margin:7px 0 3px; font:600 19px/1.25 Archivo, system-ui, sans-serif; letter-spacing:-.012em; color:#101a16; } .wf-ask-option { display:flex; align-items:baseline; gap:7px; width:100%; min-height:34px; padding:7px 9px; border:1px solid #a7b3ad; border-radius:2px; background:#fcfdfc; font:500 13.5px/1.3 Archivo, system-ui, sans-serif; text-align:left; cursor:pointer; } .wf-ask-option[data-tone='primary'] { background:#101a16; border-color:#101a16; color:#fcfdfc; }"
+    },
+    {
+      "name": "Figure band",
+      "kind": "data",
+      "description": "Nine near-equal cells (flex 1 1 0, capped at 22%), rule-separated on card-soft, each an 11px tracked label over a 19px mono figure, with a ghost of the previous value. The Waiting cell is the one allowed data-attention.",
+      "tokens": [
+        "colors.card-soft",
+        "colors.rule",
+        "colors.rule-strong",
+        "colors.attention-red",
+        "typography.label",
+        "typography.title"
+      ],
+      "css": ".wf-band { display:flex; flex-wrap:wrap; border-top:1px solid #a7b3ad; background:#f2f5f3; } .wf-band-cell { flex:1 1 0; max-width:22%; min-width:0; padding:6px 11px 7px; border-right:1px solid #cfd7d2; } .wf-band-cell span { display:block; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.07em; text-transform:uppercase; color:#4d5a55; margin-bottom:3px; } .wf-band-cell b { display:flex; align-items:center; gap:7px; font:500 19px/1.1 'Spline Sans Mono', monospace; color:#101a16; font-variant-numeric:tabular-nums; } .wf-band-cell[data-attention] { background:#fbeae7; box-shadow:inset 0 -2px 0 #a8271c; } .wf-band-cell[data-attention] b { color:#a8271c; }"
+    },
+    {
+      "name": "Index tabs",
+      "kind": "navigation",
+      "description": "The phase stepper as a register's tab strip: equal-width cells (flex 1 1 0), never proportional to the Unit count. A closed phase takes the settled fill with its number replaced by a CSS tick; the current one takes the card fill with an inset 2px blue underline.",
+      "tokens": [
+        "colors.card",
+        "colors.card-soft",
+        "colors.settled-green-soft",
+        "colors.live-blue",
+        "typography.label"
+      ],
+      "css": ".wf-tabs { display:flex; gap:3px; padding:8px 12px 0; list-style:none; margin:0; } .wf-tabs li { flex:1 1 0; min-width:0; } .wf-tabs button { display:flex; align-items:center; gap:6px; width:100%; min-height:28px; padding:5px 9px 6px; border:1px solid #cfd7d2; border-bottom:0; border-radius:2px 2px 0 0; background:#f2f5f3; color:#4d5a55; font:600 11px/1 Archivo, system-ui, sans-serif; letter-spacing:.06em; text-transform:uppercase; text-align:left; cursor:pointer; } .wf-tabs li[data-state='done'] button { background:#e2f0e9; border-color:#b6d3c4; color:#146b46; } .wf-tabs li[data-state='current'] button { background:#fcfdfc; border-color:#a7b3ad; color:#101a16; box-shadow:inset 0 2px 0 #1c5b8c; }"
+    },
+    {
+      "name": "Register (table)",
+      "kind": "data",
+      "description": "Card-soft head with 11px tracked labels over a strong rule; 32px rows with the tick in a 28px first column. A failed row takes a 5% red wash; a blocked row takes the attention wash with a 2px edge. The first column is sticky and the register fades at its right edge only while it overflows.",
+      "tokens": ["colors.card", "colors.card-soft", "colors.rule", "colors.failed-red", "colors.attention-red"],
+      "css": ".wf-register { width:100%; border-collapse:separate; border-spacing:0; background:#fcfdfc; } .wf-register th { text-align:left; padding:7px 8px; border-bottom:1px solid #a7b3ad; background:#f2f5f3; font:600 11px/1 Archivo, system-ui, sans-serif; letter-spacing:.07em; text-transform:uppercase; color:#4d5a55; } .wf-register td { height:32px; padding:0 8px; border-bottom:1px solid #cfd7d2; font-size:12.5px; } .wf-register tr[data-status='failed'] { background:color-mix(in srgb, #a8271c 5%, transparent); } .wf-register tr[data-waiting] { background:#fbeae7; } .wf-register tr[data-waiting] td:first-child { box-shadow:inset 2px 0 0 #a8271c; } .wf-register-scroll { overflow-x:auto; mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent 100%); } .wf-register-scroll[data-overflow='none'] { mask-image:none; }"
+    },
+    {
+      "name": "Input",
+      "kind": "control",
+      "description": "Card fill, 1px strong rule, 2px radius, 6x8px padding; hover raises the border, focus swaps it to live blue with a 3px 20% ring.",
+      "tokens": ["colors.card", "colors.ink", "colors.rule-strong", "colors.live-blue"],
+      "css": ".wf-input { font:400 12.5px/1.5 Archivo, system-ui, sans-serif; color:#101a16; background:#fcfdfc; border:1px solid #a7b3ad; border-radius:2px; padding:6px 8px; } .wf-input::placeholder { color:#5a6962; } .wf-input:hover { border-color:#5a6962; } .wf-input:focus { outline:none; border-color:#1c5b8c; box-shadow:0 0 0 3px color-mix(in srgb, #1c5b8c 20%, transparent); }"
+    },
+    {
+      "name": "Segmented control",
+      "kind": "control",
+      "description": "Card-soft track with 2px radius; the checked chip takes the card fill with a strong rule and 600 weight.",
+      "tokens": ["colors.card-soft", "colors.card", "colors.rule-strong"],
+      "css": ".wf-seg { display:inline-flex; gap:2px; padding:2px; border:1px solid #cfd7d2; border-radius:2px; background:#f2f5f3; } .wf-seg button { height:22px; padding:0 8px; border:1px solid transparent; border-radius:2px; background:transparent; color:#4d5a55; font:500 12px/1 Archivo, system-ui, sans-serif; cursor:pointer; } .wf-seg button[aria-checked='true'] { background:#fcfdfc; border-color:#a7b3ad; color:#101a16; font-weight:600; }"
+    },
+    {
+      "name": "Toast",
+      "kind": "feedback",
+      "description": "Stacked bottom-right, 12.5px, shadow-3, 3px radius; tone changes the border, never the fill.",
+      "tokens": ["colors.card", "colors.rule-strong", "colors.attention-red", "colors.failed-red"],
+      "css": ".wf-toast { display:flex; align-items:center; gap:9px; padding:9px 9px 9px 12px; border:1px solid #a7b3ad; border-radius:3px; background:#fcfdfc; color:#101a16; box-shadow:0 20px 48px -12px rgb(20 30 25 / .30), 0 2px 8px rgb(20 30 25 / .10); font:400 12.5px/1.5 Archivo, system-ui, sans-serif; } .wf-toast[data-tone='attention'] { border-color:#a8271c; background:#fbeae7; } .wf-toast[data-tone='error'] { border-color:#a8271c; }"
+    },
+    {
+      "name": "Theme switch",
+      "kind": "control",
+      "description": "One ghost extra-small button in the rail's foot with a 14px authored SVG (sun / moon / split disc); cycles system, light, dark and names both the current state and the next.",
+      "tokens": ["colors.ink-secondary", "colors.muted-soft"],
+      "css": ".wf-theme { display:inline-flex; align-items:center; gap:6px; height:22px; padding:0 6px; border:1px solid transparent; border-radius:2px; background:transparent; color:#4d5a55; font:500 12px/1 Archivo, system-ui, sans-serif; cursor:pointer; } .wf-theme:hover { background:#e7ece9; color:#101a16; border-color:#cfd7d2; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Working Card Drawer",
+    "overview": "The drawer a reference library keeps behind the desk: every Run is a card standing in a rack, and the card you pull is typed, ruled and ticked by hand. It is read twice — glanced at from across the room to see whether anything is blocked, then read closely to answer one question about one Unit. Two moves carry the app: a rack down the left with every Run's own progress ticked inside it, and the open Run as a single card whose first column is a tick. The tick is the signature — a small square holding a check, a cross or a wedge, so a row's state survives colour blindness and a scan down the column reads like a worked ledger. Rejected deliberately: the monitoring-dashboard reflex — no equal stat tiles with icons, no ring gauge, no card grid, no coloured header.",
+    "keyCharacteristics": [
+      "Cool green-grey paper (#e9edea) with the rail a step grayer (#e2e8e4), cards a whisper off white (#fcfdfc).",
+      "One working accent (#1c5b8c) for links, focus and the current cue; every other colour is a state.",
+      "Archivo for language, Spline Sans Mono for every figure, id, path and result key — both self-hosted.",
+      "1 px rules only; radii of 2–4 px; a shadow means the element floats.",
+      "The tick as the unit of state, the index tab as the unit of progress.",
+      "One theme source: every palette value is a light-dark() pair, and color-scheme alone picks the side."
+    ],
+    "rules": [
+      "The Reserved Red Rule. Attention red means one thing: a person is blocking a Run. It fills a plate, an edge or a single cell — and appears at most once per surface as a fill.",
+      "The One Source of Colour Rule. A colour is defined once, as a light-dark() pair, and read through a variable.",
+      "The Two-Voice Rule. Language is Archivo; data is Spline Sans Mono.",
+      "The Real Scale Rule. Seven steps only: 25 / 19 / 13.5 / 12.5 / 12 / 11 plus the 12.5 figure step.",
+      "The One Register Rule. A page has one structural table.",
+      "The Equal Band Rule. The figure band's cells are flex 1 1 0 capped at 22%, so they read as a ruled band.",
+      "The Hairline Rule. Separate regions with a 1 px rule or a 12 px gap; a resting card casts no shadow.",
+      "The Remembered Theme Rule. Three states (system, light, dark) cycled by one button; a pinned choice persists in localStorage under workflows.theme."
+    ],
+    "dos": [
+      "Do keep the rail on every route, with every Run's own tick strip in its row.",
+      "Do set every figure, id, path and result key in Spline Sans Mono with tabular-nums.",
+      "Do carry a row's state in the tick's mark (✓ ✕ ▸ ~ –), not in colour alone.",
+      "Do write a new colour as a light-dark() pair in :root and check the control in both themes.",
+      "Do keep the ask above the registers under 1040 px, and the band one sideways-scrolling row under 720 px.",
+      "Do keep the phase tabs equal width whatever the Unit count.",
+      "Do make a scrolling register a tab stop only while it overflows; data-overflow drives both the stop and the fade.",
+      "Do honour prefers-reduced-motion by holding the running dot at full opacity and removing all transitions."
+    ],
+    "donts": [
+      "Don't fill a card, a row or a header with a state colour; the attention plate is the single exception.",
+      "Don't add a second structural table to a page, or turn a list into a grid of cards.",
+      "Don't set body copy in monospace, or figures in Archivo.",
+      "Don't use attention red for a generic error — that is Failed Red.",
+      "Don't reintroduce full-round pills; the system's shape is square.",
+      "Don't put a shadow on a resting card, or a coloured glow anywhere.",
+      "Don't add a prefers-color-scheme block or a per-theme override elsewhere.",
+      "Don't build the theme control as a dropdown or a two-state toggle.",
+      "Don't let a value widen the figure band; truncate it inside its cell."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "dd426e87a0853cd0af1ca81cbb6c276e17f864e3a5195bb75b1aa5bc657b6b7c"
+  }
+}

@@ -45,15 +45,15 @@ and permission requests while it runs, and every Unit is journaled so a stopped 
 > M. Adel Alhashemi (MIT). This fork continues the project independently.
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-run.webp"><img src="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-run.webp" alt="The web app's Run page for engine-audit: 4 phases, 9 Units, every Unit typed, on two models (claude-work/claude-opus-5-5 and openai/gpt-6-sol), all succeeded" width="100%"></a><br>
-  <sub>A real Run in the web app: <code>engine-audit</code>, 9 typed Units on two models across 4 phases.</sub>
+  <a href="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-run.webp"><img src="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-run.webp" alt="The web app's Run page: a rail of Runs on the left, then the Run's name, a figure band of phase, Units, waiting, failed, elapsed, tokens, cost, budget and location, a phase register, and the Units as one card each" width="100%"></a><br>
+  <sub>The web app's Run page: a rail of every Run, the Run's own figures, and its Units as one card each.</sub>
 </p>
 
 <table>
   <tr>
     <td width="44%" align="center">
-      <a href="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-typed-unit.webp"><img src="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-typed-unit.webp" alt="A Unit page: a verify Unit on claude-work/claude-opus-5-5 whose result path is tool, with its validated JSON output of verdicts" width="380"></a><br>
-      <sub>One Unit's typed result: validated JSON, delivered through the <code>workflow_result</code> tool.</sub>
+      <a href="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-typed-unit.webp"><img src="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-typed-unit.webp" alt="A Unit page showing the Output panel of a Unit that asked for a typed result: its validated JSON, with the Prompt and Transcript panels below" width="380"></a><br>
+      <sub>A Unit that asked for a typed result: its validated JSON.</sub>
     </td>
     <td>
       <ul>
@@ -239,14 +239,17 @@ its Run. A browser on the same machine pairs itself for control actions. For a b
 another device (with `gateway.bind` set to `lan` or `tailscale`), run `/workflows pair` in the TUI and enter the
 one-use code.
 
+Shown here in dark, matching the TUI and desktop screenshots; the interface follows your operating system's scheme
+and the switch in the rail pins light or dark if the two disagree.
+
 <p align="center">
-  <a href="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-library.webp"><img src="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-library.webp" alt="The web app's Run library: Runs with status, phase, Unit progress, tokens, cost, elapsed time, start time and location, with filters by status" width="100%"></a><br>
-  <sub>The Run library, kept live over Server-Sent Events.</sub>
+  <a href="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-library.webp"><img src="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-library.webp" alt="The web app's Run library: a rail of Runs, then a table of Runs with workflow, status, phase, Unit progress, tokens, cost, elapsed time, start time and location, with filters by status" width="100%"></a><br>
+  <sub>The Run library — a rail of every Run beside the filterable table, kept live over Server-Sent Events.</sub>
 </p>
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-unit.webp"><img src="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-unit.webp" alt="A Unit page: the Unit's subagent, phase, model, result path, tokens and cost, then its transcript with every tool call, including the workflow_result call that carried the typed value" width="100%"></a><br>
-  <sub>A Unit and its transcript, down to the <code>workflow_result</code> call that delivered its typed value (Output and Prompt panels omitted).</sub>
+  <a href="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-unit.webp"><img src="https://raw.githubusercontent.com/syn7xx/opencode-dynamic-workflows/main/assets/web-unit.webp" alt="A Unit page: the Unit's name, its figure band of elapsed time, tokens, cost, subagent, phase, model and result path, then the Output, Prompt, Transcript, Attempts and Activity panels" width="100%"></a><br>
+  <sub>A Unit: its own figures, then its Output, Prompt, Transcript, Attempts and Activity.</sub>
 </p>
 
 ### In the desktop app

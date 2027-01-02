@@ -2,6 +2,7 @@ import type { ActivityEntry, Run } from "@syn7xx/opencode-dynamic-workflows/prot
 import { createEffect, createMemo, createResource, createSignal, For, on, Show } from "solid-js"
 
 import {
+  ACTIVITY_MARK,
   ActionButton,
   CopyButton,
   Empty,
@@ -10,6 +11,7 @@ import {
   Meter,
   rowKeys,
   Stat,
+  StatGroup,
   StatusBadge,
   statusLabel,
   activityKindLabel,
@@ -34,8 +36,8 @@ import { plural, t } from "./i18n/i18n"
 import { InteractionsPanel } from "./interactions"
 import { navigate, runPath, unitPath } from "./router"
 import { createRunData, type RunData } from "./run-data"
-import { phasePosition, phaseRows, unitCounts } from "./state"
-import { UnitControls, UnitDetail } from "./unit"
+import { phaseRows, unitCounts } from "./state"
+import { UnitDetail } from "./unit"
 
 /** Localized cleanup state for the toolbar tag; values the catalog does not know show as-is. */
 const cleanupState = (state: string) => (state === "pending" || state === "done" ? t(`cleanup.${state}`) : state)
@@ -111,24 +113,56 @@ function Breadcrumb(props: { runId: string; run?: Run; unitId?: string }) {
 }
 
 function RunBody(props: { run: Run; data: RunData }) {
+  const app = useApp()
   const [phaseFilter, setPhaseFilter] = createSignal<string | null>(null)
+  // Opening a Run is attending to it: the rail's call for this Run goes out, and returns only if something new
+  // arrives. The ask card still shows the question — the call is a summons, not the answer.
+  createEffect(
+    on(
+      () => props.run.waiting,
+      (waiting) => {
+        if (waiting) app.markSeen(props.run.runId)
+      },
+      { defer: false },
+    ),
+  )
   return (
     <>
       <RunHeader run={props.run} live={props.data.view().live} />
-      <InteractionsPanel run={props.run} />
-      <Phases
-        run={props.run}
-        selected={phaseFilter()}
-        onSelect={(phase) => setPhaseFilter((current) => (current === phase ? null : phase))}
-      />
-      <UnitsTable run={props.run} phase={phaseFilter()} />
-      <div class="grid-2">
-        <ResultPanel run={props.run} />
-        <ActivityPanel run={props.run} activity={props.data.view().activity} />
+      <div class="split">
+        <section class="panel phase-register" aria-labelledby="phase-register-title">
+          <header class="panel-head">
+            <h2 id="phase-register-title">
+              {t("col.units")} <span class="muted num">{props.run.units.length}</span>
+            </h2>
+            <Show when={phaseFilter()}>
+              <Tag tone="info">{phaseFilter()}</Tag>
+            </Show>
+            <span class="spacer" />
+            <Show when={phaseFilter()}>
+              <button type="button" class="btn btn-ghost btn-xs" onClick={() => setPhaseFilter(null)}>
+                {t("run.showAllUnits")}
+              </button>
+            </Show>
+          </header>
+          <Phases
+            run={props.run}
+            selected={phaseFilter()}
+            onSelect={(phase) => setPhaseFilter((current) => (current === phase ? null : phase))}
+          />
+          <UnitsTable run={props.run} phase={phaseFilter()} />
+        </section>
+        <div class="split-aside">
+          <InteractionsPanel run={props.run} />
+          {/* Errors live in the working column, not under the page: they belong to the same read as the ask and the
+              notes, and a full-width strip at the bottom made every error into a wall. */}
+          <Show when={props.run.errors.length > 0}>
+            <ErrorsPanel run={props.run} />
+          </Show>
+          <ActivityPanel run={props.run} activity={props.data.view().activity} />
+          <ResultPanel run={props.run} />
+        </div>
       </div>
-      <Show when={props.run.errors.length > 0}>
-        <ErrorsPanel run={props.run} />
-      </Show>
     </>
   )
 }
@@ -137,15 +171,48 @@ function RunHeader(props: { run: Run; live: boolean }) {
   const app = useApp()
   const counts = createMemo(() => unitCounts(props.run.units))
   const r = () => props.run
+  /** The phase figure as a position, "3/4": the band's label already says what the number is. */
+  const phaseFigure = createMemo(() => {
+    const current = r().currentPhase
+    if (!current) return "—"
+    const index = r().phases.indexOf(current)
+    // A phase the engine never declared is still a real answer: show its name rather than a position it has not got.
+    return index === -1 ? current : `${index + 1}/${r().phases.length}`
+  })
   const terminal = () => r().status !== "running" && r().status !== "queued"
   const [rerunFailed, setRerunFailed] = createSignal(true)
   const [saveName, setSaveName] = createSignal("")
   const link = () => `${window.location.origin}${runPath(r().runId)}`
 
+  // The band keeps a ghost of the figure each cell held before it moved, so a reader arriving mid-Run can see that
+  // something changed rather than only what it is now. A value that has not moved shows no ghost at all.
+  const [was, setWas] = createSignal<{ phase: string; units: string; failed: string } | null>(null)
+  const now = createMemo(() => ({
+    phase: phaseFigure(),
+    units: `${counts().settled}/${counts().total}`,
+    failed: String(counts().failed),
+  }))
+  createEffect(
+    on(now, (current, previous) => {
+      if (
+        previous &&
+        (previous.phase !== current.phase || previous.units !== current.units || previous.failed !== current.failed)
+      )
+        setWas({
+          phase: previous.phase !== current.phase ? previous.phase : "",
+          units: previous.units !== current.units ? previous.units : "",
+          failed: previous.failed !== current.failed ? previous.failed : "",
+        })
+    }),
+  )
+
   return (
     <header class="run-header panel">
       <div class="run-title">
         <h1>{r().workflow.name}</h1>
+        <span class="mono muted small" title={r().runId}>
+          {shortId(r().runId)}
+        </span>
         <StatusBadge status={r().status} />
         <Show when={props.live}>
           <Tag tone="live">{t("conn.live")}</Tag>
@@ -165,70 +232,101 @@ function RunHeader(props: { run: Run; live: boolean }) {
       <Show when={r().workflow.description}>
         <p class="muted run-desc">{r().workflow.description}</p>
       </Show>
-      <div class="stats">
-        <Stat label={t("col.phase")} value={phasePosition(r()) ?? "—"} title={r().currentPhase ?? undefined} />
-        <Stat
-          label={t("col.units")}
-          value={
-            <span class="units-stat">
-              <span class="num">
-                {counts().settled}/{counts().total}
-              </span>
-              <Meter
-                value={counts().settled}
-                total={counts().total}
-                failed={counts().failed + counts().stopped}
-                label={t("aria.unitsSettled")}
-              />
-              <Show when={counts().running + counts().repairing > 0}>
-                <span class="muted small">{plural("count.active", counts().running + counts().repairing)}</span>
-              </Show>
-              <Show when={counts().failed > 0}>
-                <span class="err small">{plural("count.failed", counts().failed)}</span>
-              </Show>
-            </span>
-          }
-        />
-        <Stat
-          label={t("col.elapsed")}
-          value={<span class="num">{elapsed(r().startedAt, r().endedAt, app.now())}</span>}
-          title={t("run.startedAt", { time: fullTime(r().startedAt) })}
-        />
-        <Stat
-          label={t("col.tokens")}
-          value={<span class="num">{formatCount(totalTokens(r().usage))}</span>}
-          title={tokenBreakdown(r().usage)}
-        />
-        <Stat label={t("col.cost")} value={<span class="num">{formatCost(r().usage.cost)}</span>} />
-        <Show when={r().budget.total !== null}>
+      <div class="record" role="group" aria-label={t("aria.runFigures")}>
+        <StatGroup label={t("stat.groupProgress")}>
           <Stat
-            label={r().budget.hard ? t("stat.budgetHard") : t("stat.budget")}
+            label={t("col.phase")}
+            value={<span class="num">{phaseFigure()}</span>}
+            title={r().currentPhase ?? t("run.noPhase")}
+            was={was()?.phase || undefined}
+          />
+          <Stat
+            label={t("col.units")}
+            units
+            title={t("run.unitsTitle", {
+              settled: counts().settled,
+              total: counts().total,
+              active: counts().running + counts().repairing,
+              failed: counts().failed,
+            })}
             value={
-              <span class="num">
-                {formatCount(r().tokensSpent)}/{formatCount(r().budget.total ?? 0)}
+              <span class="units-stat">
+                <span class="num">
+                  {counts().settled}/{counts().total}
+                </span>
+                <Meter
+                  value={counts().settled}
+                  total={counts().total}
+                  failed={counts().failed + counts().stopped}
+                  label={t("aria.unitsSettled")}
+                />
+                <Show when={counts().running + counts().repairing > 0}>
+                  <span class="muted small">{plural("count.active", counts().running + counts().repairing)}</span>
+                </Show>
               </span>
             }
-            title={t("run.budgetTitle")}
+            was={was()?.units || undefined}
           />
-        </Show>
-        <Stat
-          label={t("col.location")}
-          value={
-            <span class="mono" title={r().location}>
-              {shortLocation(r().location)}
-            </span>
-          }
-        />
-        <Stat
-          label={t("run.statRun")}
-          value={
-            <span class="mono" title={r().runId}>
-              {shortId(r().runId)}
-            </span>
-          }
-        />
+          {/* A Run can be blocked and have failures at the same time; the band states both rather than trading one
+              for the other. The Waiting pair is the only figure allowed the reserved red. */}
+          <Show when={r().waiting}>
+            <Stat
+              label={t("col.waiting")}
+              attention
+              value={<span class="num">{r().interactions.length}</span>}
+              title={t("run.waitingTitle")}
+            />
+          </Show>
+          <Stat
+            label={t("col.failed")}
+            value={
+              <span class={counts().failed > 0 ? "num err" : "num"}>
+                {counts().failed}
+                <Show when={counts().stopped > 0}>
+                  <span class="muted small"> · {plural("count.stopped", counts().stopped)}</span>
+                </Show>
+              </span>
+            }
+            title={t("run.failedTitle")}
+            was={was()?.failed || undefined}
+          />
+        </StatGroup>
+        <StatGroup label={t("stat.groupSpend")}>
+          <Stat
+            label={t("col.elapsed")}
+            value={<span class="num">{elapsed(r().startedAt, r().endedAt, app.now())}</span>}
+            title={t("run.startedAt", { time: fullTime(r().startedAt) })}
+          />
+          <Stat
+            label={t("col.tokens")}
+            value={<span class="num">{formatCount(totalTokens(r().usage))}</span>}
+            title={tokenBreakdown(r().usage)}
+          />
+          <Stat label={t("col.cost")} value={<span class="num">{formatCost(r().usage.cost)}</span>} />
+          <Show when={r().budget.total !== null}>
+            <Stat
+              label={r().budget.hard ? t("stat.budgetHard") : t("stat.budget")}
+              value={
+                <span class="num">
+                  {formatCount(r().tokensSpent)}/{formatCount(r().budget.total ?? 0)}
+                </span>
+              }
+              title={t("run.budgetTitleExplicit")}
+            />
+          </Show>
+        </StatGroup>
+        <StatGroup label={t("stat.groupWhere")}>
+          <Stat
+            label={t("col.location")}
+            value={
+              <span class="mono" title={r().location}>
+                {shortLocation(r().location)}
+              </span>
+            }
+          />
+        </StatGroup>
       </div>
-      <div class="controls" role="toolbar" aria-label={t("aria.runControls")}>
+      <div class="run-controls" role="toolbar" aria-label={t("aria.runControls")}>
         <Show when={!terminal()}>
           <ActionButton
             tone="danger"
@@ -239,7 +337,11 @@ function RunHeader(props: { run: Run; live: boolean }) {
             {t("run.stop")}
           </ActionButton>
         </Show>
-        <Show when={terminal()}>
+        <span class="spacer" />
+        <CopyButton text={link()} label={t("action.copyLink")} />
+      </div>
+      <Show when={terminal()}>
+        <div class="run-controls" role="toolbar" aria-label={t("aria.runControlsFinished")}>
           <span class="control-group">
             <ActionButton
               tone="primary"
@@ -301,20 +403,19 @@ function RunHeader(props: { run: Run; live: boolean }) {
               {t("run.cleanupTag", { state: cleanupState(r().cleanup) })}
             </Tag>
           </Show>
-        </Show>
-        <span class="spacer" />
-        <Show when={r().resumeOf}>
-          {(of) => (
-            <span class="small muted">
-              {t("run.resumes")}{" "}
-              <Link href={runPath(of())} class="mono">
-                {shortId(of())}
-              </Link>
-            </span>
-          )}
-        </Show>
-        <CopyButton text={link()} label={t("action.copyLink")} />
-      </div>
+          <span class="spacer" />
+          <Show when={r().resumeOf}>
+            {(of) => (
+              <span class="small muted">
+                {t("run.resumes")}{" "}
+                <Link href={runPath(of())} class="mono">
+                  {shortId(of())}
+                </Link>
+              </span>
+            )}
+          </Show>
+        </div>
+      </Show>
     </header>
   )
 }
@@ -323,54 +424,85 @@ function Phases(props: { run: Run; selected: string | null; onSelect: (phase: st
   const rows = createMemo(() => phaseRows(props.run))
   return (
     <Show when={props.run.phases.length > 0}>
-      <section class="panel" aria-labelledby="phases-title">
-        <header class="panel-head">
-          <h2 id="phases-title">{t("run.phases")}</h2>
-          <Show when={!props.run.phasesDeclared}>
-            <span class="muted small">{t("run.phasesAdHoc")}</span>
-          </Show>
-          <Show when={props.selected}>
-            <button type="button" class="btn btn-ghost btn-xs" onClick={() => props.onSelect(props.selected!)}>
-              {t("run.showAllUnits")}
-            </button>
-          </Show>
-        </header>
-        <ol class="phases">
-          <For each={rows().phases}>
-            {(phase, index) => {
-              const counts = () => unitCounts(phase.units)
-              return (
-                <li
-                  class="phase"
-                  data-state={phase.state}
-                  data-selected={props.selected === phase.name ? "" : undefined}
+      <Show when={!props.run.phasesDeclared}>
+        <p class="muted small pad" style={{ "padding-bottom": "0" }}>
+          {t("run.phasesAdHoc")}
+        </p>
+      </Show>
+      <ol class="phases" aria-label={t("run.phases")}>
+        <For each={rows().phases}>
+          {(phase, index) => {
+            const counts = () => unitCounts(phase.units)
+            return (
+              <li class="phase" data-state={phase.state}>
+                <button
+                  type="button"
+                  class="phase-btn"
+                  aria-pressed={props.selected === phase.name}
+                  onClick={() => props.onSelect(phase.name)}
+                  title={t("run.phaseFilterTitle")}
                 >
-                  <button
-                    type="button"
-                    class="phase-btn"
-                    aria-pressed={props.selected === phase.name}
-                    onClick={() => props.onSelect(phase.name)}
-                    title={t("run.phaseFilterTitle")}
-                  >
-                    <span class="phase-index num">{index() + 1}</span>
-                    <span class="phase-name">{phase.name}</span>
-                    <span class="phase-units num muted">
-                      <Show when={counts().total > 0}>
+                  <span class="phase-index num" aria-hidden="true">
+                    <span class="phase-num">{index() + 1}</span>
+                    <span class="phase-tick" />
+                  </span>
+                  <span class="phase-name">{phase.name}</span>
+                  <span class="phase-units num">
+                    <Show when={counts().total > 0}>
+                      <span class="phase-frac">
                         {counts().settled}/{counts().total}
-                        <Show when={counts().failed > 0}>
-                          <span class="err"> · {plural("count.failed", counts().failed)}</span>
-                        </Show>
+                      </span>
+                      <Show when={counts().failed > 0}>
+                        <span class="phase-fail" title={plural("count.failed", counts().failed)}>
+                          <span aria-hidden="true">✕{counts().failed}</span>
+                          <span class="sr-only">{plural("count.failed", counts().failed)}</span>
+                        </span>
                       </Show>
-                    </span>
-                  </button>
-                </li>
-              )
-            }}
-          </For>
-        </ol>
-      </section>
+                    </Show>
+                  </span>
+                </button>
+              </li>
+            )
+          }}
+        </For>
+      </ol>
     </Show>
   )
+}
+
+/** Restart: a circular arrow drawn in the same 1.25 stroke as the theme icons. */
+function RestartIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M12.6 8a4.6 4.6 0 1 1-1.5-3.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+      <path
+        d="M13 2v3.2h-3.2"
+        stroke="currentColor"
+        stroke-width="1.25"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  )
+}
+
+/** Stop: a solid square, the universal halt mark, at the same optical weight as the restart arrow. */
+function StopIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="4.8" y="4.8" width="6.4" height="6.4" rx="1" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** What is drawn inside a Unit's tick. The mark carries the state, so the row survives colour blindness. */
+const TICK: Record<string, string> = {
+  succeeded: "✓",
+  failed: "✕",
+  running: "▸",
+  repairing: "~",
+  stopped: "–",
+  interrupted: "–",
 }
 
 function UnitsTable(props: { run: Run; phase: string | null }) {
@@ -378,93 +510,124 @@ function UnitsTable(props: { run: Run; phase: string | null }) {
   const units = createMemo(() =>
     props.phase ? props.run.units.filter((unit) => unit.phase === props.phase) : props.run.units,
   )
-  return (
-    <section class="panel" aria-labelledby="units-title">
-      <header class="panel-head">
-        <h2 id="units-title">
-          {t("col.units")} <span class="muted num">{units().length}</span>
-        </h2>
-        <Show when={props.phase}>
-          <Tag tone="info">{t("run.phaseTag", { phase: props.phase! })}</Tag>
-        </Show>
-      </header>
-      <Show when={units().length > 0} fallback={<p class="muted pad">{t("run.noUnits")}</p>}>
-        <div class="table-scroll">
-          <table class="table" onKeyDown={rowKeys}>
-            <thead>
-              <tr>
-                <th class="r">#</th>
-                <th>{t("col.unit")}</th>
-                <th>{t("col.phase")}</th>
-                <th>{t("col.status")}</th>
-                <th>{t("col.model")}</th>
-                <th>{t("col.resultPath")}</th>
-                <th class="r">{t("col.attempts")}</th>
-                <th class="r">{t("col.tokens")}</th>
-                <th class="r">{t("col.cost")}</th>
-                <th class="r">{t("col.time")}</th>
-                <th>{t("col.session")}</th>
-                <th>
-                  <span class="sr-only">{t("aria.actions")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <For each={units()}>
-                {(unit) => (
-                  <tr data-status={unit.status}>
-                    <td class="r num muted">{unit.ordinal}</td>
-                    <td class="unit-cell">
-                      <Link href={unitPath(props.run.runId, unit.unitId)} data-row-link>
-                        {unit.label ?? unit.subagent}
-                      </Link>
-                      <span class="muted small"> {unit.label ? unit.subagent : ""}</span>
-                      <Show when={unit.schema}>
-                        <Tag tone="muted" title={t("unit.typedTitle")}>
-                          {t("unit.typed")}
-                        </Tag>
-                      </Show>
-                    </td>
-                    <td class="muted">{unit.phase ?? "—"}</td>
-                    <td>
-                      <StatusBadge status={unit.status} title={unit.error} />
-                    </td>
-                    <td
-                      class="mono small truncate"
-                      title={
-                        unit.model.requested && unit.model.requested !== unit.model.resolved
-                          ? t("run.requestedModel", { model: String(unit.model.requested) })
-                          : undefined
-                      }
-                    >
-                      {unit.model.resolved ?? unit.model.requested ?? "—"}
-                    </td>
-                    <td class="mono small" title={unit.resultPath ? resultPathTitle(unit.resultPath) : undefined}>
-                      {unit.resultPath ? resultPathLabel(unit.resultPath) : "—"}
-                    </td>
-                    <td class="r num">{unit.attempts.length || "—"}</td>
-                    <td class="r num" title={tokenBreakdown(unit.usage)}>
-                      {formatCount(totalTokens(unit.usage))}
-                    </td>
-                    <td class="r num">{formatCost(unit.usage.cost)}</td>
-                    <td class="r num">{elapsed(unit.startedAt, unit.endedAt, app.now())}</td>
-                    <td class="mono small">
-                      <Show when={unit.sessionID} fallback={<span class="muted">—</span>}>
-                        <span>{unit.sessionID}</span>
-                      </Show>
-                    </td>
-                    <td class="r nowrap">
-                      <UnitControls run={props.run} unit={unit} compact />
-                    </td>
-                  </tr>
-                )}
-              </For>
-            </tbody>
-          </table>
-        </div>
-      </Show>
-    </section>
+  /** Units holding a pending interaction: the rows a person is blocking, marked as such in the register. */
+  const waiting = createMemo(() => new Set(props.run.interactions.map((interaction) => interaction.unitId)))
+  const body = (
+    <Show when={units().length > 0} fallback={<p class="muted pad">{t("run.noUnits")}</p>}>
+      {/* The Units are index cards lying in the tray: one card per Unit, one card per line. The tray is a single column —
+          never a grid — so the register still reads down the page as one list, while each card gives its Unit the room a
+          row of columns never had. The card's own label strip is what the tray is scanned by: the state raised above the
+          catalogue number, so a glance down the left edge says how far the Run got and which card broke. */}
+      <div class="units-tray" role="group" aria-label={t("col.units")}>
+        <ol class="unit-list" onKeyDown={rowKeys}>
+          <For each={units()}>
+            {(unit) => (
+              <li
+                class="unit-card"
+                data-status={unit.status}
+                data-waiting={waiting().has(unit.unitId) ? "" : undefined}
+              >
+                <div class="unit-strip">
+                  {/* The mark and the ordinal are decoration; the state word beside them is the only place a Unit's
+                      status is stated, so it must stay in the accessibility tree. */}
+                  <span class="unit-mark" aria-hidden="true">
+                    {TICK[unit.status] ?? ""}
+                  </span>
+                  <span class="unit-ord num" aria-hidden="true">
+                    {String(unit.ordinal).padStart(2, "0")}
+                  </span>
+                  <span class="unit-state">{statusLabel(unit.status)}</span>
+                </div>
+                <div class="unit-body">
+                  <div class="unit-head">
+                    <Link href={unitPath(props.run.runId, unit.unitId)} data-row-link class="unit-name">
+                      {unit.label ?? unit.subagent}
+                    </Link>
+                    <Show when={unit.status === "running" || unit.status === "repairing"}>
+                      <span class="unit-acts">
+                        <ActionButton
+                          size="xs"
+                          class="act-icon"
+                          onAction={() => app.api.restartUnit(props.run.runId, unit.unitId)}
+                          title={t("unit.restartTitle")}
+                          done={t("unit.restartRequested")}
+                        >
+                          <RestartIcon />
+                          <span class="act-sr">{t("unit.restart")}</span>
+                        </ActionButton>
+                        <ActionButton
+                          size="xs"
+                          class="act-icon act-icon-danger"
+                          onAction={() => app.api.stopUnit(props.run.runId, unit.unitId)}
+                          title={t("unit.stopTitle")}
+                          done={t("unit.stopRequested")}
+                        >
+                          <StopIcon />
+                          <span class="act-sr">{t("unit.stop")}</span>
+                        </ActionButton>
+                      </span>
+                    </Show>
+                  </div>
+                  {/* What the Unit hangs off, in full: a table of columns truncated these into a strip of ellipses. */}
+                  <div class="unit-meta">
+                    <Show when={unit.label}>
+                      <span class="unit-tag mono">{unit.subagent}</span>
+                    </Show>
+                    <Show when={unit.phase}>{(phase) => <span class="unit-tag">{phase()}</span>}</Show>
+                    <Show when={unit.model.resolved ?? unit.model.requested}>
+                      {(model) => (
+                        <span
+                          class="unit-tag mono"
+                          title={
+                            unit.model.requested && unit.model.requested !== unit.model.resolved
+                              ? t("run.requestedModel", { model: String(unit.model.requested) })
+                              : undefined
+                          }
+                        >
+                          {model()}
+                        </span>
+                      )}
+                    </Show>
+                    <Show when={unit.resultPath}>
+                      {(path) => (
+                        <span class="unit-tag mono" title={resultPathTitle(path())}>
+                          {resultPathLabel(path())}
+                        </span>
+                      )}
+                    </Show>
+                    <Show when={unit.schema}>
+                      <Tag tone="muted" title={t("unit.typedTitle")}>
+                        {t("unit.typed")}
+                      </Tag>
+                    </Show>
+                  </div>
+                  {/* The card's foot is a ruled band of three typed cells: a tracked key beside its mono value on one
+                      baseline. Three cells share the card's width, so tokens, cost and time compare down the tray. */}
+                  <div class="unit-band">
+                    <span class="unit-cell" title={tokenBreakdown(unit.usage)}>
+                      <span class="unit-key">{t("col.tokensShort")}</span>
+                      <span class="unit-val">{formatCount(totalTokens(unit.usage))}</span>
+                    </span>
+                    <span class="unit-cell">
+                      <span class="unit-key">{t("col.costShort")}</span>
+                      <span class="unit-val">{formatCost(unit.usage.cost)}</span>
+                    </span>
+                    <span class="unit-cell">
+                      <span class="unit-key">{t("col.timeShort")}</span>
+                      <span class="unit-val">{elapsed(unit.startedAt, unit.endedAt, app.now())}</span>
+                    </span>
+                  </div>
+                </div>
+              </li>
+            )}
+          </For>
+        </ol>
+      </div>
+    </Show>
   )
+  // The caller always supplies the panel and its heading (the phase register owns both), so this component is only
+  // the tray itself; the `bare` prop that used to switch on a second heading had one caller and no other.
+  return body
 }
 
 function ResultPanel(props: { run: Run }) {
@@ -578,18 +741,42 @@ function ActivityPanel(props: { run: Run; activity: ActivityEntry[] }) {
         >
           <For each={entries()}>
             {(entry) => (
-              <li class="activity-row" data-kind={entry.kind}>
-                <span class="mono muted">{clockTime(entry.time)}</span>
-                <span class="activity-kind">{activityKindLabel(entry.kind)}</span>
-                <span class="activity-msg">
-                  <Show when={entry.unitId}>
-                    <Link href={unitPath(props.run.runId, entry.unitId!)} class="activity-unit">
-                      {unitLabel(entry.unitId)}
-                    </Link>{" "}
+              <Show
+                when={entry.kind !== "phase"}
+                fallback={
+                  /* A phase line is the ledger's rule: it opens a section instead of sitting inside one. */
+                  <li class="activity-phase" data-kind="phase">
+                    <span class="activity-phase-time mono">{clockTime(entry.time)}</span>
+                    <span class="activity-phase-name">{entry.message}</span>
+                  </li>
+                }
+              >
+                <li
+                  class="activity-row"
+                  data-kind={entry.kind}
+                  data-marked={ACTIVITY_MARK[entry.kind] ? "" : undefined}
+                  data-failed={/\bfail(ed|ure)?\b|\berror\b/i.test(entry.message) ? "" : undefined}
+                >
+                  <span class="activity-time mono">{clockTime(entry.time)}</span>
+                  <Show when={ACTIVITY_MARK[entry.kind]}>
+                    {(mark) => (
+                      <span class="activity-mark" data-kind={entry.kind} aria-hidden="true">
+                        {mark()}
+                      </span>
+                    )}
                   </Show>
-                  {entry.message}
-                </span>
-              </li>
+                  <span class="activity-body">
+                    <Show when={entry.unitId}>
+                      {/* The Unit is the row's author, so it sits above the sentence as a caption, not inside it. */}
+                      <Link href={unitPath(props.run.runId, entry.unitId!)} class="activity-who">
+                        {unitLabel(entry.unitId)}
+                      </Link>
+                    </Show>
+                    <span class="activity-text">{entry.message}</span>
+                  </span>
+                  <span class="sr-only">{activityKindLabel(entry.kind)}</span>
+                </li>
+              </Show>
             )}
           </For>
         </ol>
@@ -610,11 +797,14 @@ function ErrorsPanel(props: { run: Run }) {
         <For each={props.run.errors}>
           {(error) => (
             <li class="error-row">
-              <div>
-                <strong>{error.unit}</strong> <span class="muted small">{error.subagent}</span>
+              <div class="error-who">
+                <strong>{error.unit}</strong> <span class="muted small mono">{error.subagent}</span>
               </div>
-              <pre class="code code-inline err-text">{error.error}</pre>
-              <details>
+              {/* The message is one line of red; the whole trace stays one click away, so an error never fills the column. */}
+              <p class="error-text" title={error.error}>
+                {error.error}
+              </p>
+              <details class="error-more">
                 <summary class="small muted">{t("unit.prompt")}</summary>
                 <pre class="code">{error.prompt}</pre>
               </details>

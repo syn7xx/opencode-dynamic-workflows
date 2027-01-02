@@ -1,4 +1,4 @@
-import type { PendingInteraction } from "@syn7xx/opencode-dynamic-workflows/protocol"
+import type { LibraryEntry, PendingInteraction } from "@syn7xx/opencode-dynamic-workflows/protocol"
 import { createEffect, createMemo, createSignal, For, Match, on, onCleanup, onMount, Show, Switch } from "solid-js"
 
 import { ApiError, createApi, localTokenStorage, type GatewayInfo, type TokenStorage } from "./api"
@@ -6,10 +6,12 @@ import { ErrorNote, Link } from "./components"
 import { App as AppCtx, type AppContext } from "./context"
 import { shortId } from "./format"
 import { EventHub, type LocationStatus } from "./hub"
-import { locale, setLocale, t } from "./i18n/i18n"
+import { locale, t } from "./i18n/i18n"
 import { LibraryPage } from "./library"
+import { RunsRail } from "./rail"
 import { currentPath, parseRoute, runPath } from "./router"
 import { RunPage } from "./run"
+import { upsertLibraryEntry } from "./state"
 
 interface Toast {
   id: number
@@ -39,6 +41,21 @@ export function App() {
   const [liveText, setLiveText] = createSignal("")
   const [statuses, setStatuses] = createSignal<Map<string, LocationStatus>>(new Map())
   const [pairing, setPairing] = createSignal<{ reason?: string; resolve: (ok: boolean) => void } | null>(null)
+  /**
+   * Runs with an interaction waiting on a person, and how many. This is the call in the rail: it is driven by the same
+   * events the rest of the app already reads, and it goes out when the interaction resolves on any surface.
+   */
+  const [pending, setPending] = createSignal<Map<string, number>>(new Map())
+  /** Runs whose call the reader has already answered or opened; those stop being counted until something new arrives. */
+  const [seen, setSeen] = createSignal<Set<string>>(new Set())
+  /**
+   * Every Run the Gateway knows about, kept live at the shell so the rail can list them on every route. The library page
+   * reads the same list, so it no longer polls separately; a 10 s fallback poll stays while the tab is visible.
+   */
+  const [runs, setRuns] = createSignal<LibraryEntry[]>([])
+  const [runsLoaded, setRunsLoaded] = createSignal(false)
+  /** A failed list load, so the rail and the library can say so and offer a retry instead of "Loading Runs…" forever. */
+  const [runsError, setRunsError] = createSignal<unknown>(null)
   let toastId = 0
 
   const hub = new EventHub({
@@ -69,6 +86,47 @@ export function App() {
       setPairing({ reason, resolve })
     })
 
+  const markSeen = (runId: string) => setSeen((current) => new Set(current).add(runId))
+  /**
+   * Runs waiting on a person that the reader has not attended to yet — what the rail's call stands for. The list the
+   * Gateway returns is authoritative (`waiting`), so the call works on a first load with no events; `pending` adds the
+   * count for a Run whose interaction arrived while this tab was open.
+   */
+  const unattended = createMemo(() => {
+    const seenNow = seen()
+    return runs()
+      .filter((entry) => entry.waiting && !seenNow.has(entry.runId))
+      .map((entry) => ({ runId: entry.runId, count: pending().get(entry.runId) ?? 1 }))
+  })
+
+  // The rail's list. One request for every Run, refreshed on `library.changed`, on a throttled Run event, on a stream
+  // resync and by a 10 s fallback poll — the same cadence the library page used when it owned this list.
+  let runsInflight = false
+  let runsAgain = false
+  const fetchRuns = async () => {
+    if (runsInflight) {
+      runsAgain = true
+      return
+    }
+    runsInflight = true
+    try {
+      setRuns(await api.listRuns({ limit: 500 }))
+      setRunsLoaded(true)
+      setRunsError(null)
+    } catch (caught) {
+      // Only a load with no list to fall back on is reported. A later poll failing leaves the last good list on screen
+      // (the connection strip already speaks for the stream), and a single blip must not park an assertive alert over
+      // rows the reader can still use.
+      setRunsError((current) => (runs().length > 0 ? current : caught))
+      setRunsLoaded(true)
+    } finally {
+      runsInflight = false
+      if (runsAgain) {
+        runsAgain = false
+        void fetchRuns()
+      }
+    }
+  }
   const reloadInfo = async () => {
     const loaded = await api.info()
     setInfo(loaded)
@@ -91,6 +149,7 @@ export function App() {
         setBootError(null)
         for (const { location } of loaded.locations) hub.ensure(location)
         hub.retain(loaded.locations.map((entry) => entry.location))
+        void fetchRuns()
         return
       } catch (error) {
         if (error instanceof ApiError && error.code === "unauthorized") {
@@ -117,11 +176,25 @@ export function App() {
     const refreshInfo = setInterval(() => {
       if (info() && !document.hidden) void reloadInfo().catch(() => {})
     }, 30_000)
+    const pollRuns = setInterval(() => {
+      if (!document.hidden) void fetchRuns()
+    }, 10_000)
     const offStatus = hub.onStatus((map) => setStatuses(new Map(map)))
     const offEvents = hub.listen({
       event(event) {
         if (event.type === "interaction.pending") {
           const interaction = event.data as PendingInteraction
+          setPending((current) => {
+            const next = new Map(current)
+            next.set(event.runId, (next.get(event.runId) ?? 0) + 1)
+            return next
+          })
+          setSeen((current) => {
+            if (!current.has(event.runId)) return current
+            const next = new Set(current)
+            next.delete(event.runId)
+            return next
+          })
           const what =
             interaction.kind === "permission"
               ? t("toast.permission")
@@ -135,18 +208,51 @@ export function App() {
             push({ message, tone: "attention", href: runPath(event.runId), interactionId: interaction.interactionId })
         } else if (event.type === "interaction.resolved") {
           const id = (event.data as { interactionId?: string }).interactionId
+          setPending((current) => {
+            const count = current.get(event.runId) ?? 0
+            if (count === 0) return current
+            const next = new Map(current)
+            if (count <= 1) next.delete(event.runId)
+            else next.set(event.runId, count - 1)
+            return next
+          })
           setToasts((list) => list.filter((toast) => toast.interactionId !== id))
+        } else if (event.type === "library.changed") {
+          setRuns((current) => upsertLibraryEntry(current, event.data as LibraryEntry))
+          scheduleRuns(150)
+        } else if (event.runId) {
+          scheduleRuns(2000)
         }
+      },
+      resync() {
+        scheduleRuns(0)
       },
     })
     onCleanup(() => {
       clearInterval(tick)
       clearInterval(refreshInfo)
+      clearInterval(pollRuns)
+      if (runsSoon) clearTimeout(runsSoon)
       offStatus()
       offEvents()
       hub.close()
     })
   })
+
+  // Progress events arrive per Run; refresh the rail at most every 2 s rather than on each one.
+  let runsSoon: ReturnType<typeof setTimeout> | undefined
+  let lastProgress = 0
+  const scheduleRuns = (delay: number) => {
+    if (runsSoon) return
+    if (delay === 2000) {
+      if (Date.now() - lastProgress < 2000) return
+      lastProgress = Date.now()
+    }
+    runsSoon = setTimeout(() => {
+      runsSoon = undefined
+      void fetchRuns()
+    }, delay)
+  }
 
   const route = createMemo(() => parseRoute(currentPath().split("?")[0] ?? "/"))
   const runId = createMemo(() => {
@@ -158,6 +264,18 @@ export function App() {
     return r.name === "unit" ? r.unitId : undefined
   }
 
+  // A Run opened from a pasted link is not in the rail yet. The effect must also re-run when the list lands: on a cold
+  // deep link `runId` is already set at mount and never changes, so a `runId`-only trigger (with `defer`) never fired.
+  // It must fire ONCE per Run, though: `fetchRuns` sets `runs()`, which this effect reads, so an unguarded retry loops
+  // forever on a Run the list will never contain (`scheduleRuns(0)` bypasses the throttle and the `runsSoon` guard).
+  const refetchTried = new Set<string>()
+  createEffect(() => {
+    const id = runId()
+    if (!id || !runsLoaded() || refetchTried.has(id)) return
+    if (runs().some((entry) => entry.runId === id)) return
+    refetchTried.add(id)
+    scheduleRuns(0)
+  })
   const connection = createMemo(() => {
     const values = [...statuses().values()]
     if (values.length === 0) return { state: "idle" as const, label: t("conn.noStreams") }
@@ -193,93 +311,94 @@ export function App() {
       <a class="skip" href="#main">
         {t("app.skipToContent")}
       </a>
-      <header class="topbar">
-        <Link href="/" class="brand">
-          <span class="brand-mark" aria-hidden="true" />
-          {t("app.title")}
-        </Link>
-        <span class="spacer" />
-        <select
-          class="btn btn-ghost btn-xs"
-          title={t("app.langTitle")}
-          aria-label={t("app.langTitle")}
-          value={locale()}
-          onChange={(event) => setLocale(event.currentTarget.value as "en" | "ru")}
-        >
-          <option value="ru">Русский</option>
-          <option value="en">English</option>
-        </select>
+      <div class="shell">
         <Show when={info()}>
           {(loaded) => (
-            <>
-              <span
-                class="conn"
-                data-state={connection().state}
-                title={[...statuses().entries()].map(([location, status]) => `${location}: ${status}`).join("\n")}
-              >
-                <span class="dot" aria-hidden="true" />
-                {connection().label}
-              </span>
-              <Show
-                when={loaded().auth.device}
-                fallback={
-                  <button type="button" class="btn btn-ghost btn-xs" onClick={() => void requestPairing()}>
-                    {loaded().auth.loopback ? t("app.readOnlyPair") : t("action.pair")}
-                  </button>
-                }
-              >
-                <span class="muted small" title={t("app.pairedTitle")}>
-                  {t("app.paired")}
-                  {loaded().auth.device
-                    ? ` · ${loaded().auth.device!.name === "local browser" ? t("app.pairedLocalName") : loaded().auth.device!.name}`
-                    : ""}
-                </span>
-              </Show>
-              <span class="muted small mono">v{loaded().plugin.version}</span>
-            </>
+            <RunsRail
+              runs={runs()}
+              runsLoaded={runsLoaded()}
+              runsError={runsError()}
+              onRefreshRuns={() => void fetchRuns()}
+              runId={runId()}
+              connState={connection().state}
+              connLabel={connection().label}
+              connTitle={[...statuses().entries()]
+                .map(([location, status]) => `${location}: ${t(`conn.${status}`)}`)
+                .join("\n")}
+              unattended={unattended().length}
+              unattendedRunId={unattended()[0]?.runId ?? null}
+              version={loaded().plugin.version}
+              paired={Boolean(loaded().auth.device)}
+              scope={loaded().auth.device ? "paired" : loaded().auth.loopback ? "readonly" : "remote"}
+              pairLabel={
+                loaded().auth.device
+                  ? t("app.pairedAs", { name: loaded().auth.device!.name })
+                  : loaded().auth.loopback
+                    ? t("app.readOnlyPairLong")
+                    : t("app.pairThisBrowser")
+              }
+              onPair={() => void requestPairing()}
+            />
           )}
         </Show>
-      </header>
+        <div class="shell-body">
+          <Show when={stale()}>
+            <div class="banner" role="status">
+              {t("app.staleBanner")}
+            </div>
+          </Show>
 
-      <Show when={stale()}>
-        <div class="banner" role="status">
-          {t("app.staleBanner")}
+          <main id="main" tabIndex={-1}>
+            <Switch>
+              <Match when={needsPairing()}>
+                <div class="page narrow">
+                  <PairingForm intro={t("app.pairingIntro")} onPaired={() => void boot()} api={api} />
+                </div>
+              </Match>
+              <Match when={bootError()}>
+                <div class="page narrow">
+                  <ErrorNote error={bootError()} retry={() => void boot()} />
+                </div>
+              </Match>
+              <Match when={info()}>
+                {(loaded) => (
+                  <AppCtx.Provider
+                    value={{
+                      api,
+                      hub,
+                      info: loaded,
+                      now,
+                      announce,
+                      requestPairing,
+                      pending,
+                      seen,
+                      markSeen,
+                      runs,
+                      runsLoaded,
+                      runsError,
+                      refreshRuns: fetchRuns,
+                    }}
+                  >
+                    <Switch fallback={<NotFound />}>
+                      <Match when={route().name === "library"}>
+                        <LibraryPage />
+                      </Match>
+                      <Match when={runId()} keyed>
+                        {(id) => <RunPage runId={id} unitId={unitId()} />}
+                      </Match>
+                    </Switch>
+                  </AppCtx.Provider>
+                )}
+              </Match>
+              <Match when={true}>
+                <div class="page">
+                  <p class="muted">{t("app.connecting")}</p>
+                </div>
+              </Match>
+            </Switch>
+          </main>
         </div>
-      </Show>
-
-      <main id="main" tabIndex={-1}>
-        <Switch>
-          <Match when={needsPairing()}>
-            <div class="page narrow">
-              <PairingForm intro={t("app.pairingIntro")} onPaired={() => void boot()} api={api} />
-            </div>
-          </Match>
-          <Match when={bootError()}>
-            <div class="page narrow">
-              <ErrorNote error={bootError()} retry={() => void boot()} />
-            </div>
-          </Match>
-          <Match when={info()}>
-            {(loaded) => (
-              <AppCtx.Provider value={{ api, hub, info: loaded, now, announce, requestPairing }}>
-                <Switch fallback={<NotFound />}>
-                  <Match when={route().name === "library"}>
-                    <LibraryPage />
-                  </Match>
-                  <Match when={runId()} keyed>
-                    {(id) => <RunPage runId={id} unitId={unitId()} />}
-                  </Match>
-                </Switch>
-              </AppCtx.Provider>
-            )}
-          </Match>
-          <Match when={true}>
-            <div class="page">
-              <p class="muted">{t("app.connecting")}</p>
-            </div>
-          </Match>
-        </Switch>
-      </main>
+      </div>
 
       <div class="sr-only" aria-live="polite" aria-atomic="true">
         {liveText()}
@@ -303,7 +422,14 @@ export function App() {
                 aria-label={t("action.dismiss")}
                 onClick={() => setToasts((list) => list.filter((toast_) => toast_.id !== toast.id))}
               >
-                ×
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                  <path
+                    d="M1.5 1.5 8.5 8.5M8.5 1.5 1.5 8.5"
+                    stroke="currentColor"
+                    stroke-width="1.4"
+                    stroke-linecap="round"
+                  />
+                </svg>
               </button>
             </div>
           )}
@@ -329,6 +455,11 @@ export function App() {
 }
 
 function NotFound() {
+  // The tab and the history entry are part of the UI too: without this the Russian app advertised the English title
+  // index.html ships with.
+  createEffect(() => {
+    document.title = t("app.notFound")
+  })
   return (
     <div class="page narrow">
       <h1>{t("app.notFound")}</h1>
