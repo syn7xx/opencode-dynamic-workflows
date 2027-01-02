@@ -76,14 +76,16 @@ export function InteractionsPanel(props: { run: Run }) {
   const app = useApp()
   const pending = () => props.run.interactions
   /**
-   * The plates advertise 1–9, so the digits work — but bound ONCE for the panel, answering only the first
-   * one-click card. A listener per card meant one keypress resolved every pending ask at once, with the same
-   * option sent to all of them.
+   * The digit target: the first pending one-click card, and the ONLY one that prints its 1–9 badges. The listener
+   * is bound once for the panel — per-card listeners answered every pending ask on one keypress, with the same
+   * option sent to all of them — and the badges follow the same choice, so the number a card shows is the number
+   * that answers it.
    */
+  const digitTarget = () => pending().find((interaction) => oneClickOptions(interaction).length > 0)
   const onKey = (event: KeyboardEvent) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return
     if ((event.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable]")) return
-    const target = pending().find((interaction) => oneClickOptions(interaction).length > 0)
+    const target = digitTarget()
     if (!target) return
     const options = oneClickOptions(target)
     const digit = Number(event.key)
@@ -109,7 +111,15 @@ export function InteractionsPanel(props: { run: Run }) {
         </h2>
       </header>
       <Show when={pending().length > 0} fallback={<p class="muted pad">{t("ix.nothing")}</p>}>
-        <For each={pending()}>{(interaction) => <PendingCard run={props.run} interaction={interaction} />}</For>
+        <For each={pending()}>
+          {(interaction) => (
+            <PendingCard
+              run={props.run}
+              interaction={interaction}
+              digitTarget={digitTarget()?.interactionId === interaction.interactionId}
+            />
+          )}
+        </For>
       </Show>
       <Show when={props.run.resolved.length > 0}>
         <details class="resolved">
@@ -125,7 +135,7 @@ export function InteractionsPanel(props: { run: Run }) {
   )
 }
 
-function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
+function PendingCard(props: { run: Run; interaction: PendingInteraction; digitTarget: boolean }) {
   const app = useApp()
   const i = () => props.interaction
   const unit = () => unitName(props.run, i().unitId)
@@ -237,7 +247,7 @@ function PendingCard(props: { run: Run; interaction: PendingInteraction }) {
                   <Show when={option.description}>
                     <span>{optionDescription(option.description)}</span>
                   </Show>
-                  <Show when={index() < 9}>
+                  <Show when={props.digitTarget && index() < 9}>
                     <span class="opt-key" aria-hidden="true">
                       {index() + 1}
                     </span>
