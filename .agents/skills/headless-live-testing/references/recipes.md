@@ -41,7 +41,7 @@ missed and `.tsx` tests die with "Orphan text error" (`triage.md`).
 
 - **One-off probe script**: when a suite fails too early to say anything, drive the harness by hand. A throwaway
   `probe.ts` **at the repository root**, run as `bun probe.ts`; delete it when done. The namespace import
-  (`import * as h`) is required — a named import by an absolute path may not resolve the harness exports:
+  (`import * as h`) is the convention here — a named import by an absolute path resolves too (checked 02.01):
 
   ```ts
   import * as h from "./packages/plugin/test/live/harness.ts"
