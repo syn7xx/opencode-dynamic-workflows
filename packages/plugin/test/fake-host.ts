@@ -129,8 +129,9 @@ export interface FakeHost extends EngineHost {
   /**
    * Register a child session under `parentID` mid-turn, as a subagent a Unit's model spawns appears: the session
    * exists with these assistant messages, and `session.children` reports it from then on. Returns its id.
+   * `running: true` keeps it unfinished (no outcome, a pending run), which the real host still lists.
    */
-  spawnChild(parentID: string, messages: HostMessage[], id?: string): string
+  spawnChild(parentID: string, messages: HostMessage[], id?: string, options?: { running?: boolean }): string
   meter: { active: number; peak: number }
 }
 
@@ -284,14 +285,26 @@ export function createFakeHost(index: UnitIndex, options: FakeHostOptions = {}):
   }
 
   const worktreeLog: string[] = []
-  const spawnChild = (parentID: string, messages: HostMessage[], id?: string): string => {
+  const spawnChild = (
+    parentID: string,
+    messages: HostMessage[],
+    id?: string,
+    childOptions: { running?: boolean } = {},
+  ): string => {
     counter += 1
     const childID = id ?? `ses_child_${counter}`
+    const running = childOptions.running === true
     sessions.set(childID, {
-      info: { id: childID, parentID, location: { directory: "/fake" }, outcome: "succeeded" },
+      info: {
+        id: childID,
+        parentID,
+        location: { directory: "/fake" },
+        ...(running ? {} : { outcome: "succeeded" as const }),
+      },
       create: { title: childID, metadata: {}, permissions: [], parentID },
       messages: messages.map((message) => structuredClone(message)),
-      running: null,
+      // A running child holds a pending run, exactly like an admitted but unfinished session.
+      running: running ? Promise.resolve() : null,
       interrupt: null,
       turns: 0,
     })
@@ -410,12 +423,13 @@ export function createFakeHost(index: UnitIndex, options: FakeHostOptions = {}):
         if (options.childrenError) throw new Error(options.childrenError)
         childListings.push(input.parentID)
         // Direct children only, the way OpenCode's `session.list({ parentID })` answers; the engine walks the tree.
+        // The real listing has no running/busy condition, so a child still at work IS listed with its usage so far —
+        // the fake must not be stricter than the host in the one dimension this walk depends on.
         const data: HostSessionInfo[] = []
         for (const session of sessions.values()) {
           if (session.create.parentID !== input.parentID) continue
           // A directory filter behaves like the host's: a child in another location is not listed.
           if (input.directory && session.info.location?.directory !== input.directory) continue
-          if (session.info.outcome === undefined && session.running) continue
           data.push({ ...session.info, parentID: input.parentID, ...totalsOf(session) })
         }
         return { data }

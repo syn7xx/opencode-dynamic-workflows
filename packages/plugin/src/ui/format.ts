@@ -73,18 +73,40 @@ export function totalTokens(usage: Usage): number {
  *
  * A short `2.6M` says how much; this says exactly how much (grouped in the interface language) and the split the
  * total cannot show. Every count includes what the Unit's subagent sessions spent, so the parts add up to the total.
+ *
+ * Every word is passed in: this module is shared by the TUI (English, no catalogs) and the desktop panel (translated),
+ * and a tooltip that mixed «токенов» with `in`/`out` would be half-localized. `tokens` is the header unit, the rest are
+ * the split's labels; omitted, they fall back to English so a pure caller needs to pass only what it translates.
  */
-export function tokenBreakdownText(usage: Usage, options: { locale?: string; unit?: string } = {}): string {
-  const { locale, unit } = options
+export interface TokenBreakdownLabels {
+  /** The header word after the total, e.g. `tokens` / `токенов`. */
+  readonly tokens?: string
+  readonly input?: string
+  readonly output?: string
+  readonly reasoning?: string
+  readonly cacheRead?: string
+  readonly cacheWrite?: string
+}
+
+export function tokenBreakdownText(usage: Usage, options: { locale?: string } & TokenBreakdownLabels = {}): string {
+  const { locale } = options
   const exact = (value: number) => exactTokens(value, locale)
   const tok = usage.tokens
+  const label = {
+    tokens: options.tokens ?? "tokens",
+    input: options.input ?? "in",
+    output: options.output ?? "out",
+    reasoning: options.reasoning ?? "reasoning",
+    cacheRead: options.cacheRead ?? "cache read",
+    cacheWrite: options.cacheWrite ?? "cache write",
+  }
   const parts = [
-    unit ? `${exact(totalTokens(usage))} ${unit}` : exact(totalTokens(usage)),
-    `in ${exact(tok.input)}`,
-    `out ${exact(tok.output)}`,
-    ...(tok.reasoning > 0 ? [`reasoning ${exact(tok.reasoning)}`] : []),
-    ...(tok.cacheRead > 0 ? [`cache read ${exact(tok.cacheRead)}`] : []),
-    ...(tok.cacheWrite > 0 ? [`cache write ${exact(tok.cacheWrite)}`] : []),
+    `${exact(totalTokens(usage))} ${label.tokens}`,
+    `${label.input} ${exact(tok.input)}`,
+    `${label.output} ${exact(tok.output)}`,
+    ...(tok.reasoning > 0 ? [`${label.reasoning} ${exact(tok.reasoning)}`] : []),
+    ...(tok.cacheRead > 0 ? [`${label.cacheRead} ${exact(tok.cacheRead)}`] : []),
+    ...(tok.cacheWrite > 0 ? [`${label.cacheWrite} ${exact(tok.cacheWrite)}`] : []),
   ]
   return parts.join(" · ")
 }

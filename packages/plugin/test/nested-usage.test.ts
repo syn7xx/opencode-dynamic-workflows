@@ -102,6 +102,24 @@ describe("usage — a Unit's subagent sessions", () => {
     expect(settled.usage.tokens.output).toBe(100)
   })
 
+  test("a child still running is counted with its usage so far, like the host lists it", async () => {
+    const units: Unit[] = []
+    const made = makeCtx(
+      {
+        outputTokens: 100,
+        reply: (call) => {
+          made.host.spawnChild(call.sessionID, [spent(200)], "ses_running_child", { running: true })
+          return { text: "ok" }
+        },
+      },
+      { events: { onUnit: (unit: Unit) => units.push(unit) } },
+    )
+    await made.ctx.agent("parent", { label: "parent" })
+    // 100 own + 200 the unfinished child has spent so far: an undercount clipped at the settled children would be
+    // exactly the bug this branch fixes, so the fake must not hide them.
+    expect(units.at(-1)!.usage.tokens.output).toBe(300)
+  })
+
   test("a continuation is billed only for the children of its own turn", async () => {
     const units: Unit[] = []
     const made = makeCtx(

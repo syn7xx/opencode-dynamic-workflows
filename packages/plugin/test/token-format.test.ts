@@ -68,10 +68,21 @@ describe("token figures", () => {
     }
     // The TUI prints this line; the panel and the browser app put it in a tooltip.
     expect(tokenBreakdownText(usage)).toBe(
-      "2,612,000 · in 2,000,000 · out 600,000 · reasoning 12,000 · cache write 500",
+      "2,612,000 tokens · in 2,000,000 · out 600,000 · reasoning 12,000 · cache write 500",
     )
     // A zero cache counter is left out rather than printed as noise.
     expect(tokenBreakdownText(usage)).not.toContain("cache read")
-    expect(tokenBreakdownText(usage, { unit: "tokens" })).toStartWith("2,612,000 tokens ·")
+    // Every word is the caller's: the desktop panel passes its own catalog's labels, so nothing is half-localized.
+    expect(
+      tokenBreakdownText(usage, {
+        locale: "ru",
+        tokens: "токенов",
+        input: "вход",
+        output: "выход",
+        reasoning: "рассуждения",
+        cacheRead: "чтение кэша",
+        cacheWrite: "запись кэша",
+      }).replaceAll("\u00a0", " "),
+    ).toBe("2 612 000 токенов · вход 2 000 000 · выход 600 000 · рассуждения 12 000 · запись кэша 500")
   })
 })

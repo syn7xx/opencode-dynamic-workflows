@@ -74,7 +74,17 @@ function figureText(ctx: PluginContext, options: { usage: Usage | null; parts: A
   return ui.text(figures, {
     ...MUTED,
     ...(options.usage
-      ? { help: tokenBreakdownText(options.usage, { locale, unit: t(ctx, "label.tokensExact") }) }
+      ? {
+          help: tokenBreakdownText(options.usage, {
+            locale,
+            tokens: t(ctx, "label.tokensExact"),
+            input: t(ctx, "label.tokensIn"),
+            output: t(ctx, "label.tokensOut"),
+            reasoning: t(ctx, "label.tokensReasoning"),
+            cacheRead: t(ctx, "label.tokensCacheRead"),
+            cacheWrite: t(ctx, "label.tokensCacheWrite"),
+          }),
+        }
       : {}),
   })
 }
