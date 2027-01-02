@@ -9,6 +9,7 @@
     "jsx": "preserve",
     "jsxImportSource": "@opentui/solid"
   },
+  "files": ["script/find-swallowed-fences.ts"],
   "include": ["src", "test", "server.ts", "rpc.ts", "docs/examples", "package.json"],
   "exclude": ["src/gui", "src/gui-ps", "test/gui-ps"]
 }

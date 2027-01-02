@@ -4,6 +4,8 @@ Copy-and-run commands for the live suites — all from the repository root unles
 with machine-dependent values (where a personal value would go, an env var or a harness option stands in). What
 each command is for: SKILL.md; why a run fails: `triage.md`; the host behaviour behind it: `host-facts.md`.
 
+<!-- anchors-at: ded4e4f -->
+
 ## Running the suites
 
 `WF_LIVE_MODEL=<provider/model>` picks the model every agent runs on — the default baked into the harness

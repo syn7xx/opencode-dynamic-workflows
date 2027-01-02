@@ -73,7 +73,27 @@ bun run check      # oxfmt --check, oxlint, tsc, bun test
 bun run format     # format with oxfmt
 bun run lint:fix   # apply oxlint's automatic fixes
 bun run schemas    # regenerate docs/protocol/schemas after a protocol change
+bun run skills:check # validate .agents/skills/* with the skills-ref PyPI package (needs uvx)
+GH_TOKEN="$(gh auth token)" bun run check:md <files> # render markdown via the GitHub API, flag swallowed fences
 ```
+
+`bun run skills:check` validates every `.agents/skills/*` directory with the `skills-ref` reference
+validator (installed on demand from PyPI via `uvx`). It is a local convenience, not a gate: it is not part of
+`bun run check` or CI.
+
+### Markdown doc gates
+
+- `bun run check:md <files…>` renders each file through the GitHub Markdown API (`mode: gfm`) and fails when a
+  fenced block is swallowed into a literal code block — what an indented fence inside a task-list item produces.
+  It needs a token (authenticated renders cost 5000/h against 60/h anonymous), so it stays out of `bun run check`:
+  locally `GH_TOKEN="$(gh auth token)"`; in CI the `docs-render` job checks a pull request's changed markdown (all
+  tracked files on push to `main`) with `github.token`. An empty file list is a no-op.
+- Line-number anchors into this repo (in `.agents/skills/**/*.md` and `docs/**/*.md`) carry a machine-readable
+  stamp, `<!-- anchors-at: <commit> -->`: the commit the line numbers were verified against. The offline
+  `doc-anchors` test runs inside `bun test`, so inside the gate, and fails when anchors lack the stamp, when a
+  cited file changed after it (re-grep the anchors and re-stamp), or when a cited path disappeared (renamed).
+  Editing a cited file now requires re-grepping its anchors and re-stamping — machine-checked, not a review
+  convention.
 
 Git hooks, per clone and optional: `git config core.hooksPath .githooks` makes every commit run
 `oxfmt --check` on the staged sources and every push run the full `bun run check`. Bypass a single hook
