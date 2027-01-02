@@ -31,9 +31,9 @@ Take the steps in order; each feeds the next.
   for t in bun gh git; do command -v "$t" >/dev/null || echo "missing: $t"; done; gh auth status
   ```
 
-      `bun` — https://bun.sh; `gh` — https://cli.github.com. If anything printed "missing", stop and install it
-      first — without it the steps fail midway in confusing ways. Working through a REST client with `GH_TOKEN`
-      instead of `gh`? Only `bun` and `git` are required — skip the `gh` checks.
+  `bun` — https://bun.sh; `gh` — https://cli.github.com. If anything printed "missing", stop and install it
+  first — without it the steps fail midway in confusing ways. Working through a REST client with `GH_TOKEN`
+  instead of `gh`? Only `bun` and `git` are required — skip the `gh` checks.
 
 - [ ] 1. **Collect.** Pull the review bodies and every inline comment, with their ids and line anchors:
 
