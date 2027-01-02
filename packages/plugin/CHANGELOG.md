@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.14.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.13.0...v0.14.0) (2027-01-02)
+
+
+### Features
+
+* **web:** redesign the browser app as a rail plus a working card ([#74](https://github.com/syn7xx/opencode-dynamic-workflows/issues/74)) ([3cc7031](https://github.com/syn7xx/opencode-dynamic-workflows/commit/3cc703156b5ec62027de583997a9104d7eda0f01))
+
+
+### Bug fixes
+
+* **engine:** count subagent sessions in a Unit's token usage ([#77](https://github.com/syn7xx/opencode-dynamic-workflows/issues/77)) ([ded4e4f](https://github.com/syn7xx/opencode-dynamic-workflows/commit/ded4e4ff101e78d7d155ccafd4a68d539ab911ca))
+
 ## [0.13.0](https://github.com/syn7xx/opencode-dynamic-workflows/compare/v0.12.0...v0.13.0) (2026-12-31)
 
 
