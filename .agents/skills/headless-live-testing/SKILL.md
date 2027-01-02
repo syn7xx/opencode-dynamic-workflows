@@ -23,12 +23,12 @@ Take the steps in order; each narrows the search.
       git) and run `bun install` at the worktree root first: subagents have no network. Then verify the tools — a
       missing one makes the suites fail in confusing ways:
 
-      ```sh
-      for t in bun opencode git; do command -v "$t" >/dev/null || echo "missing: $t"; done; opencode --version
-      ```
+  ```sh
+  for t in bun opencode git; do command -v "$t" >/dev/null || echo "missing: $t"; done; opencode --version
+  ```
 
-      `bun` — https://bun.sh; `opencode` — `npm install -g @opencode/cli` (2.1.0+ required, verified on 2.7.x);
-      `git` — the system package. If anything printed "missing", stop and install it first.
+  `bun` — https://bun.sh; `opencode` — `npm install -g @opencode/cli` (2.1.0+ required, verified on 2.7.x);
+  `git` — the system package. If anything printed "missing", stop and install it first.
 
 - [ ] 1. **Run the smoke suite first**, from the repository root: `bun run verify:live:smoke`. Green — the
       environment is up, go on. Red — the environment or the account is the problem; fix it before touching the
