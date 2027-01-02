@@ -48,6 +48,7 @@ import {
   shortId,
   sidebarLines,
   stripText,
+  tokenBreakdownText,
   truncate,
   unitCells,
   unitName,
@@ -1049,6 +1050,8 @@ function RunPane(props: {
       `${formatTokens(totalTokens(props.run.usage))} tok`,
       formatCost(props.run.usage.cost),
     ].join(" · ")
+  /** The exact spend, spelled out: the TUI has no hover, so the breakdown is a row of its own instead of a tooltip. */
+  const spendLine = () => tokenBreakdownText(props.run.usage)
   const settled = () => settledUnits(props.run)
   // Pretty-printed when the preview is whole JSON (a long result is clipped, and then shown as it is).
   const result = () => {
@@ -1072,7 +1075,8 @@ function RunPane(props: {
     4 +
     (props.run.workflow.description ? 1 : 0) +
     (phaseLine(props.run).length ? 1 : 0) +
-    (props.run.budget.total !== null ? 1 : 0)
+    (props.run.budget.total !== null ? 1 : 0) +
+    (totalTokens(props.run.usage) > 0 ? 1 : 0)
   const unitRows = () =>
     Math.max(
       3,
@@ -1135,6 +1139,11 @@ function RunPane(props: {
           <Show when={props.run.budget.total !== null}>
             <text flexShrink={0} fg={th().text.muted}>
               {`budget ${meter(props.run.tokensSpent / (props.run.budget.total || 1), 10)} ${formatTokens(props.run.tokensSpent)} of ${formatTokens(props.run.budget.total ?? 0)}${props.run.budget.hard ? " (hard)" : ""}`}
+            </text>
+          </Show>
+          <Show when={totalTokens(props.run.usage) > 0}>
+            <text flexShrink={0} fg={th().text.faint ?? th().text.muted}>
+              {truncate(spendLine(), props.width - 4)}
             </text>
           </Show>
         </Card>
@@ -1518,9 +1527,11 @@ function UnitPane(props: {
       props.unit.startedAt
         ? formatElapsed((props.unit.endedAt ?? props.wf.now()) - props.unit.startedAt)
         : "not started",
-      `${formatTokens(props.unit.usage.tokens.input)} in · ${formatTokens(props.unit.usage.tokens.output)} out`,
+      `${formatTokens(totalTokens(props.unit.usage))} tok`,
       formatCost(props.unit.usage.cost),
     ].join(" · ")
+  /** The exact spend: no hover in a terminal, so the breakdown is printed rather than shown on demand. */
+  const spendLine = () => tokenBreakdownText(props.unit.usage)
   const output = () => {
     const text = full() ?? props.unit.output ?? null
     if (!text || !props.unit.schema) return text
@@ -1544,6 +1555,9 @@ function UnitPane(props: {
       <Card theme={th()} accent={toneOf(th(), look().tone)}>
         <TitleLine theme={th()} look={look()} name={unitName(props.unit)} figures={figures()} width={props.width - 4} />
         <text fg={th().text.muted}>{truncate(details(), props.width - 4)}</text>
+        <Show when={totalTokens(props.unit.usage) > 0}>
+          <text fg={th().text.faint ?? th().text.muted}>{truncate(spendLine(), props.width - 4)}</text>
+        </Show>
         <For each={failedAttempts()}>
           {(attempt) => (
             <text fg={th().text.feedback.warning.base}>

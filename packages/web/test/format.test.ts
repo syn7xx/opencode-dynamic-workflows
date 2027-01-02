@@ -38,11 +38,26 @@ describe("format", () => {
   test("counts and cost", () => {
     expect(formatCount(812)).toBe("812")
     expect(formatCount(1234)).toBe("1.2k")
-    expect(formatCount(56_700)).toBe("57k")
-    expect(formatCount(1_250_000)).toBe("1.3M")
+    expect(formatCount(56_700)).toBe("56.7k")
+    // Full magnitude units, one decimal, a whole figure written whole (never `2.0M`, never `2600k`).
+    expect(formatCount(2_600_000)).toBe("2.6M")
+    expect(formatCount(300_300)).toBe("300.3k")
+    expect(formatCount(1_400_000_000)).toBe("1.4B")
+    expect(formatCount(2_000_000)).toBe("2M")
+    // A count that would round to `1000k` is written in the next unit instead.
+    expect(formatCount(999_950)).toBe("1M")
     expect(formatCost(0)).toBe("$0")
     expect(formatCost(0.00123)).toBe("$0.0012")
     expect(formatCost(1.5)).toBe("$1.50")
+  })
+
+  test("counts follow the interface language's decimal separator", () => {
+    setLocale("ru")
+    try {
+      expect(formatCount(300_300)).toBe("300,3k")
+    } finally {
+      setLocale("en")
+    }
   })
 
   test("pretty values and JSON tokens", () => {

@@ -99,7 +99,7 @@ export default {
   "time.hoursAgo": "{{count}} ч назад",
   "time.daysAgo": "{{count}} дн назад",
   "usage.breakdown":
-    "вход {{input}} · выход {{output}} · рассуждения {{reasoning}} · чтение кэша {{cacheRead}} · запись кэша {{cacheWrite}}",
+    "{{total}} токенов · вход {{input}} · выход {{output}} · рассуждения {{reasoning}} · чтение кэша {{cacheRead}} · запись кэша {{cacheWrite}}",
 
   // Единицы длительности (formatDuration) — цельные шаблоны, чтобы единица не приклеивалась к числу
   "dur.ms": "{{value}} мс",

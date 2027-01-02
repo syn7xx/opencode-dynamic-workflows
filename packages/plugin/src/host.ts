@@ -58,6 +58,8 @@ export interface HostMessage {
 
 export interface HostSessionInfo {
   id: string
+  /** The session this one was created under (a subagent's child), when the host reports it. */
+  parentID?: string
   outcome?: "succeeded" | "failed" | "interrupted"
   cost?: number
   tokens?: HostTokens
@@ -75,6 +77,18 @@ export interface HostSessionApi {
   context(input: { sessionID: string }): Promise<readonly HostMessage[]>
   interrupt(input: { sessionID: string }): Promise<unknown>
   get(input: { sessionID: string }): Promise<HostSessionInfo>
+  /**
+   * Sessions created directly under `parentID`, with their own token and cost totals. A Unit's model may spawn
+   * subagents (its own `task` tool, an MCP server, a nested workflow), and those children's spend is not part of
+   * the Unit session's totals — it has to be enumerated and added.
+   *
+   * OPTIONAL on purpose: a host (or a test fake) that cannot list children still runs; a Unit's usage is then the
+   * session's own, exactly as before. `cursor` pages: a parent with many children may need more than one call.
+   */
+  children?(input: { parentID: string; directory?: string; cursor?: string }): Promise<{
+    data: readonly HostSessionInfo[]
+    cursor?: { next?: string | null }
+  }>
 }
 
 /** Git worktrees for `agent({ worktree: true })` (OpenCode's own worktree service). */

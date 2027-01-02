@@ -34,11 +34,95 @@ export function formatElapsed(milliseconds: number): string {
   return `${rest}s`
 }
 
-/** `41.2k` for a token count worth abbreviating, the exact number otherwise. */
-export function formatTokens(tokens: number): string {
+/**
+ * The short token figure every surface prints: {@link formatTokenScale}'s rule, kept under its old name.
+ *
+ * One implementation, so a column, a header pill and a tooltip's own figure can never disagree about `2.6M`.
+ */
+export function formatTokens(tokens: number, locale?: string): string {
+  return formatTokenScale(tokens, locale)
+}
+
+/**
+ * How to write a token count short: `2.6M` for 2_600_000, `300.3k` for 300_300, `1.4B` for 1_400_000_000.
+ *
+ * The short forms grow by a factor of a thousand — thousands, millions, billions, trillions — so a long Run reads
+ * `2.6M` instead of an unreadable `2600k`. Below a thousand the number is exact and unitless.
+ */
+export interface TokenMagnitude {
+  /** `""`, `"k"`, `"M"`, `"B"`, `"T"`. */
+  readonly unit: string
+  /** 1, 1e3, 1e6, 1e9, 1e12. */
+  readonly scale: number
+}
+
+const TOKEN_UNITS: ReadonlyArray<TokenMagnitude> = [
+  { unit: "T", scale: 1_000_000_000_000 },
+  { unit: "B", scale: 1_000_000_000 },
+  { unit: "M", scale: 1_000_000 },
+  { unit: "k", scale: 1_000 },
+]
+
+/** The magnitude a count is written in, chosen so the figure stays one short number (see {@link formatTokenScale}). */
+export function tokenMagnitude(tokens: number): TokenMagnitude {
+  const abs = Math.abs(tokens)
+  return TOKEN_UNITS.find((entry) => abs >= entry.scale) ?? { unit: "", scale: 1 }
+}
+
+/**
+ * `2.6M`, `300.3k`, `1.4B`, `812` — a token count with its magnitude unit, for a figure a person reads at a glance.
+ *
+ * One decimal below the unit's ceiling (`300.3k`, `2.6M`), and a whole figure still reads whole (`2M`, not `2.0M`):
+ * a trailing zero is noise in a column of figures. A count that would round up to the next unit is written in that
+ * unit (`999_950` is `1M`, never `1000.0k`).
+ *
+ * `locale` decides the decimal separator (`2,6M` in Russian, `2.6M` in English); omitted it is a dot, so a pure
+ * caller (the engine's own summaries, tests) depends on no browser or window.
+ */
+export function formatTokenScale(tokens: number, locale?: string): string {
   if (!Number.isFinite(tokens) || tokens <= 0) return "0"
-  if (tokens < 1_000) return String(Math.round(tokens))
-  return `${(tokens / 1_000).toFixed(tokens < 10_000 ? 1 : 0)}k`
+  let { unit, scale } = tokenMagnitude(tokens)
+  let value = tokens / scale
+  // Round first, then promote: 999_950 tokens is 1M, not a 1000k column that overflows its width.
+  let rounded = Math.round(value * 10) / 10
+  if (unit !== "" && rounded >= 1_000) {
+    const next = TOKEN_UNITS[Math.max(0, TOKEN_UNITS.findIndex((entry) => entry.unit === unit) - 1)]
+    if (next) {
+      unit = next.unit
+      scale = next.scale
+      value = tokens / scale
+      rounded = Math.round(value * 10) / 10
+    }
+  }
+  const digits = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
+  const separator = locale ? decimalSeparator(locale) : "."
+  // `toFixed` is always `en`-shaped, so only the one dot it can produce is replaced.
+  return `${digits.replace(".", separator)}${unit}`
+}
+
+/** The locale's decimal separator (`,` in most of Europe and Russia, `.` in English and CJK). */
+export function decimalSeparator(locale: string): string {
+  try {
+    const parts = new Intl.NumberFormat(locale).formatToParts(1.5)
+    return parts.find((part) => part.type === "decimal")?.value ?? "."
+  } catch {
+    return "."
+  }
+}
+
+/**
+ * The exact count for a tooltip: `2,600,000 tokens` in the given locale, grouped the way that locale groups.
+ *
+ * A short figure is honest but inexact; the exact number is what a person checking a bill needs, so every short
+ * token figure in every surface carries this on hover.
+ */
+export function exactTokens(tokens: number, locale?: string): string {
+  if (!Number.isFinite(tokens)) return "—"
+  try {
+    return new Intl.NumberFormat(locale ?? "en").format(Math.round(tokens))
+  } catch {
+    return String(Math.round(tokens))
+  }
 }
 
 /**

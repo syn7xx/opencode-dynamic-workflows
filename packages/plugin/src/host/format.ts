@@ -4,6 +4,7 @@
  */
 import { formatElapsed, formatTokens, phasePosition, settledUnits } from "../progress"
 import type { LibraryEntry, ListWorkflowsOutput, Run } from "../protocol"
+import { totalTokens } from "../ui/format"
 
 export function runLink(gatewayUrl: string | null, runId: string): string | null {
   return gatewayUrl ? `${gatewayUrl.replace(/\/$/, "")}/runs/${runId}` : null
@@ -15,7 +16,10 @@ export function summaryLine(
 ): string {
   const parts = [run.workflow.key ?? run.workflow.name, run.status, `${settledUnits(run)}/${run.units.length} units`]
   parts.push(formatElapsed((run.endedAt ?? Date.now()) - run.startedAt))
-  if (run.tokensSpent > 0) parts.push(`${formatTokens(run.tokensSpent)} tok`)
+  // What the Run SPENT, subagent sessions included — the same figure every surface shows, not the output-only
+  // budget counter (`tokensSpent`), which understates a Run by its whole input.
+  const tokens = totalTokens(run.usage)
+  if (tokens > 0) parts.push(`${formatTokens(tokens)} tok`)
   if (run.usage.cost > 0) parts.push(`$${run.usage.cost.toFixed(run.usage.cost < 1 ? 3 : 2)}`)
   if (link) parts.push(link)
   return parts.join(" · ")

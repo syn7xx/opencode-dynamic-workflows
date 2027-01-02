@@ -22,29 +22,81 @@ export function elapsed(start: number | null, end: number | null, now: number): 
   return formatDuration((end ?? now) - start)
 }
 
-export function formatCount(n: number): string {
-  if (!Number.isFinite(n)) return "—"
-  const abs = Math.abs(n)
-  if (abs < 1000) return String(Math.round(n))
-  if (abs < 10_000) return `${(n / 1000).toFixed(1)}k`
-  if (abs < 1_000_000) return `${Math.round(n / 1000)}k`
-  if (abs < 10_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  return `${Math.round(n / 1_000_000)}M`
-}
-
 /** Tokens the model processed or produced: input + output + reasoning (cache reads are listed separately). */
 export function totalTokens(usage: Usage): number {
   return usage.tokens.input + usage.tokens.output + usage.tokens.reasoning
 }
 
+/**
+ * Where a token count is abbreviated, and how: the same rule the panel uses (`plugin/src/progress.ts`), so the
+ * browser app and the TUI cannot disagree about `2.6M`.
+ */
+const TOKEN_UNITS: ReadonlyArray<{ unit: string; scale: number }> = [
+  { unit: "T", scale: 1_000_000_000_000 },
+  { unit: "B", scale: 1_000_000_000 },
+  { unit: "M", scale: 1_000_000 },
+  { unit: "k", scale: 1_000 },
+]
+
+/**
+ * `2.6M`, `300.3k`, `1.4B`, `812` — a token count with its magnitude, one decimal, a whole figure written whole.
+ *
+ * Deliberately parallel to `formatTokens` in the panel (plugin `src/progress.ts`): the web app bundles without the
+ * plugin, so the rule is small enough to restate here rather than pull a package for three lines of arithmetic.
+ */
+export function formatCount(n: number): string {
+  if (!Number.isFinite(n)) return "—"
+  if (n <= 0) return "0"
+  const found = TOKEN_UNITS.find((entry) => Math.abs(n) >= entry.scale)
+  if (!found) return String(Math.round(n))
+  let { unit, scale } = found
+  let rounded = Math.round((n / scale) * 10) / 10
+  if (rounded >= 1_000) {
+    const next = TOKEN_UNITS[Math.max(0, TOKEN_UNITS.findIndex((entry) => entry.unit === unit) - 1)]
+    if (next) {
+      unit = next.unit
+      scale = next.scale
+      rounded = Math.round((n / scale) * 10) / 10
+    }
+  }
+  const digits = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
+  const separator = decimalSeparator()
+  return `${digits.replace(".", separator)}${unit}`
+}
+
+/** The interface language's decimal separator (`,`, in Russian; `.` in English). */
+function decimalSeparator(): string {
+  try {
+    return new Intl.NumberFormat(locale()).formatToParts(1.5).find((part) => part.type === "decimal")?.value ?? "."
+  } catch {
+    return "."
+  }
+}
+
+/** The exact count for a tooltip, grouped the way the interface language groups (`2 600 000` in Russian). */
+export function exactTokens(n: number): string {
+  try {
+    return new Intl.NumberFormat(locale()).format(Math.round(n))
+  } catch {
+    return String(Math.round(n))
+  }
+}
+
+/**
+ * The tooltip behind a short token figure: the exact total, then where it went.
+ *
+ * A short `2.6M` says how much; the tooltip says exactly how much (grouped in the interface language) and the split
+ * the Run's own token figure cannot show. Counts are grouped, not abbreviated, so a bill can be checked against it.
+ */
 export function tokenBreakdown(usage: Usage): string {
   const tok = usage.tokens
   return t("usage.breakdown", {
-    input: tok.input,
-    output: tok.output,
-    reasoning: tok.reasoning,
-    cacheRead: tok.cacheRead,
-    cacheWrite: tok.cacheWrite,
+    total: exactTokens(totalTokens(usage)),
+    input: exactTokens(tok.input),
+    output: exactTokens(tok.output),
+    reasoning: exactTokens(tok.reasoning),
+    cacheRead: exactTokens(tok.cacheRead),
+    cacheWrite: exactTokens(tok.cacheWrite),
   })
 }
 
