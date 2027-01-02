@@ -112,6 +112,39 @@ jobs:
       - run: bun run typecheck
       - run: bun run build
 
+  docs-render:
+    # GitHub Markdown render gate (`bun run check:md`): fails when a fenced block is swallowed into a
+    # literal code block (task-list + indented fence). Networked and token-bound, so it stays out of
+    # `bun run check`. Skipped on workflow_dispatch — that is the Release workflow's run for the
+    # release pull request, and the changelog PR catches up on the next push to main.
+    name: Docs render (GFM)
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The pull-request list is a three-dot diff against the target branch: it needs the merge base.
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Render the changed markdown files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Through env, not inlined into `run:` — same author-controlled-input rule as PR_TITLE above.
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            # --diff-filter=d: a deleted file has nothing left to render.
+            files=$(git diff --name-only --diff-filter=d "origin/$BASE_REF...HEAD" -- '*.md')
+          else
+            files=$(git ls-files -- '*.md')
+          fi
+          if [ -z "$files" ]; then
+            echo "No markdown files to render."
+            exit 0
+          fi
+          printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 bun run check:md
+
   test:
     name: Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -124,6 +157,10 @@ jobs:
         os: [ubuntu-24.04, windows-2022]
     steps:
       - uses: actions/checkout@v7
+        with:
+          # doc-anchors.test.ts diffs against the anchors-at stamp commit: a depth-1 checkout would not
+          # have it, and the re-grep/rename verdicts would warn and pass on every pull request.
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run build
