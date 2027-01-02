@@ -53,9 +53,11 @@ export default {
   "label.unit": "unit",
   "label.units": "units",
   "label.tokens": "tok",
+  "label.tokensExact": "토큰",
   "label.unitsProgress": "{{settled}} / {{total}}",
   "label.errors": "{{count}}개 오류",
   "label.budget": "예산 {{meter}} {{spent}} / {{total}}",
+  "label.budgetHelp": "이 실행이 meta.budget에 선언된 예산에 대해 계산한 출력 토큰.",
 
   "units.none": "아직 Unit이 없습니다.",
   "unit.notStarted": "시작 안 함",

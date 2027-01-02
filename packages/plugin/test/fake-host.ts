@@ -1,6 +1,6 @@
 /**
  * A deterministic in-memory OpenCode for engine tests: the V2 session API (`create`, `prompt`, `wait`, `context`,
- * `interrupt`, `get`) with scripted model behaviour and a record of every call.
+ * `interrupt`, `get`, `children`) with scripted model behaviour and a record of every call.
  *
  * A scripted reply can do what a real model does in a Unit session: answer in text, call `workflow_result`
  * (routed through the real {@link UnitIndex}, exactly as the tool's `execute` does), fail, or hang until
@@ -87,9 +87,12 @@ export interface FakeHostOptions {
   stepsPerPrompt?: number
   /**
    * Sessions that already exist before the Run — a previous Run's Unit session, whose evidence a replayed Unit's
-   * receipt should still be able to read (or fail to, when it is absent).
+   * receipt should still be able to read (or fail to, when it is absent). `parentID` puts one under a Unit's session,
+   * as a subagent a Unit spawned reports itself, so its tokens count toward that Unit.
    */
-  seedSessions?: Array<{ id: string; messages?: HostMessage[] }>
+  seedSessions?: Array<{ id: string; messages?: HostMessage[]; parentID?: string }>
+  /** Children listing: reject `children` with this message (a host that cannot answer the question). */
+  childrenError?: string
   /** Extraction reply for `generateText`; absent ⇒ no extraction support. */
   generate?: (prompt: string) => string | Promise<string>
 }
@@ -120,7 +123,14 @@ export interface FakeHost extends EngineHost {
   generates: string[]
   /** Session ids read through `session.context`, in order. */
   contexts: string[]
+  /** Parent ids asked of `session.children`, in order — one per page actually requested. */
+  childListings: string[]
   sessions: Map<string, FakeSession>
+  /**
+   * Register a child session under `parentID` mid-turn, as a subagent a Unit's model spawns appears: the session
+   * exists with these assistant messages, and `session.children` reports it from then on. Returns its id.
+   */
+  spawnChild(parentID: string, messages: HostMessage[], id?: string): string
   meter: { active: number; peak: number }
 }
 
@@ -130,6 +140,7 @@ export function createFakeHost(index: UnitIndex, options: FakeHostOptions = {}):
   const interrupts: string[] = []
   const generates: string[] = []
   const contexts: string[] = []
+  const childListings: string[] = []
   const sessions = new Map<string, FakeSession>()
   const meter = { active: 0, peak: 0 }
   let counter = 0
@@ -140,8 +151,17 @@ export function createFakeHost(index: UnitIndex, options: FakeHostOptions = {}):
   // evidence. Nothing reads `create` for it (this Run never created it), so a synthetic one keeps the shape honest.
   for (const seeded of options.seedSessions ?? []) {
     sessions.set(seeded.id, {
-      info: { id: seeded.id, location: { directory: "/fake" } },
-      create: { title: seeded.id, metadata: {}, permissions: [] },
+      info: {
+        id: seeded.id,
+        location: { directory: "/fake" },
+        ...(seeded.parentID ? { parentID: seeded.parentID } : {}),
+      },
+      create: {
+        title: seeded.id,
+        metadata: {},
+        permissions: [],
+        ...(seeded.parentID ? { parentID: seeded.parentID } : {}),
+      },
       messages: seeded.messages ?? [],
       running: null,
       interrupt: null,
@@ -166,6 +186,18 @@ export function createFakeHost(index: UnitIndex, options: FakeHostOptions = {}):
     finish: "stop",
     ...extra,
   })
+
+  /** What one session's own assistant messages add up to — the figures `session.get` and a listing report. */
+  const totalsOf = (session: FakeSession): { cost: number; tokens: { input: number; output: number } } => {
+    const assistants = session.messages.filter((message) => message.type === "assistant")
+    return {
+      cost: assistants.reduce((sum, message) => sum + (message.cost ?? 0), 0),
+      tokens: {
+        input: assistants.reduce((sum, message) => sum + (message.tokens?.input ?? 0), 0),
+        output: assistants.reduce((sum, message) => sum + (message.tokens?.output ?? 0), 0),
+      },
+    }
+  }
 
   const run = async (session: FakeSession, call: PromptCall, reply: FakeReply): Promise<void> => {
     const id = session.info.id
@@ -252,8 +284,22 @@ export function createFakeHost(index: UnitIndex, options: FakeHostOptions = {}):
   }
 
   const worktreeLog: string[] = []
+  const spawnChild = (parentID: string, messages: HostMessage[], id?: string): string => {
+    counter += 1
+    const childID = id ?? `ses_child_${counter}`
+    sessions.set(childID, {
+      info: { id: childID, parentID, location: { directory: "/fake" }, outcome: "succeeded" },
+      create: { title: childID, metadata: {}, permissions: [], parentID },
+      messages: messages.map((message) => structuredClone(message)),
+      running: null,
+      interrupt: null,
+      turns: 0,
+    })
+    return childID
+  }
   const host: FakeHost = {
     worktreeLog,
+    spawnChild,
     ...(options.worktree
       ? {
           worktree: {
@@ -279,6 +325,7 @@ export function createFakeHost(index: UnitIndex, options: FakeHostOptions = {}):
     interrupts,
     generates,
     contexts,
+    childListings,
     sessions,
     meter,
     session: {
@@ -357,16 +404,21 @@ export function createFakeHost(index: UnitIndex, options: FakeHostOptions = {}):
         if (options.getHang) return new Promise(() => {})
         const session = sessions.get(input.sessionID)
         if (!session) throw new Error(`Session not found: ${input.sessionID}`)
-        const assistants = session.messages.filter((message) => message.type === "assistant")
-        return {
-          ...session.info,
-          model,
-          cost: assistants.reduce((sum, message) => sum + (message.cost ?? 0), 0),
-          tokens: {
-            input: assistants.reduce((sum, message) => sum + (message.tokens?.input ?? 0), 0),
-            output: assistants.reduce((sum, message) => sum + (message.tokens?.output ?? 0), 0),
-          },
+        return { ...session.info, model, ...totalsOf(session) }
+      },
+      async children(input) {
+        if (options.childrenError) throw new Error(options.childrenError)
+        childListings.push(input.parentID)
+        // Direct children only, the way OpenCode's `session.list({ parentID })` answers; the engine walks the tree.
+        const data: HostSessionInfo[] = []
+        for (const session of sessions.values()) {
+          if (session.create.parentID !== input.parentID) continue
+          // A directory filter behaves like the host's: a child in another location is not listed.
+          if (input.directory && session.info.location?.directory !== input.directory) continue
+          if (session.info.outcome === undefined && session.running) continue
+          data.push({ ...session.info, parentID: input.parentID, ...totalsOf(session) })
         }
+        return { data }
       },
     },
     ...(options.generate

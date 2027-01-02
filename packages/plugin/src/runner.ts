@@ -210,6 +210,81 @@ export function usageFromSession(info: HostSessionInfo | undefined): Usage {
   }
 }
 
+/** How many child-session pages a single scan follows before giving up (a runaway tree is not worth a stall). */
+const CHILD_SCAN_PAGES = 20
+
+/** How long the whole child walk may take, so a hung listing cannot outlive the Unit's own bounded host calls. */
+const CHILD_SCAN_MS = 5_000
+
+/**
+ * Everything the Unit's session spent, its own tokens PLUS everything its descendant sessions spent.
+ *
+ * A Unit's model can spawn work of its own — a subagent through its own `task` tool, an MCP server that calls back,
+ * a nested workflow — and the host bills those CHILD sessions separately: `session.get` on the Unit's session reports
+ * only that session's totals. Counting just the parent is what made the Run's token figure an undercount.
+ *
+ * Spelled out by walking the tree (breadth first, every level) rather than summing one page of direct children,
+ * because a subagent may itself spawn subagents, and because a host pages its listings. Each walk is scoped to the
+ * directory the session lives in — a child inherits its parent's cwd, and a listing that ignored the directory could
+ * miss a worktree Unit's children (or pick up a same-id session elsewhere).
+ *
+ * Best-effort: a listing that fails on one parent loses that parent's children, never the Unit's result. The walk
+ * is bounded in time as well as depth — a hung listing answers with what was gathered so far, like every other host
+ * call on this path.
+ */
+export async function usageFromSessionTree(
+  host: EngineHost,
+  sessionID: string,
+  own: Usage,
+  directory?: string,
+): Promise<Usage> {
+  const list = host.session.children
+  if (!list) return own
+  const deadline = Date.now() + CHILD_SCAN_MS
+  let total = own
+  let level: string[] = [sessionID]
+  // Guards a host that lists a session as its own child, or a cycle no real host should have.
+  const seen = new Set(level)
+  for (let depth = 0; level.length > 0 && depth < 8; depth++) {
+    const next: string[] = []
+    for (const parentID of level) {
+      let cursor: string | undefined
+      for (let page = 0; page < CHILD_SCAN_PAGES; page++) {
+        if (Date.now() >= deadline) return total
+        let batch: readonly HostSessionInfo[]
+        try {
+          const listed = await raceDeadline(
+            list({ parentID, ...(directory ? { directory } : {}), ...(cursor ? { cursor } : {}) }),
+            deadline,
+          )
+          if (!listed) return total
+          batch = listed.data
+          cursor = listed.cursor?.next ?? undefined
+        } catch {
+          break
+        }
+        for (const child of batch) {
+          const childID = child.id
+          if (!childID || seen.has(childID)) continue
+          seen.add(childID)
+          total = addUsage(total, usageFromSession(child))
+          next.push(childID)
+        }
+        if (!cursor) break
+      }
+    }
+    level = next
+  }
+  return total
+}
+
+/** `promise`, or `null` when the deadline passes first: a late answer is ignored, not awaited. */
+function raceDeadline<T>(promise: Promise<T>, deadline: number): Promise<T | null> {
+  const remaining = deadline - Date.now()
+  if (remaining <= 0) return Promise.resolve(null)
+  return Promise.race([promise.then((value) => value as T | null), Bun.sleep(remaining).then(() => null)])
+}
+
 type Settle = "settled" | "stopped" | "aborted" | "timeout" | "steps" | { error: string }
 type Interrupted = Exclude<Settle, "settled">
 
@@ -289,8 +364,8 @@ export async function runUnit(host: EngineHost, index: UnitIndex, spec: UnitSpec
         .then(
           // A continuation's session carries earlier turns' totals: report only what THIS turn spent, exactly like
           // the normal path does. Without this a crash would bill the whole conversation to one Unit.
-          (info) => {
-            const total = usageFromSession(info)
+          async (info) => {
+            const total = await usageFromSessionTree(host, sessionID, usageFromSession(info), info.location?.directory)
             return trace.baseline ? subtractUsage(total, trace.baseline) : total
           },
           () => emptyUsage(),
@@ -519,7 +594,11 @@ async function runUnitUnsafe(
    * turn, so a baseline is taken before the first prompt and subtracted. `null` for a session this Unit created
    * (its totals are the Unit's from zero).
    */
-  const baseline: Usage | null = spec.continueSessionID ? usageFromSession(info) : null
+  const baseline: Usage | null = spec.continueSessionID
+    ? // Same basis as `readUsage`: the whole session TREE's totals before this turn, so a subagent that ran in an
+      // earlier turn is not billed to this one, and one spawned during this turn is.
+      await usageFromSessionTree(host, sessionID, usageFromSession(info), info.location?.directory)
+    : null
   trace.baseline = baseline
 
   /**
@@ -601,7 +680,7 @@ async function runUnitUnsafe(
         }),
       ])
       model = current.model ?? model
-      const total = usageFromSession(current)
+      const total = await usageFromSessionTree(host, sessionID!, usageFromSession(current), current.location?.directory)
       return addUsage(baseline ? subtractUsage(total, baseline) : total, extra)
     } catch {
       // A `session.get` that fails or times out loses the session-reported part of this turn. Report what the engine

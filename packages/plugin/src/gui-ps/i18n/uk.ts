@@ -54,9 +54,11 @@ export default {
   "label.unit": "юніт",
   "label.units": "юнітів",
   "label.tokens": "ток",
+  "label.tokensExact": "токенів",
   "label.unitsProgress": "{{settled}} з {{total}}",
   "label.errors": "помилок: {{count}}",
   "label.budget": "бюджет {{meter}} {{spent}} з {{total}}",
+  "label.budgetHelp": "Вихідні токени, які цей запуск витратив із бюджету, заданого в meta.budget.",
 
   "units.none": "Юнітів поки немає.",
   "unit.notStarted": "не розпочато",

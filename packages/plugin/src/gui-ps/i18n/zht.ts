@@ -54,9 +54,11 @@ export default {
   "label.unit": "單元",
   "label.units": "單元",
   "label.tokens": "tok",
+  "label.tokensExact": "tokens",
   "label.unitsProgress": "{{settled}} / {{total}}",
   "label.errors": "{{count}} 個錯誤",
   "label.budget": "預算 {{meter}} {{spent}} / {{total}}",
+  "label.budgetHelp": "此次執行針對 meta.budget 中宣告的預算所計的輸出 token。",
 
   "units.none": "尚無單元。",
   "unit.notStarted": "未開始",

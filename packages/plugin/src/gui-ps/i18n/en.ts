@@ -50,9 +50,11 @@ export default {
   "label.unit": "unit",
   "label.units": "units",
   "label.tokens": "tok",
+  "label.tokensExact": "tokens",
   "label.unitsProgress": "{{settled}} of {{total}}",
   "label.errors": "{{count}} error(s)",
   "label.budget": "budget {{meter}} {{spent}} of {{total}}",
+  "label.budgetHelp": "Output tokens this Run counted against the budget declared with meta.budget.",
 
   "units.none": "No Units yet.",
   "unit.notStarted": "not started",

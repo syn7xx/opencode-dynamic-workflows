@@ -54,9 +54,11 @@ export default {
   "label.unit": "unit",
   "label.units": "units",
   "label.tokens": "tok",
+  "label.tokensExact": "トークン",
   "label.unitsProgress": "{{settled}} / {{total}}",
   "label.errors": "{{count}} 件のエラー",
   "label.budget": "予算 {{meter}} {{spent}} / {{total}}",
+  "label.budgetHelp": "この実行が meta.budget で宣言された予算に対して数えた出力トークン。",
 
   "units.none": "まだ Unit がありません。",
   "unit.notStarted": "未開始",

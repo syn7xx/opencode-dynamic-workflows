@@ -54,9 +54,11 @@ export default {
   "label.unit": "unit",
   "label.units": "unit",
   "label.tokens": "tok",
+  "label.tokensExact": "token",
   "label.unitsProgress": "{{settled}} / {{total}}",
   "label.errors": "{{count}} hata",
   "label.budget": "bütçe {{meter}} {{spent}} / {{total}}",
+  "label.budgetHelp": "Bu çalıştırmanın meta.budget ile bildirilen bütçeye saydığı çıktı token'ları.",
 
   "units.none": "Henüz Unit yok.",
   "unit.notStarted": "başlamadı",

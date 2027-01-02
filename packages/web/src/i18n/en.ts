@@ -88,7 +88,7 @@ export default {
   "time.hoursAgo": "{{count}}h ago",
   "time.daysAgo": "{{count}}d ago",
   "usage.breakdown":
-    "in {{input}} · out {{output}} · reasoning {{reasoning}} · cache read {{cacheRead}} · cache write {{cacheWrite}}",
+    "{{total}} tokens · in {{input}} · out {{output}} · reasoning {{reasoning}} · cache read {{cacheRead}} · cache write {{cacheWrite}}",
 
   // Duration (formatDuration) — whole templates so no locale glues a unit to its number.
   "dur.ms": "{{value}}ms",

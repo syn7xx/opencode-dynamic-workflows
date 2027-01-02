@@ -10,7 +10,7 @@
 import ui from "@opencode/ui"
 
 import { formatElapsed, formatTokens, meter, phasePosition, settledUnits } from "../progress"
-import type { LibraryEntry, PendingInteraction, Run, Unit, WorkflowListing } from "../protocol"
+import type { LibraryEntry, PendingInteraction, Run, Unit, Usage, WorkflowListing } from "../protocol"
 import { isTerminal } from "../runs"
 import {
   confirm,
@@ -30,6 +30,7 @@ import {
   savedArgs,
   savedArgsText,
   shortId,
+  tokenBreakdownText,
   totalTokens,
   unitElapsed,
   unitName,
@@ -46,6 +47,37 @@ import { t } from "./i18n"
 import type { WorkflowController } from "./model"
 import { answerField, PanelState, type StartTarget } from "./panel-state"
 import type { PluginContext } from "./types"
+
+/** The interface language's BCP 47 tag, so `Intl` writes `2,6M` in Russian and `2.6M` in English. */
+function localeTag(ctx: PluginContext): string | undefined {
+  try {
+    return ctx.GetService("I18n").Locale().tag
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * `elapsed · 2.6M tok · $0.12` as ONE text node, with the exact spend behind it on hover.
+ *
+ * One node, not three: the row is laid out by the host and a nested row of pieces cannot shrink or truncate with it,
+ * so a narrow panel would overflow. `help` is the host's own tooltip, so the short figure stays the only thing drawn
+ * and the grouped numbers (plus `in/out/reasoning/cache`) appear on hover.
+ *
+ * `usage: null` leaves the token slot out — a replayed Unit never ran here, so it spent nothing this Run and a `0`
+ * would be a claim it did.
+ */
+function figureText(ctx: PluginContext, options: { usage: Usage | null; parts: Array<string | null> }): UiNode {
+  const locale = localeTag(ctx)
+  const tokens = options.usage ? `${formatTokens(totalTokens(options.usage), locale)} ${t(ctx, "label.tokens")}` : null
+  const figures = [...options.parts, tokens].filter(Boolean).join(" · ")
+  return ui.text(figures, {
+    ...MUTED,
+    ...(options.usage
+      ? { help: tokenBreakdownText(options.usage, { locale, unit: t(ctx, "label.tokensExact") }) }
+      : {}),
+  })
+}
 
 /** The shared drawing loop: one controller per location directory, one panel state per session. */
 export interface Loop {
@@ -355,10 +387,7 @@ function libraryRow(
     phasePosition(entry),
     entry.units ? `${entry.settledUnits}/${entry.units} ${t(ctx, "label.units")}` : "",
     formatElapsed(elapsedOf(entry, controller.now)),
-    formatCost(entry.usage.cost),
-  ]
-    .filter(Boolean)
-    .join(" · ")
+  ].filter(Boolean)
   return ui.frame(
     {
       direction: "col",
@@ -379,7 +408,7 @@ function libraryRow(
           ? ui.badge({ text: t(ctx, "label.inline"), variant: "subtle", standard: true })
           : null,
       ]),
-      ui.text(figures, MUTED),
+      figureText(ctx, { usage: entry.usage, parts: [...figures, formatCost(entry.usage.cost)] }),
     ],
   )
 }
@@ -451,11 +480,8 @@ function runPane(
   const ctx = loop.ctx
   if (!run) return [ui.text(t(ctx, "panel.loading"), MUTED)]
   const look = runStatus(run)
-  const figures = [
-    formatElapsed(elapsedOf(run, controller.now)),
-    `${formatTokens(totalTokens(run.usage))} ${t(ctx, "label.tokens")}`,
-    formatCost(run.usage.cost),
-  ].join(" · ")
+  const figures = [formatElapsed(elapsedOf(run, controller.now))].filter(Boolean)
+  const cost = formatCost(run.usage.cost)
   const terminal = isTerminal(run.status)
   const lastError = run.errors[run.errors.length - 1]
   const result = prettyJson(run.resultPreview)
@@ -474,7 +500,7 @@ function runPane(
       ui.row({ align: "center", gap: 6 }, [
         toneText(`${look.glyph} ${look.word}`, look.tone, { size: 12 }),
         ui.text(workflowName(run), { ...TITLE, grow: 1, shrink: true, truncate: true }),
-        ui.text(figures, MUTED),
+        figureText(ctx, { usage: run.usage, parts: [...figures, cost] }),
       ]),
       run.workflow.description ? ui.text(run.workflow.description, { ...MUTED, shrink: true, maxLines: 2 }) : null,
       phaseChips(loop, ps, run, handlers.onPhase),
@@ -482,10 +508,10 @@ function runPane(
         ? ui.text(
             t(ctx, "label.budget", {
               meter: meter(run.tokensSpent / (run.budget.total || 1), 10),
-              spent: formatTokens(run.tokensSpent),
-              total: formatTokens(run.budget.total ?? 0),
+              spent: formatTokens(run.tokensSpent, localeTag(ctx)),
+              total: formatTokens(run.budget.total ?? 0, localeTag(ctx)),
             }),
-            MUTED,
+            { ...MUTED, help: t(ctx, "label.budgetHelp") },
           )
         : null,
     ]),
@@ -654,13 +680,7 @@ function unitRow(
   const ctx = loop.ctx
   const look = unitStatus(unit.status)
   const replayed = unit.status === "replayed"
-  const figures = [
-    unitElapsed(unit, controller.now),
-    replayed ? "" : `${formatTokens(totalTokens(unit.usage))} ${t(ctx, "label.tokens")}`,
-    replayed ? "" : formatCost(unit.usage.cost),
-  ]
-    .filter(Boolean)
-    .join(" · ")
+  const figures = [unitElapsed(unit, controller.now)].filter(Boolean)
   return ui.frame(
     {
       direction: "row",
@@ -677,7 +697,10 @@ function unitRow(
     [
       toneText(`${look.glyph} ${look.word}`, look.tone, { size: 12 }),
       ui.text(unitName(unit), { grow: 1, truncate: true }),
-      ui.text(figures, MUTED),
+      figureText(ctx, {
+        usage: replayed ? null : unit.usage,
+        parts: [...figures, replayed ? null : formatCost(unit.usage.cost)],
+      }),
     ],
   )
 }
@@ -703,8 +726,7 @@ function unitPane(
     .join(" · ")
   const figures = [
     unit.startedAt ? formatElapsed((unit.endedAt ?? controller.now) - unit.startedAt) : t(ctx, "unit.notStarted"),
-    formatCost(unit.usage.cost),
-  ].join(" · ")
+  ].filter(Boolean)
   const output = prettyJson(unit.output)
   const typed = !!unit.schema && /^[[{]/.test(output?.trim() ?? "")
   void ps
@@ -753,7 +775,7 @@ function unitPane(
       ui.row({ align: "center", gap: 6, wrap: true }, [
         toneText(`${look.glyph} ${look.word}`, look.tone, { size: 12 }),
         ui.text(unitName(unit), { ...TITLE, grow: 1 }),
-        ui.text(figures, MUTED),
+        figureText(ctx, { usage: unit.usage, parts: [...figures, formatCost(unit.usage.cost)] }),
       ]),
       ui.text(details, MUTED),
       unit.error ? toneText(`✗ ${unit.error}`, "error", { size: 12, wrap: true }) : null,

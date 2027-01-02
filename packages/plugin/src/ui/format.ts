@@ -1,4 +1,13 @@
-import { formatClock, formatDay, formatElapsed, formatTokens, meter, phasePosition, phaseProgress } from "../progress"
+import {
+  exactTokens,
+  formatClock,
+  formatDay,
+  formatElapsed,
+  formatTokens,
+  meter,
+  phasePosition,
+  phaseProgress,
+} from "../progress"
 /**
  * Pure text for every surface: status glyphs and words, column layouts with density tiers, the composer strip,
  * sidebar lines. Shared by the TUI and the GUI plugins.
@@ -57,6 +66,27 @@ export function formatCost(usd: number): string {
 
 export function totalTokens(usage: Usage): number {
   return usage.tokens.input + usage.tokens.output + usage.tokens.reasoning
+}
+
+/**
+ * The exact spend behind a short token figure, for a tooltip: the total, then where it went.
+ *
+ * A short `2.6M` says how much; this says exactly how much (grouped in the interface language) and the split the
+ * total cannot show. Every count includes what the Unit's subagent sessions spent, so the parts add up to the total.
+ */
+export function tokenBreakdownText(usage: Usage, options: { locale?: string; unit?: string } = {}): string {
+  const { locale, unit } = options
+  const exact = (value: number) => exactTokens(value, locale)
+  const tok = usage.tokens
+  const parts = [
+    unit ? `${exact(totalTokens(usage))} ${unit}` : exact(totalTokens(usage)),
+    `in ${exact(tok.input)}`,
+    `out ${exact(tok.output)}`,
+    ...(tok.reasoning > 0 ? [`reasoning ${exact(tok.reasoning)}`] : []),
+    ...(tok.cacheRead > 0 ? [`cache read ${exact(tok.cacheRead)}`] : []),
+    ...(tok.cacheWrite > 0 ? [`cache write ${exact(tok.cacheWrite)}`] : []),
+  ]
+  return parts.join(" · ")
 }
 
 export function elapsedOf(run: Pick<LibraryEntry, "startedAt" | "endedAt">, now: number): number {

@@ -89,6 +89,19 @@ export function adaptHost(ctx: Context): EngineHost {
       context: (input) => ctx.session.context(input) as never,
       interrupt: (input) => ctx.session.interrupt(input),
       get: (input) => ctx.session.get(input) as unknown as Promise<HostSessionInfo>,
+      // OpenCode's session listing filters by `parentID`; children are discovered by paging that filter, since the
+      // session record carries no `children` field of its own.
+      children: async (input) => {
+        const page = (await ctx.session.list({
+          parentID: input.parentID,
+          ...(input.directory ? { directory: input.directory } : {}),
+          ...(input.cursor ? { cursor: input.cursor } : {}),
+        } as never)) as {
+          data: HostSessionInfo[]
+          cursor?: { next?: string | null }
+        }
+        return page
+      },
     },
     generateText: (input) =>
       ctx.generate.text({ prompt: input.prompt, model: input.model } as never) as Promise<{ text: string }>,
